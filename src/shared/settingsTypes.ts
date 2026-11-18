@@ -1,6 +1,7 @@
 import type { CodexImageGenerationModel } from "./codexSettings";
 import type {
   FluxBackend,
+  FluxMode,
   InpaintingModel,
   KoharuInpaintingBackend,
 } from "./inpaintingSettingsTypes";
@@ -19,6 +20,7 @@ import type { ApiProviderPresetId } from "./apiProviderPresets";
 
 export type {
   FluxBackend,
+  FluxMode,
   InpaintingModel,
   KoharuInpaintingBackend,
 } from "./inpaintingSettingsTypes";
@@ -32,7 +34,8 @@ export type { UiLocale } from "./uiLocales";
 export type ModelProvider =
   "gemma" | "openai-codex" | "openai-api" | "claude-code";
 export type ModelSource = "huggingface" | "local";
-export type GemmaVramMode = "minimum12b" | "economy26b" | "full31b";
+export type GemmaVramMode =
+  "lowVram26b" | "minimum12b" | "economy26b" | "full31b";
 export type ApiReasoningEffort =
   "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
 export type OcrDevice = "cpu" | "gpu";
@@ -80,8 +83,9 @@ type RuntimeHardwareInfo = {
   computeCapability?: number | null;
   rtxGeneration?: number | null;
   llamaRocmTarget?: AmdRocmTarget | null;
-  /** Whether the detected AMD adapter is supported by the packaged ROCm OCR runtime. */
+  /** Whether the detected AMD adapter is supported by the legacy Paddle ROCm runtime. */
   supportsOcrRocm?: boolean;
+  supportsHayaiOcrRocm?: boolean;
   /** Whether AMD officially supports the adapter in the current Windows HIP SDK. */
   supportsFluxZluda?: boolean;
   supportsRocm?: boolean;
@@ -237,6 +241,7 @@ export type WheelZoomSensitivityPercent = number;
 type InpaintingSettings = {
   model?: InpaintingModel;
   fluxBackend?: FluxBackend;
+  fluxMode?: FluxMode;
   koharuBackend?: KoharuInpaintingBackend;
   /** Explicit Alpha opt-in for Flux Metal below the recommended 16 GiB. */
   allowUnsafeLowMemoryFlux?: boolean;

@@ -2081,6 +2081,10 @@
     },
     "options": {
       "modelPresets": {
+        "lowVram26b": {
+          "label": "26B (8GB)",
+          "description": "RAM充足時可選擇。建議24GB以上，空閒約16GB。速度可能慢於12B。"
+        },
         "minimum12b": {
           "label": "12B (8GB)",
           "description": "適合 8GB GPU 記憶體的舊版 12B 模型。需要與早期版本保持相同設定時可選擇它。"
@@ -2239,6 +2243,10 @@
         "rocm": {
           "label": "AMD ROCm",
           "description": "在 AMD GPU 上執行 ROCm 10 原生引擎。應用程式會自動準備所需執行環境。"
+        },
+        "vulkan": {
+          "label": "Vulkan",
+          "description": "在 AMD GPU 上使用 Vulkan 取代 ROCm。需要最新的顯示卡驅動程式。"
         }
       },
       "inpaintingModels": {
@@ -2559,6 +2567,9 @@
         "rocm-transformers": "使用AMD ROCm執行HayaiOCR。",
         "cpu": "使用CPU執行HayaiOCR，速度可能比GPU慢。"
       },
+      "fluxMode": "FLUX 影像修補模式",
+      "fluxModeNormal": "一般",
+      "fluxModeLight": "輕量",
       "fluxBackend": "Flux 影像修補後端",
       "inpaintingModel": "影像修補模型",
       "amdOcrExperimental": "AMD GPU OCR 為實驗功能。如失敗，可僅將 OCR 切換到 CPU。",
@@ -2580,13 +2591,14 @@
         "cuda-sm75-experimental": "僅限 RTX 20 / GTX 16 (SM75)",
         "cpu-native": "無需 GPU · 較慢",
         "metal-native": "需要 Apple Silicon",
-        "rocm-native": "需要 AMD GPU"
+        "rocm-native": "需要 AMD GPU",
+        "vulkan-native": "需要支援 Vulkan 的 Windows GPU 和最新的顯示卡驅動程式。"
       },
       "ocrRequirements": {
         "cuda": "需要 NVIDIA GPU",
         "rocm-transformers": "需要支援 ROCm 的 AMD GPU",
         "cpu": "無需 GPU",
-        "unsupportedRocm": "偵測到的 GPU 不支援 ROCm OCR"
+        "unsupportedRocm": "所選 OCR 引擎不支援在此 GPU 上使用 ROCm。"
       },
       "hunyuan": {
         "current": "目前：{{engine}}",
@@ -2838,6 +2850,20 @@
     },
     "support": {
       "title": "支援"
+    },
+    "recovery": {
+      "title": "復原設定",
+      "logs": "開啟記錄資料夾",
+      "retry": "重新載入設定",
+      "credentialsTitle": "無法讀取已儲存的憑證",
+      "credentialsDetail": "目前應用程式的加密金鑰無法解密已儲存的 API 憑證。若是暫時性問題，請嘗試重新載入。",
+      "loadTitle": "無法載入設定",
+      "loadDetail": "請嘗試重新載入設定。若問題持續發生，可開啟記錄資料夾查看詳情。",
+      "preserve": "復原會先備份加密設定，再清除 API 金鑰和驗證標頭。翻譯、字型、顯示設定與作品資料都會保留。",
+      "confirm": "我了解復原後需要重新輸入 API 憑證",
+      "recover": "備份並重設憑證",
+      "busy": "正在處理設定…",
+      "waitForJob": "請等待目前工作結束後再復原憑證。"
     }
   },
   "pageBlocks": {

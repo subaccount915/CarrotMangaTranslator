@@ -305,6 +305,7 @@ export const AppSettingsSchema = z
       .object({
         model: InpaintingModelSchema.optional(),
         fluxBackend: FluxBackendSchema.optional(),
+        fluxMode: z.enum(["normal", "light"]).optional(),
         koharuBackend: KoharuInpaintingBackendSchema.optional(),
         allowUnsafeLowMemoryFlux: z.boolean().optional(),
         bubbleLayoutAfterInpainting: z.boolean().optional(),
@@ -380,6 +381,7 @@ export const AppSettingsSchema = z
         rtxGeneration: z.number().int().positive().nullable().optional(),
         llamaRocmTarget: AmdRocmTargetSchema.nullable().optional(),
         supportsOcrRocm: z.boolean().optional(),
+        supportsHayaiOcrRocm: z.boolean().optional(),
         supportsFluxZluda: z.boolean().optional(),
         supportsRocm: z.boolean().optional(),
         supportsVulkan: z.boolean().optional(),

@@ -7,10 +7,15 @@ export class McpEditError extends Error {
     readonly code:
       | "revision_conflict"
       | "editor_busy"
+      | "request_too_large"
+      | "plan_capacity_full"
+      | "action_history_full"
+      | "image_recovery_limit"
       | "retention_full"
       | "history_reclaimed"
       | "editor_open"
       | "not_found"
+      | "job_detail_unavailable"
       | "invalid_edit"
       | "access_denied",
     message: string,

@@ -18,6 +18,69 @@ import {
 const describeWindows = process.platform === "win32" ? describe : describe.skip;
 
 describeWindows("app settings helpers: GPU and OCR hardware routing", () => {
+  it.each([
+    ["amd", 4096, "light"],
+    ["amd", 8176, "light"],
+    ["amd", 8192, "light"],
+    ["amd", 8193, "normal"],
+    ["amd", 0, "normal"],
+    ["amd", null, "normal"],
+    ["nvidia", 8192, "normal"],
+    ["apple", 8192, "normal"],
+  ] as const)(
+    "sets the initial FLUX mode for %s %s MiB and retains a manual choice",
+    (vendor, memoryMb, expected) => {
+      const defaults = resolveDefaultAppSettings(
+        {},
+        {
+          name: "GPU",
+          vendor,
+          memoryMb,
+          rtxGeneration: null,
+          computeCapability: null,
+        },
+      );
+      expect(defaults.inpainting?.fluxMode).toBe(expected);
+      const read = (inpainting: object) =>
+        parseStoredAppSettings(JSON.stringify({ inpainting }), defaults)
+          .inpainting;
+      expect(read({})?.fluxMode).toBe(expected);
+      expect(read({ fluxMode: "unknown" })?.fluxMode).toBe(expected);
+      for (const fluxMode of ["light", "normal"]) {
+        expect(read({ fluxMode })?.fluxMode).toBe(fluxMode);
+      }
+    },
+  );
+  it("retains Vulkan through AMD settings persistence without changing the ROCm default", () => {
+    const defaults = resolveDefaultAppSettings(
+      {},
+      {
+        name: "AMD Radeon RX 7800 XT",
+        memoryMb: 16384,
+        vendor: "amd",
+        rtxGeneration: null,
+        computeCapability: null,
+        rocmTarget: "gfx110X",
+        supportsRocm: true,
+        supportsVulkan: true,
+      },
+    );
+    expect(defaults.inpainting?.fluxBackend).toBe("rocm-native");
+    for (const backend of ["vulkan-native", "vulkan", "vk"]) {
+      const stored = parseStoredAppSettings(
+        JSON.stringify({
+          ...defaults,
+          inpainting: { ...defaults.inpainting, fluxBackend: backend },
+        }),
+        defaults,
+      );
+      expect(stored.inpainting?.fluxBackend).toBe("vulkan-native");
+      expect(
+        parseStoredAppSettings(JSON.stringify(stored), defaults).inpainting
+          ?.fluxBackend,
+      ).toBe("vulkan-native");
+    }
+  });
   it("preserves stored OCR routing without a hardware rewrite policy", () => {
     const defaults = resolveDefaultAppSettings();
 
@@ -293,7 +356,7 @@ describeWindows("app settings helpers: GPU and OCR hardware routing", () => {
     expect(settings.inpainting?.fluxBackend).toBe("cpu-native");
   });
 
-  it("keeps GPU OCR off for AMD GPUs Windows ROCm PyTorch does not support", () => {
+  it("selects the packaged Hayai ROCm runtime for RX 7600 desktop and mobile", () => {
     const rx7600mXtDefaults = resolveDefaultAppSettings(
       {},
       {
@@ -308,8 +371,8 @@ describeWindows("app settings helpers: GPU and OCR hardware routing", () => {
     );
     expect(rx7600mXtDefaults.gemma.llamaRocmTarget).toBe("gfx110X");
     expect(rx7600mXtDefaults.gemma.llamaRuntimeProfile).toBe("rocm");
-    expect(rx7600mXtDefaults.ocr.gpuBackend).not.toBe("rocm-transformers");
-    expect(rx7600mXtDefaults.ocr.device).toBe("cpu");
+    expect(rx7600mXtDefaults.ocr.gpuBackend).toBe("rocm-transformers");
+    expect(rx7600mXtDefaults.ocr.device).toBe("gpu");
     expect(rx7600mXtDefaults.inpainting?.model).toBe("flux-klein");
     expect(rx7600mXtDefaults.inpainting?.fluxBackend).toBe("rocm-native");
 
@@ -325,13 +388,13 @@ describeWindows("app settings helpers: GPU and OCR hardware routing", () => {
         supportsRocm: false,
       },
     );
-    // The llama target keeps working through its own runtimes...
     expect(rx7600Defaults.gemma.llamaRocmTarget).toBe("gfx110X");
-    // ...but OCR must not default to the Windows ROCm PyTorch backend.
-    expect(rx7600Defaults.ocr.gpuBackend).not.toBe("rocm-transformers");
-    expect(rx7600Defaults.ocr.device).toBe("cpu");
+    expect(rx7600Defaults.ocr.gpuBackend).toBe("rocm-transformers");
+    expect(rx7600Defaults.ocr.device).toBe("gpu");
     expect(rx7600Defaults.inpainting?.fluxBackend).toBe("rocm-native");
+  });
 
+  it("keeps the CPU default for other unsupported adapters", () => {
     const igpuDefaults = resolveDefaultAppSettings(
       {},
       {

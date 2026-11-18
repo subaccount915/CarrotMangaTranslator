@@ -2081,6 +2081,10 @@
     },
     "options": {
       "modelPresets": {
+        "lowVram26b": {
+          "label": "26B (8GB)",
+          "description": "RAM充足时可选择。建议24GB以上，空闲约16GB。速度可能慢于12B。"
+        },
         "minimum12b": {
           "label": "12B (8GB)",
           "description": "适合8GB显存的旧版12B模型。需要与早期版本保持相同配置时可选择它。"
@@ -2239,6 +2243,10 @@
         "rocm": {
           "label": "AMD ROCm",
           "description": "在 AMD GPU 上运行 ROCm 10 原生引擎。应用会自动准备所需运行时。"
+        },
+        "vulkan": {
+          "label": "Vulkan",
+          "description": "在 AMD GPU 上使用 Vulkan 代替 ROCm。需要最新的显卡驱动。"
         }
       },
       "inpaintingModels": {
@@ -2559,6 +2567,9 @@
         "rocm-transformers": "使用AMD ROCm运行HayaiOCR。",
         "cpu": "使用CPU运行HayaiOCR，速度可能比GPU慢。"
       },
+      "fluxMode": "FLUX 图像修复模式",
+      "fluxModeNormal": "普通",
+      "fluxModeLight": "轻量",
       "fluxBackend": "Flux图像修复后端",
       "inpaintingModel": "图像修复模型",
       "amdOcrExperimental": "AMD GPU OCR为实验功能。如失败，可仅将OCR切换到CPU。",
@@ -2580,13 +2591,14 @@
         "cuda-sm75-experimental": "仅限 RTX 20 / GTX 16 (SM75)",
         "cpu-native": "无需 GPU · 较慢",
         "metal-native": "需要 Apple Silicon",
-        "rocm-native": "需要 AMD GPU"
+        "rocm-native": "需要 AMD GPU",
+        "vulkan-native": "需要支持 Vulkan 的 Windows GPU 和最新的显卡驱动。"
       },
       "ocrRequirements": {
         "cuda": "需要 NVIDIA GPU",
         "rocm-transformers": "需要支持 ROCm 的 AMD GPU",
         "cpu": "无需 GPU",
-        "unsupportedRocm": "检测到的 GPU 不支持 ROCm OCR"
+        "unsupportedRocm": "所选 OCR 引擎不支持在此 GPU 上使用 ROCm。"
       },
       "hunyuan": {
         "current": "当前：{{engine}}",
@@ -2838,6 +2850,20 @@
     },
     "support": {
       "title": "支持"
+    },
+    "recovery": {
+      "title": "恢复设置",
+      "logs": "打开日志文件夹",
+      "retry": "重新加载设置",
+      "credentialsTitle": "无法读取已保存的凭据",
+      "credentialsDetail": "当前应用的加密密钥无法解密已保存的 API 凭据。如果这是临时问题，请尝试重新加载。",
+      "loadTitle": "无法加载设置",
+      "loadDetail": "请尝试重新加载设置。如果问题仍然存在，可打开日志文件夹查看详情。",
+      "preserve": "恢复操作会先备份加密设置，再清除 API 密钥和身份验证请求头。翻译、字体、显示设置及作品数据均会保留。",
+      "confirm": "我了解恢复后需要重新输入 API 凭据",
+      "recover": "备份并重置凭据",
+      "busy": "正在处理设置…",
+      "waitForJob": "请等待当前任务完成后再恢复凭据。"
     }
   },
   "pageBlocks": {

@@ -2081,6 +2081,10 @@
     },
     "options": {
       "modelPresets": {
+        "lowVram26b": {
+          "label": "26B (8GB)",
+          "description": "Choose this if you have plenty of RAM. Recommended: 24GB or more, with about 16GB free. May be slower than 12B."
+        },
         "minimum12b": {
           "label": "12B (8GB)",
           "description": "The legacy 12B model for 8 GB VRAM. Choose it when you need the same setup as earlier versions."
@@ -2239,6 +2243,10 @@
         "rocm": {
           "label": "AMD ROCm",
           "description": "Runs the native ROCm 10 engine on AMD GPUs. The app prepares the required runtime automatically."
+        },
+        "vulkan": {
+          "label": "Vulkan",
+          "description": "Run on an AMD GPU with Vulkan instead of ROCm. Requires an up-to-date graphics driver."
         }
       },
       "inpaintingModels": {
@@ -2559,6 +2567,9 @@
         "rocm-transformers": "Run HayaiOCR with AMD ROCm.",
         "cpu": "Run HayaiOCR on the CPU. This may be slower than a GPU."
       },
+      "fluxMode": "FLUX inpainting mode",
+      "fluxModeNormal": "Normal",
+      "fluxModeLight": "Lightweight",
       "fluxBackend": "Flux inpainting backend",
       "inpaintingModel": "Inpainting model",
       "amdOcrExperimental": "AMD GPU OCR is experimental. If it fails, you can switch only OCR to the CPU.",
@@ -2580,13 +2591,14 @@
         "cuda-sm75-experimental": "RTX 20 / GTX 16 (SM75) only",
         "cpu-native": "No GPU needed · Slow",
         "metal-native": "Requires Apple Silicon",
-        "rocm-native": "Requires AMD GPU"
+        "rocm-native": "Requires AMD GPU",
+        "vulkan-native": "Requires a Vulkan-capable Windows GPU and an up-to-date graphics driver."
       },
       "ocrRequirements": {
         "cuda": "Requires NVIDIA GPU",
         "rocm-transformers": "Requires ROCm-compatible AMD GPU",
         "cpu": "No GPU needed",
-        "unsupportedRocm": "Detected GPU does not support ROCm OCR"
+        "unsupportedRocm": "The selected OCR engine does not support ROCm on this GPU."
       },
       "hunyuan": {
         "current": "Current: {{engine}}",
@@ -2838,6 +2850,20 @@
     },
     "support": {
       "title": "Support"
+    },
+    "recovery": {
+      "title": "Recover settings",
+      "logs": "Open log folder",
+      "retry": "Reload settings",
+      "credentialsTitle": "Saved credentials cannot be read",
+      "credentialsDetail": "The current app encryption key could not unlock the saved API credentials. Try reloading if this is temporary.",
+      "loadTitle": "Settings could not be loaded",
+      "loadDetail": "Try reloading settings. If the problem persists, check the log folder for details.",
+      "preserve": "Recovery backs up the encrypted settings, then clears API keys and authentication headers. Translation, font and display settings, and your library are preserved.",
+      "confirm": "I understand that I will need to enter my API credentials again",
+      "recover": "Back up and reset credentials",
+      "busy": "Processing settings…",
+      "waitForJob": "Wait for the current job to finish before recovering credentials."
     }
   },
   "pageBlocks": {

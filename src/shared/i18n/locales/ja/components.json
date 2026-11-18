@@ -2081,6 +2081,10 @@
     },
     "options": {
       "modelPresets": {
+        "lowVram26b": {
+          "label": "26B (8GB)",
+          "description": "RAMに余裕がある場合に選択してください。24GB以上（空き約16GB）を推奨します。12Bより遅い場合があります。"
+        },
         "minimum12b": {
           "label": "12B (8GB)",
           "description": "8GB VRAM向けの従来版12Bモデルです。以前のバージョンと同じ構成が必要な場合に選択してください。"
@@ -2239,6 +2243,10 @@
         "rocm": {
           "label": "AMD ROCm",
           "description": "AMD GPUでROCm 10ネイティブエンジンを実行します。必要なランタイムはアプリが自動で準備します。"
+        },
+        "vulkan": {
+          "label": "Vulkan",
+          "description": "AMD GPUでROCmの代わりにVulkanを使用します。最新のグラフィックスドライバーが必要です。"
         }
       },
       "inpaintingModels": {
@@ -2559,6 +2567,9 @@
         "rocm-transformers": "AMD ROCmでHayaiOCRを実行します。",
         "cpu": "CPUでHayaiOCRを実行します。GPUより遅くなる場合があります。"
       },
+      "fluxMode": "FLUXインペインティングモード",
+      "fluxModeNormal": "通常",
+      "fluxModeLight": "軽量",
       "fluxBackend": "Fluxインペインティングのバックエンド",
       "inpaintingModel": "インペインティングモデル",
       "amdOcrExperimental": "AMD GPU OCRは実験機能です。失敗した場合はOCRだけをCPUに切り替えられます。",
@@ -2580,13 +2591,14 @@
         "cuda-sm75-experimental": "RTX 20 / GTX 16 (SM75) 専用",
         "cpu-native": "GPU 不要 · 低速",
         "metal-native": "Apple Silicon が必要",
-        "rocm-native": "AMD GPU が必要"
+        "rocm-native": "AMD GPU が必要",
+        "vulkan-native": "Vulkan対応のWindows GPUと最新のグラフィックスドライバーが必要です。"
       },
       "ocrRequirements": {
         "cuda": "NVIDIA GPU が必要",
         "rocm-transformers": "ROCm 対応 AMD GPU が必要",
         "cpu": "GPU 不要",
-        "unsupportedRocm": "検出した GPU は ROCm OCR 非対応"
+        "unsupportedRocm": "選択したOCRエンジンは、このGPUでのROCmに対応していません。"
       },
       "hunyuan": {
         "current": "現在: {{engine}}",
@@ -2838,6 +2850,20 @@
     },
     "support": {
       "title": "サポート"
+    },
+    "recovery": {
+      "title": "設定の復旧",
+      "logs": "ログフォルダーを開く",
+      "retry": "設定を再読み込み",
+      "credentialsTitle": "保存済みの認証情報を読み取れません",
+      "credentialsDetail": "現在のアプリの暗号化キーで保存済みのAPI認証情報を復号できませんでした。一時的な問題の場合は再読み込みをお試しください。",
+      "loadTitle": "設定を読み込めません",
+      "loadDetail": "設定を再読み込みしてください。解決しない場合はログフォルダーで詳細を確認できます。",
+      "preserve": "復旧では暗号化された設定をバックアップし、APIキーと認証ヘッダーを初期化します。翻訳・フォント・表示設定と作品データは保持されます。",
+      "confirm": "復旧後にAPI認証情報の再入力が必要なことを確認しました",
+      "recover": "バックアップして認証情報を初期化",
+      "busy": "設定を処理しています…",
+      "waitForJob": "実行中の処理が終了してから認証情報を復旧できます。"
     }
   },
   "pageBlocks": {

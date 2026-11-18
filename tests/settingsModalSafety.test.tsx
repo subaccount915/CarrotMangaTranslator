@@ -23,6 +23,7 @@ import {
 } from "../src/renderer/src/lib/fonts";
 import type { CodexAccountSnapshot } from "../src/shared/codexAccountTypes";
 import {
+  GEMMA_MODEL_PRESETS,
   GEMMA_26B_MMPROJ_FILE,
   GEMMA_26B_MMPROJ_REPO,
   GEMMA_26B_MODEL_FILE_IQ3_S,
@@ -58,6 +59,109 @@ afterEach(() => {
 });
 
 describe("settings draft safety", () => {
+  it("saves a manual FLUX mode independently of the backend on an 8 GB Radeon", async () => {
+    const settings: AppSettings = {
+      ...initialSettings,
+      runtimeHardware: {
+        gpuVendor: "amd",
+        gpuMemoryMb: 8192,
+        supportsVulkan: true,
+      },
+      inpainting: { model: "flux-klein", fluxBackend: "vulkan-native" },
+    };
+    const onSubmit = vi.fn();
+    renderSettings({ settings, onSubmit });
+    fireEvent.click(screen.getByRole("tab", { name: "이미지 · 원문 제거" }));
+    const modes = within(
+      screen.getByRole("radiogroup", { name: "FLUX 인페인팅 모드" }),
+    );
+    expect(
+      modes.getByRole("radio", { name: "경량" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(modes.getByRole("radio", { name: "일반" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].inpainting).toMatchObject({
+      fluxBackend: "vulkan-native",
+      fluxMode: "normal",
+    });
+  });
+  it("saves Hayai ROCm from a previously CPU-only RX 7600 setup", async () => {
+    const settings: AppSettings = {
+      ...initialSettings,
+      ocr: {
+        ...initialSettings.ocr,
+        pipeline: "hayai",
+        device: "cpu",
+        gpuBackend: "cuda",
+      },
+      runtimeHardware: {
+        gpuVendor: "amd",
+        gpuName: "AMD Radeon RX 7600",
+        gpuMemoryMb: 8192,
+        supportsHayaiOcrRocm: true,
+        supportsOcrRocm: false,
+      },
+    };
+    const onSubmit = vi.fn();
+    renderSettings({ settings, onSubmit });
+    fireEvent.click(screen.getByRole("tab", { name: "OCR" }));
+    const button = (name: string) => screen.getByRole("button", { name });
+    const rocm = () => button("AMD ROCm");
+    expect(button("CPU").getAttribute("aria-pressed")).toBe("true");
+    expect(rocm()).toHaveProperty("disabled", false);
+    fireEvent.click(rocm());
+    fireEvent.click(button("PaddleOCR(레거시)"));
+    expect(rocm()).toHaveProperty("disabled", true);
+    expect(button("CPU").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("HayaiOCR"));
+    fireEvent.click(rocm());
+    fireEvent.click(button("저장"));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].ocr).toMatchObject({
+      pipeline: "hayai",
+      device: "gpu",
+      gpuBackend: "rocm-transformers",
+    });
+  });
+
+  it("keeps 12B first and offers CPU-expert 26B second with tooltip-only guidance", async () => {
+    const settings = resolveDefaultAppSettings(
+      {},
+      {
+        name: "RTX 4060",
+        vendor: "nvidia",
+        memoryMb: 8192,
+        rtxGeneration: 40,
+        computeCapability: 8.9,
+      },
+    );
+    const onSubmit = vi.fn();
+    renderSettings({ settings, onSubmit });
+    fireEvent.click(screen.getByRole("tab", { name: "번역" }));
+    const presets = within(
+      screen.getByRole("group", { name: "모델 프리셋" }),
+    ).getAllByRole("button");
+    expect(presets.slice(0, 2).map((button) => button.textContent)).toEqual([
+      "12B (8GB)",
+      "26B (8GB)",
+    ]);
+    expect(presets[0]).toHaveProperty("ariaPressed", "true");
+    fireEvent.click(presets[1]);
+    fireEvent.focus(presets[1]);
+    expect(await screen.findByRole("tooltip")).toHaveProperty(
+      "textContent",
+      "RAM이 넉넉할 때 선택하세요. RAM 24GB 이상(여유 약 16GB)을 권장하며, 12B보다 느릴 수 있습니다.",
+    );
+    expect(document.querySelector('.modal-note[role="status"]')).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].gemma).toMatchObject({
+      ...GEMMA_MODEL_PRESETS.lowVram26b,
+      mmprojOffload: true,
+    });
+  });
+
   it.each([false, true])(
     "applies local model recommendations transactionally, load failure=%s",
     async (fails) => {
@@ -290,7 +394,7 @@ describe("settings draft safety", () => {
     expect(
       within(familyGroup).getByRole("button", { name: "속도(추천)" }),
     ).toHaveProperty("ariaPressed", "true");
-    expect(within(presetGroup).getAllByRole("button")).toHaveLength(4);
+    expect(within(presetGroup).getAllByRole("button")).toHaveLength(5);
     expect(
       within(presetGroup).getByRole("button", { name: "26B (16GB)" }),
     ).toHaveProperty("ariaPressed", "true");

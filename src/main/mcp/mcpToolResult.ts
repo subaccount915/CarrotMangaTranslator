@@ -24,12 +24,22 @@ export function mcpToolError(error: unknown) {
     revision_conflict:
       "Read the current page and review changes before retrying.",
     editor_busy: "Save local edits or wait for the active app job, then retry.",
+    request_too_large:
+      "Split the explicit targets into smaller requests. Waiting cannot fix this request; do not retry it unchanged.",
+    plan_capacity_full:
+      "Wait for retained plans to expire or be released, then retry. Finishing an active job alone may not free plan capacity. Preserve recovery records and do not repeat completed work.",
+    action_history_full:
+      "Inspect saved pages and create a new plan only for remaining changes. Waiting will not restore this plan's action capacity; do not repeat completed work.",
+    image_recovery_limit:
+      "Inspect saved pages and finish needed recovery before reopening the editing session. Waiting alone will not release image recovery references. Do not delete recovery data or repeat completed edits.",
     retention_full:
       "The app automatically rotates ordinary recovery history. Check the actual storage error; do not ask the user to delete recovery records or repeat completed work.",
     history_reclaimed:
       "Older undo history was automatically rotated; saved pages are intact. Read the current page. Do not repeat the original operation or claim that saving failed.",
     storage_full:
       "Free space on the storage device, then inspect the current saved state before retrying. Do not delete originals or outputs automatically.",
+    job_detail_unavailable:
+      "Saved details are damaged or missing, but this request remains protected. Repair storage and restart; do not resubmit the operation with a new request ID.",
     not_found: "List current targets or owned jobs before retrying.",
     invalid_edit: "Correct the arguments; do not retry unchanged.",
     invalid_arguments:
@@ -42,7 +52,7 @@ export function mcpToolError(error: unknown) {
   const structuredContent = {
     error: code,
     message,
-    retryable: code === "editor_busy",
+    retryable: code === "editor_busy" || code === "plan_capacity_full",
     nextAction:
       guidance[code] ??
       "Check the local app log and resulting page before retrying.",

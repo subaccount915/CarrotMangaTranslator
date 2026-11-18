@@ -30,6 +30,8 @@ import { RuntimeHardwareNote } from "../src/renderer/src/components/settingsModa
 import { FluxHardwareContextNote } from "../src/renderer/src/components/settingsModal/HardwareContextNotes";
 import { resolveHardwareRecommendation } from "../src/renderer/src/components/settingsModal/hardwareRecommendation";
 import { OCR_FULL_RECOMMENDED_GPU_MEMORY_MB } from "../src/shared/ocrMemoryPolicy";
+import { FluxBackendSettings } from "../src/renderer/src/components/settingsModal/FluxBackendSettings";
+import type { FluxBackend } from "../src/shared/inpaintingSettingsTypes";
 
 afterEach(() => {
   cleanup();
@@ -37,9 +39,45 @@ afterEach(() => {
 });
 
 describe("HardwareSettingsPanel", () => {
+  it("lets AMD users select Vulkan and return to ROCm without an unrelated compatibility alert", () => {
+    function Fixture() {
+      const [backend, setBackend] = React.useState<FluxBackend>("rocm-native");
+      return (
+        <FluxBackendSettings
+          clearTestState={() => {}}
+          controlsBusy={false}
+          fluxBackend={backend}
+          inpaintingModel="flux-klein"
+          isFluxBackendOptionDisabled={() => false}
+          setFluxBackend={setBackend}
+          supportsFluxZluda={false}
+          usesAmdHardware
+          usesAppleHardware={false}
+        />
+      );
+    }
+    render(<Fixture />);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Vulkan" }));
+    expect(
+      screen
+        .getByRole("button", { name: "Vulkan" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "AMD ROCm" }));
+    expect(
+      screen
+        .getByRole("button", { name: "AMD ROCm" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
   it("separates the auto-detected GPU from a manually selected runtime device", () => {
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={vi.fn()}
         computeGpuIndex={1}
@@ -152,6 +190,8 @@ describe("HardwareSettingsPanel", () => {
     const clearTestState = vi.fn();
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={clearTestState}
         computeGpuIndex={null}
@@ -253,6 +293,8 @@ describe("HardwareSettingsPanel", () => {
   it("disables every Flux backend while settings controls are busy", () => {
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={vi.fn()}
         computeGpuIndex={null}
@@ -298,6 +340,8 @@ describe("HardwareSettingsPanel", () => {
     const setOcrQualityMode = vi.fn();
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={vi.fn()}
         computeGpuIndex={null}
@@ -340,6 +384,8 @@ describe("HardwareSettingsPanel", () => {
     const setOcrQualityMode = vi.fn();
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={vi.fn()}
         computeGpuIndex={null}
@@ -391,6 +437,8 @@ describe("HardwareSettingsPanel", () => {
     const setOcrGpuBackend = vi.fn();
     const setOcrPipeline = vi.fn();
     const props: React.ComponentProps<typeof HardwareSettingsPanel> = {
+      fluxMode: "normal",
+      setFluxMode: vi.fn(),
       allowUnsafeLowMemoryFlux: false,
       clearTestState,
       computeGpuIndex: null,
@@ -520,6 +568,8 @@ describe("HardwareSettingsPanel", () => {
     const setOcrQualityMode = vi.fn();
     render(
       <HardwareSettingsPanel
+        fluxMode="normal"
+        setFluxMode={vi.fn()}
         allowUnsafeLowMemoryFlux={false}
         clearTestState={vi.fn()}
         computeGpuIndex={null}
@@ -573,6 +623,8 @@ describe("HardwareSettingsPanel", () => {
   it("allows SM75 instead of standard CUDA on RTX 20 and keeps it visible elsewhere", () => {
     const setFluxBackend = vi.fn();
     const props: React.ComponentProps<typeof HardwareSettingsPanel> = {
+      fluxMode: "normal",
+      setFluxMode: vi.fn(),
       allowUnsafeLowMemoryFlux: false,
       clearTestState: vi.fn(),
       computeGpuIndex: null,

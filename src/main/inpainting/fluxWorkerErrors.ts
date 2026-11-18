@@ -35,6 +35,11 @@ export function buildFluxRuntimeExitError(
 ): Error {
   const detail =
     `exitCode=${code ?? "unknown"} ${formatFluxRuntimeDetail(stderr)}`.trim();
+  if (backend === "vulkan-native") {
+    return new Error(
+      `Flux Vulkan 런타임이 종료되었습니다 (${code}). ${detail}`,
+    );
+  }
   return (
     buildMetalRuntimeExitError(stderr, detail, code, backend) ??
     buildZludaRuntimeExitError(stderr, detail, code, backend) ??

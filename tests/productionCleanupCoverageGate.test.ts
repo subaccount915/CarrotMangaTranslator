@@ -589,8 +589,12 @@ describe("production cleanup coverage floor gate", () => {
     // Block-background visibility adds its batch action with the original floor.
     // Complete diagnostics touch logger rotation and the renderer error boundary.
     // Issue 168 touches response text; preserve its original measured floor.
-    // Build identity and empty-page completion retain the original measured floors.
-    expect(scope.existing).toHaveLength(870);
+    // Build identity and page completion retain their original measured floors.
+    // Issue #177 adds the original measured unified-memory runtime floor.
+    // Settings recovery adds the shared credential-error constant to the tracked baseline.
+    // RX 7600 support adds the original measured Windows OCR policy floor.
+    // FLUX modes register the original constants, crop tiling and window preparation floors.
+    expect(scope.existing).toHaveLength(876);
     // Includes global chat, shared actions, OpenCode help, MCP event streams, shared
     // translation instructions and image budget; inherited floors remain unchanged.
     // inherited floors remain unchanged.
@@ -616,8 +620,10 @@ describe("production cleanup coverage floor gate", () => {
     // Issue 166 adds three relocation owners and one action, removing the unused folder legend.
     // Issue 167 adds sixteen updater domain, IPC and production UI owners.
     // UI focus continuity adds the shared focus-order owner (Modal trap, NumberField).
-    // Issue 173 adds the owned font-analysis scratch directory lifecycle.
-    expect(scope.added).toHaveLength(1621);
+    // Includes startup cache, refresh coordination, font workspace cleanup and Codex schema owners.
+    // Issue #176 adds nine per-job storage, cache and shared import policy owners.
+    // Credential recovery adds five storage, error, contract and production UI owners.
+    expect(scope.added).toHaveLength(1636);
     expect(scope.deleted).toHaveLength(12);
   });
 });
