@@ -1,5 +1,12 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +25,34 @@ afterEach(async () => {
 });
 
 describe("shared image dimension safety", () => {
+  it("materializes an editable mask with its exact bytes and provenance", async () => {
+    const mask = makePngHeader(2, 3);
+    const harness = await createHarness({
+      original: makePngHeader(2, 3),
+      inpainted: makePngHeader(2, 3),
+      mask,
+    });
+    const page = (await harness.materialize()).pages[0];
+    expect(page.maskProvenance).toBe("actual-mask");
+    expect(page.inpaintMaskPath).toMatch(/-mask\.png$/);
+    if (!page.inpaintMaskPath) throw new Error("Expected a published mask");
+    expect(await readFile(page.inpaintMaskPath)).toEqual(mask);
+    expect(harness.validate).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects a misaligned mask before decoding it and rolls back the chapter", async () => {
+    const harness = await createHarness({
+      original: makePngHeader(2, 3),
+      inpainted: makePngHeader(2, 3),
+      mask: makePngHeader(3, 2),
+    });
+    await expect(harness.materialize()).rejects.toThrow(
+      /인페인팅 이미지 치수가 원본 이미지와 다릅니다/,
+    );
+    expect(harness.validate).toHaveBeenCalledTimes(2);
+    expect(await readdir(harness.chaptersDir)).toEqual([]);
+  });
+
   it("stores original actual dimensions and accepts matching inpainted dimensions", async () => {
     const harness = await createHarness({
       original: makePngHeader(2, 3),
@@ -91,6 +126,7 @@ describe("shared image dimension safety", () => {
 async function createHarness({
   original,
   inpainted,
+  mask,
   declaredWidth = 100,
   declaredHeight = 120,
   convertedOutput = makePngHeader(2, 3),
@@ -98,6 +134,7 @@ async function createHarness({
 }: {
   original: Buffer;
   inpainted: Buffer;
+  mask?: Buffer;
   declaredWidth?: number;
   declaredHeight?: number;
   convertedOutput?: Buffer;
@@ -123,6 +160,7 @@ async function createHarness({
 
   const originalPath = "chapters/source/pages/001.png";
   const inpaintedPath = `chapters/source/inpainted/001${inpaintedExt}`;
+  const maskPath = "chapters/source/masks/001.png";
   const buffers = new Map<string, Buffer>([
     [originalPath, original],
     [inpaintedPath, inpainted],
@@ -131,6 +169,10 @@ async function createHarness({
     [originalPath, { entryName: originalPath, isDirectory: false }],
     [inpaintedPath, { entryName: inpaintedPath, isDirectory: false }],
   ]);
+  if (mask) {
+    buffers.set(maskPath, mask);
+    entries.set(maskPath, { entryName: maskPath, isDirectory: false });
+  }
   const archiveReader = {
     readEntry: vi.fn(async (entryName: string) => {
       const bytes = buffers.get(entryName);
@@ -146,6 +188,10 @@ async function createHarness({
     width: declaredWidth,
     height: declaredHeight,
   });
+  if (mask) {
+    packageChapter.pages[0].inpaintMaskPath = maskPath;
+    packageChapter.pages[0].maskProvenance = "actual-mask";
+  }
   return {
     chaptersDir,
     validate,

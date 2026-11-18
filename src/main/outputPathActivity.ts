@@ -7,8 +7,8 @@ export async function outputPathResource(
   directory = false,
 ): Promise<AppActivityResource> {
   const canonical = directory
-    ? await canonicalPath(path)
-    : resolve(await canonicalPath(dirname(path)), basename(path));
+    ? await canonicalOutputPath(path)
+    : resolve(await canonicalOutputPath(dirname(path)), basename(path));
   const normalized = (
     process.platform === "win32" ? canonical.toLowerCase() : canonical
   ).replaceAll("\\", "/");
@@ -19,7 +19,7 @@ export async function outputPathResource(
   };
 }
 
-async function canonicalPath(path: string): Promise<string> {
+export async function canonicalOutputPath(path: string): Promise<string> {
   try {
     return await realpath(path);
   } catch (error) {
@@ -29,6 +29,6 @@ async function canonicalPath(path: string): Promise<string> {
     const parent = dirname(absolute);
     return parent === absolute
       ? absolute
-      : resolve(await canonicalPath(parent), basename(absolute));
+      : resolve(await canonicalOutputPath(parent), basename(absolute));
   }
 }

@@ -24,13 +24,25 @@ export function TextWithVerticalSpacing({
   direction,
   text,
   spacing,
+  stackedEllipsis,
 }: {
   bold?: boolean;
   direction: RenderTextDirection;
   text: string;
   spacing?: VerticalSpacing;
+  stackedEllipsis?: boolean;
 }): React.JSX.Element {
-  if (direction !== "vertical") return <>{text}</>;
+  if (direction !== "vertical") {
+    return stackedEllipsis ? (
+      <VerticalPunctuationShape
+        bold={bold}
+        horizontal
+        token={{ text, kind: "ellipsis", presentation: "ellipsis" }}
+      />
+    ) : (
+      <>{text}</>
+    );
+  }
   return (
     <>
       {tokenizeVerticalTextSpacing(text)
@@ -153,9 +165,11 @@ function VerticalPresentationSymbol({
 
 function VerticalPunctuationShape({
   bold,
+  horizontal = false,
   token,
 }: {
   bold: boolean;
+  horizontal?: boolean;
   token: VerticalTextTokenValue;
 }): React.JSX.Element {
   if (token.presentation === "wave") {
@@ -177,6 +191,7 @@ function VerticalPunctuationShape({
         blockSize: "1em",
         display: "inline-block",
         inlineSize: `${cellCount}em`,
+        verticalAlign: horizontal ? "middle" : undefined,
       }}
     >
       <svg
@@ -265,5 +280,6 @@ function resolveVerticalPunctuationPath(
   cellCount: number,
 ): string {
   if (presentation === "dash") return `M50 0V${cellCount * 100}`;
+  if (presentation === "dot") return "M50 50h0.01";
   return "M50 24h0.01M50 50h0.01M50 76h0.01";
 }

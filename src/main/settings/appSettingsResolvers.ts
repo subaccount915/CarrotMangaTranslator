@@ -1,3 +1,4 @@
+import { OCR_PIPELINES } from "../../shared/ocrEngines";
 import {
   MAX_MAX_TOKENS,
   MIN_CONTEXT_TOKENS,
@@ -26,6 +27,7 @@ import type {
   ModelProvider,
   ModelSource,
   OcrDevice,
+  OcrPipeline,
   OcrGpuBackend,
   OcrQualityMode,
 } from "../../shared/settingsTypes";
@@ -199,8 +201,8 @@ export function resolveOcrPipeline(
   value: unknown,
   fallback: import("../../shared/settingsTypes").OcrPipeline,
 ): import("../../shared/settingsTypes").OcrPipeline {
-  return value === "hayai" || value === "paddle-legacy" || value === "hunyuan"
-    ? value
+  return OCR_PIPELINES.some((pipeline) => pipeline === value)
+    ? (value as OcrPipeline)
     : fallback;
 }
 

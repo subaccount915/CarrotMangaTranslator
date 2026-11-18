@@ -1,0 +1,390 @@
+{
+  "resources/README.md": {
+    "size": 575,
+    "sha256": "81ec3737cc2a0950b22c8538443f8baeb6b86e01ef821e123a534c2742dd6fbc"
+  },
+  "resources/THIRD_PARTY_LICENSES": {
+    "size": 1023155,
+    "sha256": "25da7cf31a101513e9d8a590c2c5c3e27744d23f839589d84622a849412d131f"
+  },
+  "resources/aksara/aksara_page_layout_analysis_rpn_gro_2024_q4.binarypb": {
+    "size": 327,
+    "sha256": "cfd84be87ede8530ba7675501928e68a31df1d79a015baa3ac0aeba91bfc43f2"
+  },
+  "resources/aksara/aksara_page_layout_analysis_ti_rpn_gro_2024_q4.binarypb": {
+    "size": 329,
+    "sha256": "5cd6937cf8b25cd2c2302850c407d46601b777611aaf17ca6338d07d92db723f"
+  },
+  "resources/files_list_main_content_extraction.txt": {
+    "size": 43,
+    "sha256": "05aaed997b8453feefce9ab95f4226c8ea887ade14f53ea0ea04f1c87af99e68"
+  },
+  "resources/files_list_ocr.txt": {
+    "size": 6707,
+    "sha256": "eaa578e664ac7798bad287281fa113ff632053b9ae66d3afa6eb3f324062d3e3"
+  },
+  "resources/gocr/gocr_models/detection/gocr_group_rpn_text_detection_config_2024_q4_chrome.binarypb": {
+    "size": 653,
+    "sha256": "d176576a7f39e45bc08a1ab014e04b83f6610de34a2c0c434cdb2b791ec26cc0"
+  },
+  "resources/gocr/gocr_models/detection/gocr_group_rpn_text_detection_model_2024_q4.tflite": {
+    "size": 2083136,
+    "sha256": "55ab1290b1b481d71c65636d93570f4e48ae0d2c0a748f773d93b9cd13126a51"
+  },
+  "resources/gocr/gocr_models/gocr_line_recognition_omni_mobile_chrome_multiscript_2024_q4.binarypb": {
+    "size": 1699,
+    "sha256": "6caee11d3d765517370c680e52ddfb8d271f0efb540b94b52c795efafe120d0d"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab.tflite": {
+    "size": 2825648,
+    "sha256": "f1af2dc8d2ee8e826582e0061b1ca19711ccb3b63825b279c3f481c754367a2b"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab_fst_config.pb": {
+    "size": 543,
+    "sha256": "fc0256fccde91f518910fa199b4026531961aa58bb6d0499672d7839059137c1"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab_label_map.pb": {
+    "size": 16570,
+    "sha256": "2947854c2f6e22b762c8c169c3a880b6b76eefe27e5e23ab3d71723a61a9d415"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab_lm.fst": {
+    "size": 2283833,
+    "sha256": "07fd9d8baa7e5c0306b6ef792f20950c42ae1a485aae0226fdc5c56470986948"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab_lm.syms": {
+    "size": 4504,
+    "sha256": "635ebba56158ae7b84c8828c0a741435fea82a535593d454b755bfec6d574b28"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/arab_prior.pb": {
+    "size": 6532,
+    "sha256": "40bb53c745c9e5b65e9aac8bdd860d5879c4db95d7b94628608be5f342b711bc"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/bede.tflite": {
+    "size": 3363720,
+    "sha256": "cc685b65be96027cfc79e44864b65321ff32812273e03e89a0b72c238635d69f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/bede_label_map.pb": {
+    "size": 83194,
+    "sha256": "3d22e44db480fe3aa84dc4e1d587ef33b53ead08b6030603658da230b4915995"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/bede_prior.pb": {
+    "size": 20301,
+    "sha256": "fac942a656be30e0d51dcf45e67c1c066efb3f5338e98e5e04101ae8af297915"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/beng_config.pb": {
+    "size": 367,
+    "sha256": "c566e08cfb8c1c858fc97abc344eee8dbafa942880e1b4628bb886a2c97574b3"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/beng_deva_gujr_guru.tflite": {
+    "size": 4071928,
+    "sha256": "59d6f7a9eef5c7acdf364494c35a8f5f1d0ca28f0ec12f4caa89bdfc12bfbbc2"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/beng_deva_gujr_guru_label_map.pb": {
+    "size": 161067,
+    "sha256": "876431fc76a89dacc803a7c790d4b057ce35bbab55d5a01251eb8fa0a8291599"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl.tflite": {
+    "size": 2774200,
+    "sha256": "4ac72d102ca03c4283425be1c532595b50b19810a4f66cb20e3332190c746b35"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl_fst_config.pb": {
+    "size": 543,
+    "sha256": "b4acb88845cdefe7b8513b0f856e545e9ae65c1a73da88751f9190354cb8ed1b"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl_label_map.pb": {
+    "size": 12363,
+    "sha256": "d41cea501ff409954bc29e7e83eb6992e475312cfa15040066cd222a98dc3192"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl_lm.fst": {
+    "size": 2066191,
+    "sha256": "6eb544f798a4557414a4d833371aa1c2f7900e283a644a1785513cd8a7409eb4"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl_lm.syms": {
+    "size": 5615,
+    "sha256": "64adce4c1e99f42863dc5087374eed44a0ecb321b83cfec8a42a272a0d473fd3"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/cyrl_prior.pb": {
+    "size": 5184,
+    "sha256": "8a3dc010ddf54ed033cae2a8e92d54e9e081fd9fff9a8a2a96e0899a2e049496"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/deva_fst_config.pb": {
+    "size": 543,
+    "sha256": "5c5e40182ff8dfe159c57b735b5095dbc6dacc564abcc00a4adc0e35e3e63fbb"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/deva_lm.fst": {
+    "size": 2112224,
+    "sha256": "c52ba2cd1cc8cadedc0b146ccf577c2407f4ab3189105070dca755bcdaa0271e"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/deva_lm.syms": {
+    "size": 4107,
+    "sha256": "86980760d1c2f281f6f7d13f2944c6d4b394a48f63794947ac1637c85734b5ef"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/geor.tflite": {
+    "size": 2687120,
+    "sha256": "ed852dc4e5dd659e8964ff7c1e87d254ac78c707e8be8be89949935dcee5b97b"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/geor_config.pb": {
+    "size": 367,
+    "sha256": "6c23d6288bdfca2470a5802dec246189084cd8d00f8bd247ff592544194694e6"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/geor_label_map.pb": {
+    "size": 6776,
+    "sha256": "4239c2d7b30f288bd981a1d71f41b1cdb11fa20f24ee3a89e15fc6f05d63aaca"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gocr_mobile_und.tflite": {
+    "size": 3017688,
+    "sha256": "ee1cd2280a9d92c56998d855b2141f5e98b539400788f84ae98287df900375ac"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gocr_mobile_und_config.pb": {
+    "size": 753,
+    "sha256": "5895408286f3bf8d779bf8695c0679f1e751e9e2c61db90a4ea54b5c4d89a5f1"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gocr_mobile_und_label_map.pb": {
+    "size": 12358,
+    "sha256": "22e0b9ae87514def1a0f3e9a24b2e7b944963adbb055fb2c264eccb96fbe49de"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/grek.tflite": {
+    "size": 2718504,
+    "sha256": "03d3f0b071dd96393799a4ca4aeba67d90ec75e4e4d972088c50b04e8be57a82"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/grek_config.pb": {
+    "size": 367,
+    "sha256": "8189ff991cf1c15114fc8c76bcca422ac3d96046c6fdcd262d52f3b21b1e8e9b"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/grek_label_map.pb": {
+    "size": 8689,
+    "sha256": "338a829145eee1fc58b34e2d6f58182234bc0d496cecb8baa36f9e7908647c57"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gujr.tflite": {
+    "size": 3073688,
+    "sha256": "63ac7d65773b491263777ab03cfc8f5f8ea4dc055fb37feb2b8ee0140598385e"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gujr_config.pb": {
+    "size": 367,
+    "sha256": "bb81bfa6cff1f35b1c126a2d4856d14507c2f86135e2abe2da880cd43e3f44c3"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/gujr_label_map.pb": {
+    "size": 52760,
+    "sha256": "01ad66e3fd02da87220fe087e108028063e70e898dbbd4313816cfdd12cd35d1"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/guru_2024_q3_config.pb": {
+    "size": 396,
+    "sha256": "b69312ccb3ae618cefff928590e3613487024273b4b9cc56879f9cc7df5ca820"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hani_fst_config.pb": {
+    "size": 555,
+    "sha256": "7250ddf0b73082a7c2cc7b04bbf02cef2aaf3fa58fb81ea7ffea5f6fcabc7516"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hani_lm.fst": {
+    "size": 2002452,
+    "sha256": "569b7325de7fa7a5a2af8173a21a5f94c2958cd7b65b22743eff84bdba649a8e"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hani_lm.syms": {
+    "size": 217496,
+    "sha256": "5239b64f0725507794d4b3f3791697b6ba0e779266be2796ae88c24e3e0139fe"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hanijpan.tflite": {
+    "size": 3847296,
+    "sha256": "2c5c77f218400c7acbfa36cfce1c99833c67300074e9c9d4643bc7e9c79470c2"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hanijpan_label_map.pb": {
+    "size": 81131,
+    "sha256": "eb10022ecaf7eda1b0f98a424d6d0ee848386153f8106fdfb323ae541f50bf8a"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hanijpan_prior.pb": {
+    "size": 32729,
+    "sha256": "45831bcdcb17ddcf76e47a2f9e2b900e6a24fe2b256d5bc583f2161c915f98e7"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hebr.tflite": {
+    "size": 2744528,
+    "sha256": "1906d101e62d2242ad45db08aadcb3f8acc1e1ca3a340155a2442afe6689bc36"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hebr_config.pb": {
+    "size": 367,
+    "sha256": "e86bbd1217f41e74a713a384efa53c25ea56a6d7a7a775c4815e98969c1fde8f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/hebr_label_map.pb": {
+    "size": 11111,
+    "sha256": "2bb7f568c2b9cf18c34382a88ba0943019cde8055f93f0a189ee0c4e9e7ef9aa"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/jpan_fst_config.pb": {
+    "size": 555,
+    "sha256": "a899f3da8b01bc13d5094a4caace6d926d16aa4f0a0250c63944cba2c6e98f0c"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/jpan_lm.fst": {
+    "size": 2108202,
+    "sha256": "4e45295e05fadb9d29b70503002ef627fb7943d377a0f6bd8b357b0c326acff0"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/jpan_lm.syms": {
+    "size": 72816,
+    "sha256": "8ec8bf2ff6ea063437a980a1b33972487d407c7bb2143a71a7961a22a344dd0a"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/khmr_2024_q3_config.pb": {
+    "size": 462,
+    "sha256": "58b74d57201f20ac26fcd00e24e7e683eb5dc00e969ca70b7d0ef392a5c3c989"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/khmr_laoo_thai.tflite": {
+    "size": 3653512,
+    "sha256": "b9375b171a4f130f15391ef815f7b8b4dc807b30a95af87f209aa32441b287bb"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/khmr_laoo_thai_label_map.pb": {
+    "size": 98318,
+    "sha256": "3f391f8f68bbfb289154d8caa36d7e0715c46a9cbcf47e28cbdee9547932a19f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/khmr_laoo_thai_prior.pb": {
+    "size": 25693,
+    "sha256": "bafc6bde7272d12eace1067c2f33b6189c90656896a064351b34fdcf4ebea78a"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_fst_2024_q3_config.pb": {
+    "size": 570,
+    "sha256": "2869c4c52590d88eadabe00afb5e64cb1ce7ecb94d30937d406052a1d7e33e0f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_lm.fst": {
+    "size": 2331442,
+    "sha256": "eef981d831bfb50de9545bb608ef1edad63f17ca58c7b0f0436a0db98543741a"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_lm.syms": {
+    "size": 1484,
+    "sha256": "b1ef84af0b147f02588eedb24fa6e0b7764560feeff2b8d3c8a1138b5395e37e"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_sinh_telu.tflite": {
+    "size": 3778488,
+    "sha256": "151b526c7fc445dfd51772fbfe84bd049ea816cfafa1afdb38c9f6957e52544c"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_sinh_telu_label_map.pb": {
+    "size": 132010,
+    "sha256": "a3667bf738b10f8df65058831b4ab1f2d83c91130a5294718e614a3d4fcb6046"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/knda_sinh_telu_prior.pb": {
+    "size": 30965,
+    "sha256": "4d7d909569d10beb1ba5e63475ffc8fece3ce2d65aa3424a2f168dff7a178130"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore.tflite": {
+    "size": 3161520,
+    "sha256": "edb62d93072050fb1c8cac554ffd797f3b00f96015822e367f2a10a50e5680c8"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore_fst_config.pb": {
+    "size": 543,
+    "sha256": "21f4062217f49549590f32cce22c208536771d177c4d29123dd935c9d134c850"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore_label_map.pb": {
+    "size": 37170,
+    "sha256": "b1965df398549a401d87568e8518cacebdafc43e9c29b459fd1b72f5c508d2b5"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore_lm.fst": {
+    "size": 2135008,
+    "sha256": "1e30d1dd3517166c570f671790de19435c556619cd8b0516ce952923a6fb7550"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore_lm.syms": {
+    "size": 87784,
+    "sha256": "2b5598d1419107bac3eaf679fa9c0c1bec6b3d283e3718d6ea3368f6311fe6de"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/kore_prior.pb": {
+    "size": 15144,
+    "sha256": "b230eb9d4b56f53513575957de3dcb21993875aeb7ee7e934a364bb6e623c604"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/laoo_2024_q3_config.pb": {
+    "size": 462,
+    "sha256": "6a5738ced863ad5938548a20ad43ad05203fce7ef0d3700aec4325cf0db32ef5"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym.tflite": {
+    "size": 2840656,
+    "sha256": "a30f25f87ecca2be271cc064db40065f12e01a36eca56a7ed59aa39062acccd1"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym_fst_config.pb": {
+    "size": 543,
+    "sha256": "fb926be831c83b04bd2c4442f1849f80075c8296fc7dae1750cb68adf29abfd8"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym_label_map.pb": {
+    "size": 23656,
+    "sha256": "ad3d0534c55cf3cd54474d0711b9883d1538ca3f0cd7cba9202de50380135763"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym_lm.fst": {
+    "size": 2325872,
+    "sha256": "8421d0d91b32b2bba9197ec8a0b480739ae05e6f509a2b8e1af497c783627b88"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym_lm.syms": {
+    "size": 2214,
+    "sha256": "a37529dbca1a6c062d2312b61b13393a078b8b64a5de60f8ccff564548da41e4"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/mlym_prior.pb": {
+    "size": 6888,
+    "sha256": "e05863e5f5299f41312966063ffab7a634357cc72d9a29a59cdf1a228fcf9406"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/sinh_2024_q3_config.pb": {
+    "size": 384,
+    "sha256": "c7190d5edbccc4e41096ec40b4e4db69bb04e8b11b25db7099cd4412b9dbc837"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml.tflite": {
+    "size": 2708648,
+    "sha256": "42c8c0c540bb07545f022b3b431687fb77a74633bbcb13b3a683815192c9d408"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml_fst_config.pb": {
+    "size": 543,
+    "sha256": "c3005528ff36d0f6690f00acc457e1333a936d4dbbb7bed4dc4f6ae108f4b229"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml_label_map.pb": {
+    "size": 8640,
+    "sha256": "3242480612b68835f9ea5195df779486fd86643cebc23f35b27336e80ebbcc1d"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml_lm.fst": {
+    "size": 2390378,
+    "sha256": "4b8470c92051ca1cea867bfecae470e3b1ee4b9048c3bd89a714c9ed2b75186f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml_lm.syms": {
+    "size": 1760,
+    "sha256": "9f8f835f33252e192dc52fdb3f6e61a1c25902b098e9064b2ed49c1c1a9cdfa2"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/taml_prior.pb": {
+    "size": 3532,
+    "sha256": "8e486e3e8087ec9a617a33dd9bdd605646eea3a0acba79a97e2d323d9ac2f95f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/telu_fst_2024_q3_config.pb": {
+    "size": 570,
+    "sha256": "4d33b8065fa14f2f39d8102e5caf1de6f1cb8948aa53afa930163a737254b36d"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/telu_lm.fst": {
+    "size": 2345716,
+    "sha256": "9f2841730a8cd733247118f000417c185d9691a1c301e3919fc07a11e83124d8"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/telu_lm.syms": {
+    "size": 1952,
+    "sha256": "83e95d84758d9d5797c15e6df01e0c21802c1db3fe1123206e26e8392fb7b9f1"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/tflite_langid.tflite": {
+    "size": 315520,
+    "sha256": "7f931f6f7c1dd0ec591ace7780df91645a450fafc83505f3ff45ce5ef7c8441b"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/thai_fst_2024_q3_config.pb": {
+    "size": 648,
+    "sha256": "6f5d5db2ed9089c8c99fc02d8c438acda5de2d848c287fe32368357f2a7e453f"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/thai_lm.fst": {
+    "size": 2326886,
+    "sha256": "9d067be618c3d275f1b3d4b20a905d8325dd3af83800e6b1e526f9d3bb54bc0d"
+  },
+  "resources/gocr/gocr_models/line_recognition_mobile_convnext320_omni/thai_lm.syms": {
+    "size": 2256,
+    "sha256": "8939abebefd5b6cb274380654033a7caee1900b1a4f34e144b7d2af68e57ff0f"
+  },
+  "resources/gocr/layout/cluster_sort/model_v2.tflite": {
+    "size": 370204,
+    "sha256": "2e52f6ab7550a59d8f98782566c972cd49b1ddafa394a1b266704e2838063dba"
+  },
+  "resources/gocr_mobile_chrome_multiscript_2024_q4_engine.binarypb": {
+    "size": 14135,
+    "sha256": "9d47f5b91b50309aa958068f6b8e8f982900e10fac115166e977a40d12985a7d"
+  },
+  "resources/libchromescreenai.so": {
+    "size": 56252336,
+    "sha256": "876d7f04bff4c38d2c9fa3c5f86be49a8f9af4a0a89014c3f3dad1e92526d16a"
+  },
+  "resources/screen2x_config.pbtxt": {
+    "size": 1234,
+    "sha256": "42a011476dff0aea0c14de7ed0f5694cc14824f62af17b8bf640d811644bb472"
+  },
+  "resources/screen2x_model.tflite": {
+    "size": 928208,
+    "sha256": "dcb00ea7faadaa92c1e7bd542183fdcf0fadb96e58739804b39801e8e22ade7d"
+  }
+}

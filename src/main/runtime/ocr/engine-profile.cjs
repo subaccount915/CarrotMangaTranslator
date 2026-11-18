@@ -1,15 +1,38 @@
 // @ts-check
 /** @typedef {{ ocrPipeline?: unknown }} OcrEngineOptions */
 
+const EXTRA_OCR_ENGINES = Object.freeze({
+  manga_ocr: "Manga OCR",
+  mit48px: "MIT 48px",
+  mit48px_ctc: "MIT 48px CTC",
+  hayai_ocr_v2: "Hayai OCR v2 (beam 4)",
+  paddleocr_vl_manga: "PaddleOCR-VL Manga",
+  ppv6_onnx: "PP-OCRv6 ONNX",
+  google_screen_ai_ocr: "Google Screen AI OCR",
+  macos_ocr: "macOS OCR",
+});
 const HAYAI_OCR_PIPELINE = "hayai";
 const PADDLE_LEGACY_OCR_PIPELINE = "paddle-legacy";
 const MANAGED_OCR_BBOX_PROVIDERS = new Set([
   "hayai-regions",
   "paddleocr",
   "hunyuan-regions",
+  "extra-regions",
 ]);
 
+/** @type {Readonly<Record<string, {id: string; displayName: string; provider: string}>>} */
 const OCR_ENGINE_PROFILES = Object.freeze({
+  chatgpt: Object.freeze({
+    id: "chatgpt",
+    displayName: "ChatGPT OCR",
+    provider: "extra-regions",
+  }),
+  ...Object.fromEntries(
+    Object.entries(EXTRA_OCR_ENGINES).map(([id, displayName]) => [
+      id,
+      { id, displayName, provider: "extra-regions" },
+    ]),
+  ),
   hunyuan: Object.freeze({
     id: "hunyuan",
     displayName: "HunyuanOCR 1.5",
@@ -27,17 +50,19 @@ const OCR_ENGINE_PROFILES = Object.freeze({
   }),
 });
 
-/** @param {OcrEngineOptions} [options] @returns {"hayai" | "paddle-legacy" | "hunyuan" | null} */
+/** @param {OcrEngineOptions} [options] @returns {string | null} */
 function readConfiguredOcrEngineId(options = {}) {
   const value = String(options.ocrPipeline ?? "").trim();
   return value === HAYAI_OCR_PIPELINE ||
     value === PADDLE_LEGACY_OCR_PIPELINE ||
-    value === "hunyuan"
+    value === "hunyuan" ||
+    value === "chatgpt" ||
+    Object.hasOwn(EXTRA_OCR_ENGINES, value)
     ? value
     : null;
 }
 
-/** @param {OcrEngineOptions} [options] @returns {"hayai" | "paddle-legacy" | "hunyuan"} */
+/** @param {OcrEngineOptions} [options] @returns {string} */
 function resolveOcrEngineId(options = {}) {
   return readConfiguredOcrEngineId(options) ?? PADDLE_LEGACY_OCR_PIPELINE;
 }
@@ -109,11 +134,31 @@ function isManagedOcrBboxProvider(provider) {
 /** @param {OcrEngineOptions} [options] */
 function isRegionOcrPipeline(options = {}) {
   return (
-    isHayaiOcrPipeline(options) || resolveOcrEngineId(options) === "hunyuan"
+    isHayaiOcrPipeline(options) ||
+    resolveOcrEngineId(options) === "hunyuan" ||
+    resolveOcrEngineId(options) === "chatgpt" ||
+    Object.hasOwn(EXTRA_OCR_ENGINES, resolveOcrEngineId(options))
   );
 }
 
+/** @param {OcrEngineOptions} options */
+function assertPythonOcrPipeline(options) {
+  if (options.ocrPipeline === "chatgpt")
+    throw new TypeError(
+      "ChatGPT OCR uses the authenticated fixed-region runtime.",
+    );
+  if (options.ocrPipeline === "hunyuan")
+    throw new TypeError(
+      "HunyuanOCR uses the native fixed-region runtime, not a Python OCR runtime.",
+    );
+  if (Object.hasOwn(EXTRA_OCR_ENGINES, String(options.ocrPipeline)))
+    throw new TypeError(
+      "Additional OCR engines use the isolated fixed-region runtime.",
+    );
+}
+
 module.exports = {
+  assertPythonOcrPipeline,
   isRegionOcrPipeline,
   HAYAI_OCR_PIPELINE,
   PADDLE_LEGACY_OCR_PIPELINE,

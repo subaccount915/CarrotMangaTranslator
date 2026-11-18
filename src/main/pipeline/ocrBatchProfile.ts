@@ -3,6 +3,8 @@ import { resolveOcrPipeline } from "../../shared/ocrEngines";
 
 const OCR_BATCH_PROFILE_KEYS = [
   "hunyuanOcr",
+  "codexModel",
+  "codexReasoningEffort",
   "ocrPipeline",
   "ocrDevice",
   "ocrGpuBackend",

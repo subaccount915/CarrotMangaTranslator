@@ -1,9 +1,17 @@
+import {
+  isExtraOcrPipeline,
+  isRegionOcrPipeline,
+} from "../../shared/ocrEngines";
 import type { TranslationOptions } from "../appSettings";
 import type { OcrBboxResult } from "./types";
 import { hunyuanCacheIdentity } from "./hunyuanCacheIdentity";
 
 type OcrHintCacheConfiguration = {
+  regionGeometryVersion?: string;
+  chatGptModel?: string | null;
+  chatGptReasoningEffort?: string;
   hunyuanIdentity?: string;
+  extraRuntimeVersion?: string;
   ocrPipeline: string | null;
   ocrDevice: string | null;
   ocrGpuBackend: string | null;
@@ -24,6 +32,8 @@ type OcrHintCacheConfiguration = {
 };
 
 const OCR_HINT_CACHE_CONFIGURATION_KEYS = [
+  "chatGptModel",
+  "chatGptReasoningEffort",
   "ocrPipeline",
   "ocrDevice",
   "ocrGpuBackend",
@@ -53,6 +63,16 @@ export function matchesOcrCacheConfiguration(
   const expected = buildOcrCacheConfiguration(options);
   const candidate = cached as Record<string, unknown>;
   if (
+    isRegionOcrPipeline(options.ocrPipeline) &&
+    candidate.regionGeometryVersion !== expected.regionGeometryVersion
+  )
+    return false;
+  if (
+    isExtraOcrPipeline(options.ocrPipeline) &&
+    candidate.extraRuntimeVersion !== expected.extraRuntimeVersion
+  )
+    return false;
+  if (
     options.ocrPipeline === "hunyuan" &&
     candidate.hunyuanIdentity !== expected.hunyuanIdentity
   )
@@ -67,6 +87,18 @@ export function buildOcrCacheConfiguration(
   result?: OcrBboxResult,
 ): OcrHintCacheConfiguration {
   return {
+    ...(options.ocrPipeline === "chatgpt"
+      ? {
+          chatGptModel: normalizeOcrCacheOption(options.codexModel),
+          chatGptReasoningEffort: options.codexReasoningEffort ?? "low",
+        }
+      : {}),
+    ...(isRegionOcrPipeline(options.ocrPipeline)
+      ? { regionGeometryVersion: "split-containers-v3" }
+      : {}),
+    ...(isExtraOcrPipeline(options.ocrPipeline)
+      ? { extraRuntimeVersion: "extra-ocr-v1" }
+      : {}),
     ...(options.ocrPipeline === "hunyuan"
       ? { hunyuanIdentity: hunyuanCacheIdentity(options, result) }
       : {}),

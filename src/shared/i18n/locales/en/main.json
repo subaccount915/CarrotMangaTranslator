@@ -296,7 +296,11 @@
     "gpuCacheReleasedDetail": "Freed GPU memory (VRAM)",
     "hunyuanRunning": "HunyuanOCR fixed-region recognition",
     "hunyuanBatchRunning": "Running HunyuanOCR batch prepass",
-    "hunyuanPrepassDone": "HunyuanOCR prepass complete"
+    "hunyuanPrepassDone": "HunyuanOCR prepass complete",
+    "enginePreparing": "Preparing {{engine}} OCR",
+    "engineNoText": "{{engine}} found no text evidence; skipped the model request.",
+    "engineBatchRunning": "Running {{engine}} batch OCR",
+    "enginePrepassDone": "{{engine}} OCR complete"
   },
   "inpainting": {
     "targets": {

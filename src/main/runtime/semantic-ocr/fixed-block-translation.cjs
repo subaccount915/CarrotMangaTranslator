@@ -25,6 +25,9 @@ const {
   isJapaneseLanguageCode,
   resolvePromptLanguageProfile,
 } = require("../simple-page-language-profile.cjs");
+const {
+  buildFaithfulTranslationRules,
+} = require("../prompts/translation-rules.cjs");
 const { buildWorkContextSection } = require("../prompts/work-context.cjs");
 const {
   isRecord,
@@ -465,6 +468,7 @@ function buildFixedBlockTranslationSystemPrompt(options = {}) {
   const profile = resolvePromptLanguageProfile(
     /** @type {import("../prompts/prompt-types").PromptOptions} */ (options),
   );
+  const translationRules = buildFaithfulTranslationRules(options);
   const outputKeys = options.autoFontMatching
     ? "blockId, textRole, layoutIntent, fontRole, fontRoleConfidence, ko, and optional visualClusterId"
     : "blockId, textRole, layoutIntent, and ko";
@@ -472,11 +476,11 @@ function buildFixedBlockTranslationSystemPrompt(options = {}) {
     ? 'Return one JSON object whose translation array is named exactly "items" and whose only other permitted top-level key is "pageContext"; never return a top-level "blocks" key.'
     : 'Return exactly one JSON object shaped {"items":[...]}; never return a top-level "blocks", "translations", or "results" key.';
   if (isKeepBlocksSourceMode(options)) {
-    return `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator. Read the whole page for context, then translate each immutable blockId only from its own bbox. Saved jp is an OCR hint: use clear visible lettering to resolve recognition errors in ko, never change source records, slot identities, geometry or grouping. Preserve names, relationships and tone, write natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}`;
+    return `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator. Read the whole page for context, then translate each immutable blockId only from its own bbox. Saved jp is an OCR hint: use clear visible lettering to resolve recognition errors in ko, never change source records, slot identities, geometry or grouping. Preserve names, relationships and tone, write natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}\n\n${translationRules}`;
   }
   return isHayaiLockedRegionMode(options)
-    ? `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator. Every supplied block is an immutable ordinary-text slot; correct its Hayai reading from the visible bbox, never merge or move slots, return textRole ordinary, write ko in natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}`
-    : `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator and visual text-role classifier. Source strings, geometry, and grouping are immutable; classify each visible fixed block, write ko in natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}`;
+    ? `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator. Every supplied block is an immutable ordinary-text slot; correct its Hayai reading from the visible bbox, never merge or move slots, return textRole ordinary, write ko in natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}\n\n${translationRules}`
+    : `You are a faithful ${profile.sourceName}-to-${profile.targetName} manga translator and visual text-role classifier. Source strings, geometry, and grouping are immutable; classify each visible fixed block, write ko in natural ${profile.targetName}, and output only ${outputKeys} as valid JSON. ${envelope}\n\n${translationRules}`;
 }
 
 /** @param {FixedBlockOptions} options */

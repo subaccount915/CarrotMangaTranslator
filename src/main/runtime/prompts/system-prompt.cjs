@@ -4,6 +4,7 @@
 const {
   resolvePromptLanguageProfile,
 } = require("../simple-page-language-profile.cjs");
+const { buildFaithfulTranslationRules } = require("./translation-rules.cjs");
 const { localizePromptTextForProfile } = require("./localization.cjs");
 
 /**
@@ -13,15 +14,19 @@ const { localizePromptTextForProfile } = require("./localization.cjs");
 function buildSystemPrompt(options = {}) {
   const languageProfile = resolvePromptLanguageProfile(options);
   if (options.regionCropMode) {
-    return localizePromptTextForProfile(
-      [
-        "You are an OCR and manga-translation engine.",
-        "Return only the single JSON object format requested by the user prompt.",
-        "Image 1 is the coordinate authority. Geometry accuracy comes before Korean text fit.",
-        "Use the full-page context image, glossary, and story memory only to understand speaker, tone, terms, and continuity for the visible Japanese inside Image 1.",
-        "Render ordinary speech, captions, labels, and notes in natural horizontal Korean by default.",
-      ].join("\n\n"),
-      languageProfile,
+    return (
+      localizePromptTextForProfile(
+        [
+          "You are an OCR and manga-translation engine.",
+          "Return only the single JSON object format requested by the user prompt.",
+          "Image 1 is the coordinate authority. Geometry accuracy comes before Korean text fit.",
+          "Use the full-page context image, glossary, and story memory only to understand speaker, tone, terms, and continuity for the visible Japanese inside Image 1.",
+          "Render ordinary speech, captions, labels, and notes in natural horizontal Korean by default.",
+        ].join("\n\n"),
+        languageProfile,
+      ) +
+      "\n\n" +
+      buildFaithfulTranslationRules(options)
     );
   }
 
@@ -64,7 +69,11 @@ function buildSystemPrompt(options = {}) {
     );
   }
 
-  return localizePromptTextForProfile(lines.join("\n\n"), languageProfile);
+  return (
+    localizePromptTextForProfile(lines.join("\n\n"), languageProfile) +
+    "\n\n" +
+    buildFaithfulTranslationRules(options)
+  );
 }
 
 module.exports = { buildSystemPrompt };

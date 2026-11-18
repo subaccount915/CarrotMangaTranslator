@@ -305,7 +305,7 @@ async function materializeSharedPage({
   });
   throwIfAborted(signal);
 
-  const inpainted = await materializeSharedInpaintedImage({
+  const artifactInput = {
     entries,
     archiveReader,
     packagePage,
@@ -316,13 +316,19 @@ async function materializeSharedPage({
     expectedDimensions: originalMetadata,
     imageRuntime,
     signal,
-  });
+  };
+  const inpainted = await materializeSharedInpaintedImage(artifactInput);
+  // Old share metadata could contain a local path from the exporting machine.
+  const mask = packagePage.inpaintMaskPath?.startsWith("chapters/")
+    ? await materializeSharedInpaintedImage({ ...artifactInput, kind: "mask" })
+    : undefined;
   throwIfAborted(signal);
   const page = buildMaterializedSharedPage({
     packagePage,
     pageId,
     imagePath: publishedOutputPath,
     inpaintedImagePath: inpainted?.publishedPath,
+    inpaintMaskPath: mask?.publishedPath,
     width: originalMetadata.width,
     height: originalMetadata.height,
     now,
@@ -339,6 +345,7 @@ async function materializeSharedPage({
       },
       sourceValue: originalPrepared.sourceBytes,
       inpaintedPath: inpainted?.path,
+      maskPath: mask?.path,
       originalPath: outputPath,
       originalFormat: originalMetadata.format,
       signal,
@@ -357,6 +364,7 @@ async function materializeSharedInpaintedImage({
   expectedDimensions,
   imageRuntime,
   signal,
+  kind = "inpainted",
 }: {
   entries: ReadonlyMap<string, ZipEntryLike>;
   archiveReader: ShareArchiveReader;
@@ -368,17 +376,20 @@ async function materializeSharedInpaintedImage({
   expectedDimensions: Pick<ImageHeaderMetadata, "width" | "height">;
   imageRuntime: ImportImageRuntime;
   signal?: AbortSignal;
+  kind?: "inpainted" | "mask";
 }): Promise<
   | { path: string; publishedPath: string; metadata: ImageHeaderMetadata }
   | undefined
 > {
   throwIfAborted(signal);
-  if (!packagePage.inpaintedImagePath) {
-    return undefined;
-  }
+  const sourcePath =
+    kind === "mask"
+      ? packagePage.inpaintMaskPath
+      : packagePage.inpaintedImagePath;
+  if (!sourcePath) return undefined;
 
   const packageInpaintedPath = normalizeShareRelativePath(
-    packagePage.inpaintedImagePath,
+    sourcePath,
     tMain("share.errors.invalidInpaintingPath"),
   );
   const displayName = tMain("share.inpaintingResult", {
@@ -394,6 +405,17 @@ async function materializeSharedInpaintedImage({
     }),
     signal,
   });
+  if (kind === "mask") {
+    if (prepared.metadata.format !== "png")
+      throw new Error(tMain("share.errors.invalidInpaintingPath"));
+    assertSameImageDimensions(
+      expectedDimensions,
+      prepared.metadata,
+      tMain("share.errors.inpaintingDimensionsMismatch", {
+        page: packagePage.name,
+      }),
+    );
+  }
   throwIfAborted(signal);
   const outputPath = resolveSharedInpaintedOutputPath(
     inpaintedDir,
@@ -401,6 +423,7 @@ async function materializeSharedInpaintedImage({
     prepared.metadata.format,
     pageId,
     index,
+    kind,
   );
   const publishedOutputPath = resolveSharedInpaintedOutputPath(
     publishedInpaintedDir,
@@ -408,6 +431,7 @@ async function materializeSharedInpaintedImage({
     prepared.metadata.format,
     pageId,
     index,
+    kind,
   );
 
   await mkdir(inpaintedDir, { recursive: true });

@@ -1,0 +1,3 @@
+# Adaptive region ownership fixtures
+Captured production float32 Koharu detections on the user-provided chapter pages003/005,2026-11-18. Positive logit runs preserve exactly the binary mask support used by geometry. No image/text content is embedded. Before manifests freeze the production title-regrouping-v1 policy.
+003 contains an isolated notice-mask tail entirely supported by a stronger adjacent detector/mask and excluded by the notice detector.005 includes redundant multicolumn proposals plus independently detected vertical child columns. Tests use raw evidence, scale/translation and negative cases; neither page IDs nor text/coordinates participate in production decisions.

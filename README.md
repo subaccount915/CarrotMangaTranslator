@@ -522,6 +522,57 @@ HayaiOCR의 **기존 버전**과 PaddleOCR에서는 화·페이지를 선택하�
 
 외부 스프레드시트로 검수할 때는 ID 열을 보존합니다. 다시 가져오기 전 알 수 없는 ID·중복·누락 경고를 확인하세요.
 
+#### OCR 검수표를 챕터 단위로 번역하고 비교하기
+
+**텍스트 모아보기 → 전체 화 → TSV 검수표 내보내기**로 준비한 CSV/TSV를 사용합니다. CLI는 OCR을 다시 실행하지 않습니다. 같은 `chapter_id`의 원문을 한 번에 보내고, 번역 응답의 블록 개수와 순서를 확인한 뒤 원래 `block_id`에 매핑합니다. 응답이 잘리거나 ID가 맞지 않으면 해당 검수표를 저장하지 않습니다.
+
+```sh
+npm run compile:electron
+npm run translate:ocr -- \
+  --input ocr.tsv --output-dir ./translated --retranslate --compare
+```
+
+`--compare`에 `--engine`을 생략하면 ChatGPT, Gemma, DLX, Qwen 네 개를 이 순서로 실행하고 비교표에 1위부터 4위까지 표시합니다. 모델을 직접 고를 때는 `--engine`에 원하는 모델을 순서대로 지정합니다.
+
+`--retranslate`는 출력 복사본에서 이미 번역된 블록도 새로 번역합니다. 이 옵션을 생략하면 빈 번역문만 채웁니다. `--compare`는 모델별 가져오기용 TSV와 원문·번역을 나란히 보여 주는 HTML을 만듭니다. 같은 OCR 원문에 대한 기존 TSV를 비교에 재사용하며, 기존 출력 파일을 덮어쓰지 않습니다. 비교 HTML을 다시 만들 때는 이전 HTML의 이름을 바꾸거나 새 출력 폴더를 지정합니다. `--input`을 반복하거나 `--input-dir`로 폴더 바로 아래의 CSV/TSV를 선택할 수 있습니다.
+
+| 엔진            | 실행 조건                                                                                                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qwen`, `plamo` | LM Studio에서 Huihui Qwen3.8 27B 또는 PLaMo 3 Translate 8B를 불러오고 서버를 실행합니다.                                                                                                                                                                 |
+| `gemma`         | 기본값은 `http://127.0.0.1:18182/v1`의 `gemma-4-31b-qat`입니다.                                                                                                                                                                                          |
+| `raon`          | KRAFTON의 Raon-1 nano 호환 `llama-server`를 실행합니다. 기본 주소는 `http://127.0.0.1:18183/v1`, 모델 ID는 `Raon-1-nano`입니다.                                                                                                                          |
+| `deeplx`        | DeepLX를 `deeplx -ip 127.0.0.1`로 실행합니다. CLI는 이 서버의 `/translate`를 사용하며 원문은 DeepLX의 상위 서비스로 전달됩니다.                                                                                                                          |
+| `m2m100`        | `torch`, `transformers`, `sentencepiece`가 설치된 Python이 필요합니다. `CARROT_M2M100_PYTHON`으로 경로를 지정할 수 있습니다. 기본 모델은 `facebook/m2m100_418M`입니다. 전체 챕터를 한 번 인코딩한 뒤 문맥이 반영된 상태를 사용해 각 블록을 디코딩합니다. |
+| `sugoi`         | 일본어→한국어 커스텀 모델을 제공하는 OpenAI 호환 로컬 서버를 `--base-url`과 `--model`로 지정합니다.                                                                                                                                                      |
+| `chatgpt`       | 이 기기에서 ChatGPT로 로그인한 Codex CLI를 사용합니다. 번역 요청은 OpenAI로 전달되며 각 실행은 임시 세션을 사용합니다.                                                                                                                                   |
+
+Qwen, Gemma, Raon, Sugoi 호환 서버, ChatGPT는 [기본 프롬프트](scripts/ocr-translation-prompt.txt)를 사용합니다. 작품별 표기나 메모는 `--note FILE`로 넣습니다. PLaMo, DeepLX, M2M100은 각 엔진의 번역 입력 형식을 사용합니다. 단일 엔진의 연결 주소와 모델 ID, 언어 옵션은 `--help`에서 확인할 수 있습니다. 결과는 앱의 **검수표 가져오기**로 반영할 수 있습니다.
+
+#### ZIP 또는 이미지 폴더 일괄 번역
+
+저장소에서 `npm install`과 `npm run build`를 실행합니다. macOS에서는 `brew install webp`로 `cwebp`와 `dwebp`를 준비합니다. CLI는 설치된 macOS 앱의 OCR·원문 제거 도구를 찾아 사용합니다. 다른 위치에 설치했다면 `--resources-dir`로 앱 번들의 `Contents/Resources` 경로를 지정합니다.
+
+번역 모델을 제공하는 로컬 서버를 터미널에서 실행합니다. PLaMo 3 Translate 2B의 Q4_K_M GGUF를 사용할 때는 PLaMo 3 토크나이저를 지원하는 llama.cpp 빌드(예: b11455)를 사용합니다.
+
+```sh
+llama-server -m /path/to/plamo-3-translate-2b-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 18082 --alias plamo-3-translate-2b \
+  -c 8192 -np 4 -ngl 99 --jinja
+```
+
+다른 터미널에서 ZIP 경로 또는 한 화의 이미지 폴더를 지정합니다.
+
+```sh
+npm run translate:manga -- \
+  --input "/path/to/chapter.zip" --output-dir "/path/to/new-output" \
+  --engine plamo --model plamo-3-translate-2b \
+  --base-url http://127.0.0.1:18082/v1 --ocr hunyuan --inpaint lama-manga
+```
+
+앱 창을 열지 않고 영역 검출, OCR, 번역, 원문 제거, 자동 식자, 원본 크기 WebP 출력을 순서대로 실행합니다. PNG 합성본과 WebP를 디코딩한 픽셀을 비교한 후 새 폴더에 번호순 이미지와 `ocr.tsv`, `translated.tsv`, `run-report.json`을 저장합니다.
+
+`--engine`은 `plamo`, `gemma`, `qwen`을 지원하고 `--model`에는 서버에서 사용하는 모델 ID를 입력합니다. 기본 주소는 PLaMo가 `http://127.0.0.1:1234/v1`, Gemma가 `http://127.0.0.1:18182/v1`, Qwen이 LM Studio의 `http://127.0.0.1:1234/api/v1`입니다. 기본 번역 방향은 일본어 → 한국어입니다. 자동 검출이 놓친 그림 속 글자와 효과음은 결과에 원문으로 남을 수 있습니다. 전체 옵션은 `npm run translate:manga -- --help`로 확인합니다.
+
 ## 완성 이미지와 PSD 출력
 
 **결과물 출력** (`Ctrl+E`)에서 화·페이지·형식·저장 위치를 선택합니다. **출력 전 확인**의 미번역·실패·후처리 누락을 검수한 뒤 실행합니다.
@@ -715,6 +766,10 @@ MCP(Model Context Protocol)는 AI 앱이 당근의 기능을 도구로 호출하
 작업 실패 알림에서 여는 보고서에는 실패 단계·실행 식별자·엔진·모델·사용 설정과 최근 진단 로그를 함께 모읍니다. 긴 보고서는 GitHub 본문에 요약을 채우고 전체 내용을 클립보드로 복사하므로, 전체 진단이 필요하면 붙여 넣어 주세요. 진단 수집이 지연돼 일부 항목을 얻지 못한 경우에는 수집된 정보로 보고서를 만듭니다. 모델 응답의 원문 미리보기는 공개 진단에서 제외하지만, 제출 전에는 내용을 직접 확인하세요.
 
 ## 개발·문서·라이선스
+
+Apple Silicon Mac에서는 저장소 루트에서 `./scripts/dev-mac.sh`를 실행하세요. `.node-version`과 `package.json`에 지정된 Node.js와 npm을 `.tmp/dev-toolchain`에 준비한 뒤 개발 앱을 엽니다. 첫 실행에 프로젝트 의존성이 없으면 자동으로 설치합니다. 의존성을 다시 설치하려면 `--install`, 도구 버전만 준비하려면 `--setup-only`를 붙이세요.
+
+macOS 네이티브 도구의 첫 빌드에는 Xcode와 `rust-toolchain.toml`에 지정된 Rust/Cargo가 필요합니다.
 
 Node.js·npm·Git을 준비한 뒤 실행합니다.
 

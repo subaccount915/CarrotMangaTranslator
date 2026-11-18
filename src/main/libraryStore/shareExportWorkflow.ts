@@ -19,6 +19,7 @@ import {
 } from "./libraryFiles";
 import { readWorkStyleGuide } from "./workContextFiles";
 import {
+  EDITABLE_SHARE_VERSION,
   SHARE_FORMAT,
   SHARE_VERSION,
   type ShareManifest,
@@ -38,6 +39,7 @@ import type { ShareArchiveLimits } from "./shareArchiveLimits";
 
 export type WorkShareExportFileRequest = WorkShareExportRequest & {
   outputPath: string;
+  includeInpaintMasks?: boolean;
   limits?: ShareArchiveLimits;
 };
 
@@ -140,7 +142,9 @@ async function exportWorkShareWithReaders(
   const exportedAt = new Date();
   const manifest: ShareManifest = {
     format: SHARE_FORMAT,
-    version: SHARE_VERSION,
+    version: request.includeInpaintMasks
+      ? EDITABLE_SHARE_VERSION
+      : SHARE_VERSION,
     exportedAt: exportedAt.toISOString(),
     work: {
       id: work.id,
@@ -172,6 +176,7 @@ async function exportWorkShareWithReaders(
           readers,
           work.id,
           chapterId,
+          request.includeInpaintMasks ?? false,
           signal,
         );
       }
@@ -192,6 +197,7 @@ async function addChapterToShare(
   readers: WorkShareExportReaderPort,
   workId: string,
   chapterId: string,
+  includeInpaintMasks: boolean,
   signal?: AbortSignal,
 ): Promise<number> {
   throwIfAborted(signal);
@@ -210,6 +216,7 @@ async function addChapterToShare(
       chapter.id,
       page,
       pageIndex,
+      includeInpaintMasks,
       signal,
     );
     packagePages.push(packagePage);
@@ -231,6 +238,7 @@ async function addPageToShare(
   chapterId: string,
   page: LibraryPageRecord,
   pageIndex: number,
+  includeInpaintMasks: boolean,
   signal?: AbortSignal,
 ): Promise<LibraryPageRecord> {
   throwIfAborted(signal);
@@ -255,40 +263,54 @@ async function addPageToShare(
     }),
     signal,
   });
+  const inpaintMaskPath = includeInpaintMasks
+    ? await addInpaintingArtifact(
+        archive,
+        chapterId,
+        page,
+        pageIndex,
+        "mask",
+        signal,
+      )
+    : undefined;
   return {
     ...sharedPage,
     imagePath: packageImagePath,
-    inpaintedImagePath: await addInpaintedPageToShare(
+    inpaintedImagePath: await addInpaintingArtifact(
       archive,
       chapterId,
       page,
       pageIndex,
+      "inpainted",
       signal,
     ),
-    // Masks are local editing artifacts and are not part of the v1 share
-    // archive. Do not leak a source-library path into package metadata.
-    inpaintMaskPath: undefined,
-    maskProvenance: undefined,
+    inpaintMaskPath,
+    maskProvenance: inpaintMaskPath ? page.maskProvenance : undefined,
     translationCompletion,
   };
 }
 
-async function addInpaintedPageToShare(
+async function addInpaintingArtifact(
   archive: StreamingShareArchiveWriter,
   chapterId: string,
   page: LibraryPageRecord,
   pageIndex: number,
+  kind: "inpainted" | "mask",
   signal?: AbortSignal,
 ): Promise<string | undefined> {
   throwIfAborted(signal);
-  if (!page.inpaintedImagePath) {
-    return undefined;
-  }
-  const inpaintedExt = extname(page.inpaintedImagePath).toLowerCase() || ".png";
-  const packagePath = `chapters/${chapterId}/inpainted/${String(pageIndex + 1).padStart(3, "0")}-${page.id}-inpainted${inpaintedExt}`;
+  if (!page.inpaintedImagePath) return undefined;
+  const sourcePath =
+    kind === "mask" ? page.inpaintMaskPath : page.inpaintedImagePath;
+  if (!sourcePath) return undefined;
+  const extension = extname(sourcePath).toLowerCase() || ".png";
+  if (kind === "mask" && extension !== ".png")
+    throw new Error(tMain("share.errors.invalidInpaintingPath"));
+  const folder = kind === "mask" ? "masks" : "inpainted";
+  const packagePath = `chapters/${chapterId}/${folder}/${String(pageIndex + 1).padStart(3, "0")}-${page.id}-${kind}${extension}`;
   await addImageFileToShare({
     archive,
-    sourcePath: page.inpaintedImagePath,
+    sourcePath,
     packagePath,
     displayName: tMain("share.inpaintingResult", { page: page.name }),
     missingMessage: tMain("share.errors.inpaintingImageMissing", {

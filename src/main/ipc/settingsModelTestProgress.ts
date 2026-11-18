@@ -1,3 +1,9 @@
+import { verifyChatGptOcrConnection } from "../runtimeSupport/chatGptOcrAuthentication";
+import { prepareExtraOcrRuntime } from "../runtimeSupport/extraOcrRuntime";
+import {
+  isExtraOcrPipeline,
+  resolveOcrEngineDisplayName,
+} from "../../shared/ocrEngines";
 import type { AppSettings } from "../../shared/settingsTypes";
 import { ipcEventContracts } from "../../shared/ipcContracts";
 import type { ModelTestProgressEvent } from "../../shared/jobTypes";
@@ -91,6 +97,21 @@ export async function verifyOcrRuntime(
   native = nativeHunyuan,
 ): Promise<void> {
   const ocrPipeline = options.ocrPipeline;
+  if (ocrPipeline === "chatgpt") {
+    await verifyChatGptOcrConnection(options);
+    sendProgress({
+      phase: "ocr_preparing",
+      ocrPipeline,
+      progressText: "ChatGPT 로그인 확인",
+      detail: "선택 모델의 접근 권한과 이미지 판독은 OCR 실행 시 확인합니다.",
+      progressMode: "determinate",
+      progressPercent: 1,
+    });
+    return;
+  }
+  if (isExtraOcrPipeline(ocrPipeline)) {
+    return verifyExtraOcrRuntime(options, sendProgress);
+  }
   if (ocrPipeline === "hunyuan") {
     const execution = options.hunyuanOcr ?? {
       model: "f16",
@@ -211,5 +232,27 @@ export function sendModelTestBootProgress(
         ? "modelTest.codexPreparingLog"
         : "modelTest.startLog",
     ),
+  });
+}
+
+async function verifyExtraOcrRuntime(
+  options: TranslationOptions,
+  sendProgress: SendModelTestProgress,
+) {
+  const ocrPipeline = options.ocrPipeline;
+  const layout = await prepareExtraOcrRuntime(
+    {
+      ...options,
+      onProgress: sendProgress,
+    },
+    true,
+  );
+  sendProgress({
+    phase: "ocr_preparing",
+    ocrPipeline,
+    progressText: `${resolveOcrEngineDisplayName(ocrPipeline)} 실행 환경 준비 완료`,
+    detail: layout.python,
+    progressMode: "determinate",
+    progressPercent: 1,
   });
 }

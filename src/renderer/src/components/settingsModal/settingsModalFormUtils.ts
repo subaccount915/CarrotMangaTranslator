@@ -210,12 +210,13 @@ export function isSettingsFormSubmittable(
   draft: SettingsDraft,
 ): boolean {
   if (!draft.maxTokensValid || !draft.contextTokensValid) return false;
+  if (values.ocrPipeline === "chatgpt" && !draft.trimmedCodexModel)
+    return false;
   if (!isInternetResearchDraftSubmittable(values, draft)) return false;
   // 잘못된 언어 코드는 normalize가 조용히 되돌리므로 저장 전에 막는다.
   if (!draft.sourceLanguageValid || !draft.targetLanguageValid) return false;
-  if (values.modelProvider === "openai-codex") {
+  if (values.modelProvider === "openai-codex")
     return Boolean(draft.trimmedCodexModel);
-  }
   if (values.modelProvider === "claude-code") {
     return Boolean(values.claudeModel?.trim());
   }

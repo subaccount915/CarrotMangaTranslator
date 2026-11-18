@@ -52,6 +52,8 @@ describe("translation checkpoint store", () => {
     ["translated", true, true, "hayai"],
     ["ready", true, false, "hunyuan"],
     ["translated", true, false, "hunyuan"],
+    ["ready", true, false, "manga_ocr"],
+    ["translated", true, false, "macos_ocr"],
   ] as const)(
     "retains engine review through %s checkpoint cancellation and resumption (history=%s, edited after save=%s, engine=%s)",
     async (kind, withHistory, editAfterSave, pipeline) => {

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { MangaPage } from "../../shared/libraryTypes";
 import type { PageWorkflowPlan } from "../../shared/pageWorkflowTypes";
 import { pixelsToBbox } from "../../shared/bboxNormalization";
+import { bboxToPixels } from "../../shared/geometry";
 import {
   workflowRegionKey,
   workflowStageKey,
@@ -78,7 +79,9 @@ export async function detectWorkflowBlocks(
       producer:
         options.ocrPipeline === "hunyuan"
           ? "hunyuan-regions-v1"
-          : "hayai-regions-v1",
+          : options.ocrPipeline === "hayai"
+            ? "hayai-regions-v1"
+            : "extra-regions-v1",
       regionOverrides: [],
       manualRegions: [],
       resolvedRegions: [],
@@ -162,23 +165,35 @@ function manifestForBlocks(
     schemaVersion: "hayai-dialogue-effect-separated-v1",
     width: page.width,
     height: page.height,
-    dialogueRegions: blocks.map((block, index) => ({
-      id: index + 1,
-      regionId: block.id,
-      kind: "dialogue",
-      bbox: [
+    dialogueRegions: blocks.map((block, index) => {
+      const recognitionBboxes =
+        block.workflowOrigin?.geometryKey === workflowRegionKey(page, block)
+          ? block.workflowOrigin.recognitionBboxes
+          : undefined;
+      let bbox: HayaiRegionManifest["dialogueRegions"][number]["bbox"] = [
         hints[index].x1,
         hints[index].y1,
         hints[index].x2,
         hints[index].y2,
-      ],
-      detectorConfidence: block.confidence,
-      sourceDetectionIds: [],
-      recognitionBboxes:
-        block.workflowOrigin?.geometryKey === workflowRegionKey(page, block)
-          ? block.workflowOrigin.recognitionBboxes
-          : undefined,
-    })),
+      ];
+      if (recognitionBboxes?.length) {
+        const rect =
+          block.bboxSpace === "pixels"
+            ? block.bbox
+            : bboxToPixels(block.bbox, page.width, page.height);
+        // Segment edges are fractional and may share an edge with the parent.
+        bbox = [rect.x, rect.y, rect.x + rect.w, rect.y + rect.h];
+      }
+      return {
+        id: index + 1,
+        regionId: block.id,
+        kind: "dialogue",
+        bbox,
+        detectorConfidence: block.confidence,
+        sourceDetectionIds: [],
+        recognitionBboxes,
+      };
+    }),
     effectRegions: [],
     diagnostics: {
       dialogueFragmentMerges: 0,

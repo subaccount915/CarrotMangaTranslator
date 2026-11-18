@@ -127,6 +127,7 @@ function mergePatternBlock(
     ...options,
     block,
     sourceRect,
+    recoverEllipsis: /[.．]{3}|[…⋯︙]/u.test(block.sourceText),
   });
   mergeMaskIntoPage(
     context.pageMask,
@@ -293,14 +294,19 @@ function resolveFluxRegionMask({
   };
 }
 
-function mergePatternDetectionMask(options: {
+type PatternMaskDetectionInput = {
   page: MangaPage;
   block: MangaPage["blocks"][number];
   bitmap: Buffer;
   width: number;
   height: number;
   sourceRect: PixelRect;
-}): PatternMaskDetectionResult {
+  recoverEllipsis?: boolean;
+};
+
+function mergePatternDetectionMask(
+  options: PatternMaskDetectionInput,
+): PatternMaskDetectionResult {
   const detected = detectPatternTextWindowMask(options);
   if (detected) return detected;
   return {
@@ -311,14 +317,9 @@ function mergePatternDetectionMask(options: {
   };
 }
 
-function detectPatternTextWindowMask(options: {
-  page: MangaPage;
-  block: MangaPage["blocks"][number];
-  bitmap: Buffer;
-  width: number;
-  height: number;
-  sourceRect: PixelRect;
-}): PatternMaskDetectionResult | null {
+function detectPatternTextWindowMask(
+  options: PatternMaskDetectionInput,
+): PatternMaskDetectionResult | null {
   const detectRect = expandRect(
     options.sourceRect,
     options.width,
@@ -331,7 +332,7 @@ function detectPatternTextWindowMask(options: {
     options.height,
     detectRect,
     resolvePatternDilationRadius(options.block),
-    { focusRect: options.sourceRect },
+    { focusRect: options.sourceRect, recoverEllipsis: options.recoverEllipsis },
   );
   if (detected.count > 0) {
     return {

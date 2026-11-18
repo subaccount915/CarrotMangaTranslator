@@ -41,6 +41,7 @@ export function buildMaterializedSharedPage({
   pageId,
   imagePath,
   inpaintedImagePath,
+  inpaintMaskPath,
   width,
   height,
   now,
@@ -49,6 +50,7 @@ export function buildMaterializedSharedPage({
   pageId: string;
   imagePath: string;
   inpaintedImagePath?: string;
+  inpaintMaskPath?: string;
   width: number;
   height: number;
   now: string;
@@ -68,10 +70,8 @@ export function buildMaterializedSharedPage({
     id: pageId,
     imagePath,
     inpaintedImagePath,
-    // Older v1 packages could retain the exporting machine's local mask path
-    // even though the mask itself was never included in the archive.
-    inpaintMaskPath: undefined,
-    maskProvenance: undefined,
+    inpaintMaskPath,
+    maskProvenance: inpaintMaskPath ? packagePage.maskProvenance : undefined,
     width,
     height,
     blocks,

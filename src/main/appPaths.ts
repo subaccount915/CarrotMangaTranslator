@@ -65,6 +65,41 @@ export function getAppPaths(): AppPaths {
   return cachedAppPaths;
 }
 
+/** Use installed model assets with a private library and logs in the CLI process. */
+export function configureBatchAppPaths(
+  workspace: string,
+  installedResources?: string,
+): AppPaths {
+  const base = resolveAppPaths();
+  const dataRoot = resolvePackagedDataRoot(base.executableDir, {
+    platform: process.platform,
+    appDataDir: app.getPath("appData"),
+  });
+  const toolsDir = installedResources
+    ? join(installedResources, "tools")
+    : base.toolsDir;
+  const llamaServerPath = resolveBundledLlamaServerPath(toolsDir);
+  cachedAppPaths = {
+    ...base,
+    dataRoot,
+    settingsPath: join(workspace, "settings.json"),
+    libraryDir: join(workspace, "library"),
+    logsDir: join(workspace, "logs"),
+    logFile: join(workspace, "logs", "app.log"),
+    fontsDir: join(dataRoot, "fonts"),
+    toolsDir,
+    ocrRuntimeDir:
+      process.env.MANGA_TRANSLATOR_OCR_RUNTIME_DIR ||
+      join(dataRoot, "ocr-runtime"),
+    hfHomeDir: base.hfHomeDir ?? join(dataRoot, "hf-cache"),
+    hfHubCacheDir: base.hfHubCacheDir ?? join(dataRoot, "hf-cache", "hub"),
+    llamaCacheDir: join(dataRoot, "llama.cpp"),
+    llamaRuntimeDir: dirname(llamaServerPath),
+    llamaServerPath,
+  };
+  return cachedAppPaths;
+}
+
 function resolveAppPaths(): AppPaths {
   const roots = resolveAppPathRoots();
   const libraryDir = resolveWritableDataDir(roots, "library");

@@ -1,0 +1,19 @@
+# 01 Geometry
+Status ready; owner geometry; dependencies none; parallel A; complexity high.
+Goal: 005 existing block2 must become TWO independently editable logical blocks: right and left text groups. Prior implementation only emitted three recognition crops in same block, incorrect intent.
+Read AGENTS.md and docs/work-orders/adaptive-ocr-chatgpt; inspect actual005 image/crops/detections. Own src/main/textDetection/hayaiRegionGeometry.ts plus geometry tests/fixtures only. Preserve dirty changes. No page/coords/string hardcodes. Use detector/mask/container evidence to separate independent text containers while keeping close same-container columns together. Preserve003 and001 fixes and ordinary pages. Derive two groups (not blindly3 leafcolumns); characterize scaled/translated and negative examples. Root owns cache/version/replay.
+Acceptance: actual005 two groups replacing block2, logical count3onpage/50chapter if justified; other15pages unchanged from lastfinal. Run targeted tests/typecheck/scopedlint; emit manifest+overlays/replay evidence under .tmp/split-block-gemma/geometry. Report changedfiles/tests/algorithm/risks in this workorder. Do not package or run models.
+
+## Geometry completion — source frozen 2026-11-18
+
+Changed `src/main/textDetection/hayaiRegionGeometry.ts` and `tests/adaptiveRegionGeometry.test.ts`; existing dirty changes preserved, no commit. Geometry source SHA-256: `697175b8e0b281bc9610bced174215cda26f8ebc34c871c5972be7904994433a`.
+
+The existing detector-supported vertical-leaf discovery is shared by crop planning and logical container splitting. Splitting requires uncontained text, at least three independent vertical leaves, a gap exceeding 1.25 times the maximum column width, a proper nested detector corroborating each multi-column side, and an empty column in every source mask at the selected boundary. Ambiguous multiple boundaries abstain. The existing mask-slice helper now accepts an axis (default y preserves title behavior); splitting along x retains source-mask support on both sides. Shared source detection IDs indicate a sliced composite, while each region has separate bounds and masks. Crops are planned from the sliced members before original broad proposals can contaminate either side. Bubble-owned columns remain unchanged.
+
+Actual 005 now has three logical regions: existing D001 unchanged; D002 contains the right pair (two recognition crops), D003 contains the left phrase (one ordinary crop). Page count 2 → 3; chapter count 49 → 50. All other 15 complete manifests equal the previous final adaptive OCR manifests; all 16 effect-region arrays unchanged. 001 title and 003 ownership repairs preserved.
+
+Validation: 55 tests passed across `adaptiveRegionGeometry`, `titleRegionRegrouping`, and `soundEffectReview`; scoped ESLint passed; `npm run typecheck:electron` passed. Characterization covers scales 0.5/1/2, translated masks, missing nested detector, shared bubble, horizontal transpose, broad proposal without children, ordinary 8/9-column capacity, and conservation of every positive broad-composite mask pixel across the new containers. Existing title tests were not changed.
+
+Evidence in `.tmp/split-block-gemma/geometry/`: raw replay script `replay.cjs`, compiled candidate `candidate.cjs`, 16 manifests `001.json`–`016.json`, `replay.json`, `tests.log`, `audit.py`, `005-before.jpg`, `005-after.jpg`, and pre-task source snapshot `before.ts`. The after overlay was opened and visually inspected: left phrase has its own outline and block number 3; right pair remains inside block 2 with crops 2.1/2.2. No model/package/cache work performed.
+
+Limit: conservative detector-hierarchy heuristic, not semantic segmentation; unsupported/ambiguous layouts remain unsplit. One unique cut is supported per composite. Root owns final OCR reruns, cache version and packaging/integration verification.

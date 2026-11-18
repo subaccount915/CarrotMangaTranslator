@@ -1,0 +1,5 @@
+# Chapter label / title segmentation regression
+
+Captured from the production WASM Koharu detector on the user's chapter page 001 (1125 × 1600) on 2026-11-18. No source image or OCR text is needed by this fixture. `chapter-title-masks.json` retains the detector boxes, confidence, labels, ordering and exact nonnegative-logit mask support as `[start, length]` runs in the 288 × 288 raster. The geometry producer thresholds logits at zero, so this representation is lossless for its input decisions. `chapter-title-before.json` is the frozen pre-change production manifest.
+
+The narrow upper portion of the left text mask and its wider bottom glyph are separated by a fully empty raster row. The bottom glyph aligns with a distinct horizontal peer. Tests check geometry, provenance, full original text-mask pixel coverage, unchanged effects, ambiguity/balloon abstention, image scaling and translation. All other existing geometry characterization tests remain applicable. The complete 16-page raw float-mask capture and before/after audit are local evaluation artifacts under `.tmp/title-region-regrouping`.

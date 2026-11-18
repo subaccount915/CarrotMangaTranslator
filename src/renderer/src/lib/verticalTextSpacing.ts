@@ -45,12 +45,13 @@ export type VerticalTextSpacingToken = {
   /** Visual-only substitution used while rendering vertical text. */
   displayText?: string;
   advanceEm?: number;
-  presentation?: "dash" | "ellipsis" | "wave";
+  presentation?: "dash" | "dot" | "ellipsis" | "wave";
   kind?:
     | "ascii"
     | "ideographic"
     | "combine"
     | "dash"
+    | "dot"
     | "ellipsis"
     | "rotate"
     | "upright";
@@ -130,13 +131,16 @@ function createVerticalPresentationToken(
       kind: "ideographic",
     };
   }
-  if (character === "…" || character === "⋯") {
+  if (character === "…" || character === "⋯" || character === "︙") {
     return createSymbolToken(
       character,
       VERTICAL_ELLIPSIS_PRESENTATION,
       "ellipsis",
       "ellipsis",
     );
+  }
+  if (character === "." || character === "．") {
+    return createSymbolToken(character, character, "dot", "dot");
   }
   if (VERTICAL_WAVE_SYMBOLS.has(character)) {
     return createSymbolToken(
@@ -155,7 +159,7 @@ function createVerticalPresentationToken(
 function createSymbolToken(
   text: string,
   displayText: string,
-  kind: "combine" | "ellipsis" | "rotate" | "upright",
+  kind: "combine" | "dot" | "ellipsis" | "rotate" | "upright",
   presentation?: VerticalTextSpacingToken["presentation"],
 ): VerticalTextSpacingToken {
   return {

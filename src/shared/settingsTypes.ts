@@ -47,7 +47,17 @@ export type HunyuanSettings = {
   model: "auto" | "f16" | "q4";
   device: "auto" | "gpu" | "cpu";
 };
-export type OcrPipeline = "hayai" | "paddle-legacy" | "hunyuan";
+export type ExtraOcrPipeline =
+  | "manga_ocr"
+  | "mit48px"
+  | "mit48px_ctc"
+  | "hayai_ocr_v2"
+  | "paddleocr_vl_manga"
+  | "ppv6_onnx"
+  | "google_screen_ai_ocr"
+  | "macos_ocr";
+export type OcrPipeline =
+  "hayai" | "paddle-legacy" | "hunyuan" | "chatgpt" | ExtraOcrPipeline;
 export type TranslationWorkflowMode = "standard" | "cumulative";
 export type CumulativeContextDetail = "detailed" | "balanced" | "essential";
 export type LlamaRuntimeProfile =

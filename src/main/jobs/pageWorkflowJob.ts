@@ -1,3 +1,4 @@
+import { isRegionOcrPipeline } from "../../shared/ocrEngines";
 import type {
   PageWorkflowRequest,
   PageWorkflowResult,
@@ -69,8 +70,10 @@ export async function startPageWorkflowJob(
   request: PageWorkflowRequest,
   settings: AppSettings,
 ): Promise<PageWorkflowResult> {
-  if (settings.ocr.pipeline !== "hayai" && settings.ocr.pipeline !== "hunyuan")
-    throw new Error("페이지 작업은 HayaiOCR에서만 실행할 수 있습니다.");
+  if (!isRegionOcrPipeline(settings.ocr.pipeline))
+    throw new Error(
+      "페이지 작업은 고정 영역 OCR 엔진에서만 실행할 수 있습니다.",
+    );
   const run = await preparePageWorkflowRun(
     context.appPaths.dataRoot,
     request,

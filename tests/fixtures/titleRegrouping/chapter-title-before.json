@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "hayai-dialogue-effect-separated-v1",
+  "width": 1125,
+  "height": 1600,
+  "dialogueRegions": [
+    {
+      "id": 1,
+      "regionId": "D001",
+      "kind": "dialogue",
+      "bbox": [108.281, 1000.556, 286.25, 1521.667],
+      "detectorConfidence": 0.303748,
+      "sourceDetectionIds": ["T002", "T005"]
+    },
+    {
+      "id": 2,
+      "regionId": "D002",
+      "kind": "dialogue",
+      "bbox": [342.656, 1356.111, 583.125, 1560.556],
+      "detectorConfidence": 0.266463,
+      "sourceDetectionIds": ["T006"]
+    }
+  ],
+  "effectRegions": [
+    {
+      "id": 1,
+      "regionId": "FX001",
+      "kind": "effect",
+      "bbox": [0, 159.917, 252.844, 656.75],
+      "detectorConfidence": 0.287718,
+      "sourceDetectionIds": ["F004"]
+    },
+    {
+      "id": 2,
+      "regionId": "FX002",
+      "kind": "effect",
+      "bbox": [954.188, 276.583, 1125, 506.75],
+      "detectorConfidence": 0.206404,
+      "sourceDetectionIds": ["F012"]
+    },
+    {
+      "id": 3,
+      "regionId": "FX003",
+      "kind": "effect",
+      "bbox": [477.625, 509.917, 752.844, 834.528],
+      "detectorConfidence": 0.300851,
+      "sourceDetectionIds": ["F003"]
+    },
+    {
+      "id": 4,
+      "regionId": "FX004",
+      "kind": "effect",
+      "bbox": [528.406, 1065.472, 924.719, 1384.528],
+      "detectorConfidence": 0.38168,
+      "sourceDetectionIds": ["F001", "F008"]
+    }
+  ],
+  "diagnostics": {
+    "dialogueFragmentMerges": 0,
+    "dialogueOverlapMerges": 0,
+    "dialogueOverlapCuts": 0,
+    "dialogueOwnershipSkips": 0,
+    "rejectedDialogueCount": 0,
+    "effectOverlapMerges": 0,
+    "effectOverlapCuts": 0,
+    "rejectedEffectCount": 4
+  }
+}

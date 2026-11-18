@@ -1,3 +1,4 @@
+import { isExtraOcrPipeline } from "./ocrEngines";
 import { hashStableValue } from "./blockFingerprint";
 import type { MangaPage, ChapterSnapshot } from "./libraryTypes";
 import {
@@ -11,8 +12,8 @@ import {
 } from "./pageWorkflowStages";
 
 /**
- * Local Gemma translation, local erasure and a persistent Hunyuan OCR server
- * own the model runtime. Hunyuan's server stays resident between pages, so
+ * Local Gemma translation, local erasure and persistent OCR sessions
+ * own the model runtime. Hunyuan and extra OCR sessions stay resident between pages, so
  * sharing only each page's inference lock would overlap model allocations.
  */
 export function pageWorkflowNeedsExclusiveModel(
@@ -22,11 +23,16 @@ export function pageWorkflowNeedsExclusiveModel(
 ): boolean {
   const { plan } = request;
   return (
-    (plan.stages.includes("ocr") && settings?.ocr?.pipeline === "hunyuan") ||
+    (plan.stages.includes("ocr") &&
+      ocrSessionOwnsModelRuntime(settings?.ocr?.pipeline)) ||
     (plan.stages.includes("translate") &&
       (settings?.modelProvider ?? "gemma") === "gemma") ||
     (plan.stages.includes("erase") && plan.erasureEngine !== "codex")
   );
+}
+
+function ocrSessionOwnsModelRuntime(pipeline: unknown): boolean {
+  return pipeline === "hunyuan" || isExtraOcrPipeline(pipeline);
 }
 
 /** Resuming uses frozen rules, but must never redirect the caller's targets. */

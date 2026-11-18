@@ -1,3 +1,4 @@
+import { isRegionOcrPipeline } from "../../shared/ocrEngines";
 import type { MangaPage } from "../../shared/libraryTypes";
 import {
   normalizeSoundEffectReview,
@@ -24,7 +25,7 @@ export function attachEffectReviewToPage(
   pipeline: TranslationOptions["ocrPipeline"],
   result: OcrBboxResult | TranslationOptions["ocrBboxResult"] | undefined,
 ): MangaPage {
-  if (pipeline !== "hayai" && pipeline !== "hunyuan") return page;
+  if (!isRegionOcrPipeline(pipeline)) return page;
   return {
     ...page,
     soundEffectReview: mergeSoundEffectReview(page, result, pipeline),
@@ -34,7 +35,7 @@ export function attachEffectReviewToPage(
 function mergeSoundEffectReview(
   page: MangaPage,
   result: OcrBboxResult | TranslationOptions["ocrBboxResult"] | undefined,
-  pipeline: "hayai" | "hunyuan",
+  pipeline: TranslationOptions["ocrPipeline"],
 ): MangaPage["soundEffectReview"] {
   const history = resolveEffectReviewHistory(page.soundEffectReview);
   const regions = mergeEffectReviewRegions(
@@ -54,7 +55,11 @@ function mergeSoundEffectReview(
   return {
     contractVersion: SOUND_EFFECT_REVIEW_CONTRACT_VERSION,
     producer:
-      pipeline === "hunyuan" ? "hunyuan-regions-v1" : "hayai-regions-v1",
+      pipeline === "hunyuan"
+        ? "hunyuan-regions-v1"
+        : pipeline === "hayai"
+          ? "hayai-regions-v1"
+          : "extra-regions-v1",
     regions,
     regionOverrides: history.regionOverrides,
     manualRegions: history.manualRegions,

@@ -165,6 +165,40 @@ describe("independent Hayai workflow adapters", () => {
     expect(recognition).toHaveBeenCalledOnce();
   });
 
+  it("keeps fractional parent edges when OCR segments share those edges", async () => {
+    const f = await fixture();
+    const block = f.page.blocks[0];
+    block.bbox = { x: 100.75, y: 100.75, w: 199.5, h: 99.5 };
+    const segmentBoxes = [
+      [200, 100.75, 300.25, 170],
+      [100.75, 120, 195, 200.25],
+    ] satisfies NonNullable<
+      NonNullable<typeof block.workflowOrigin>["recognitionBboxes"]
+    >;
+    block.workflowOrigin = {
+      geometryKey: workflowRegionKey(f.page, block),
+      recognitionBboxes: segmentBoxes,
+      initialFontSize: block.fontSizePx,
+      initialFontFamily: block.fontFamily,
+    };
+    const recognition = vi.fn(async (options) => {
+      const manifest = JSON.parse(
+        await readFile(options.ocrBboxRegionsPath, "utf8"),
+      );
+      const [region] = manifest.dialogueRegions;
+      [100.75, 100.75, 300.25, 200.25].forEach((edge, index) => {
+        expect(region.bbox[index]).toBeCloseTo(edge, 5);
+      });
+      expect(region.recognitionBboxes).toEqual(segmentBoxes);
+      return { diagnostics: [], hints: [{ id: 1, ocrText: "原文" }] };
+    });
+    await readWorkflowSource(f.page, f.options, f.context.plan, {
+      ...f.dependencies.runtime,
+      collectPreparedHayaiHints: recognition,
+    });
+    expect(recognition).toHaveBeenCalledOnce();
+  });
+
   it("translation uses corrected saved source and preserves IDs, geometry, erasure and styles", async () => {
     const f = await fixture();
     f.context.plan = {

@@ -562,6 +562,38 @@ def recognize_batch(
     max_new_tokens: int,
     max_num_patches: int,
 ) -> list[str]:
+    from dense_horizontal_ocr import dense_horizontal_crops
+
+    plans = [dense_horizontal_crops(crop) for crop in crops]
+    if not any(plans):
+        return _recognize_batch_raw(
+            model, tokenizer, processor, device, crops,
+            max_new_tokens=max_new_tokens, max_num_patches=max_num_patches,
+        )
+    texts = []
+    for crop, lines in zip(crops, plans):
+        # Keep line inference bounded to one crop. A long paragraph must not
+        # unexpectedly multiply the caller's GPU batch/memory budget.
+        parts = []
+        for piece in lines or [crop]:
+            parts.extend(_recognize_batch_raw(
+                model, tokenizer, processor, device, [piece],
+                max_new_tokens=max_new_tokens, max_num_patches=max_num_patches,
+            ))
+        texts.append("\n".join(parts))
+    return texts
+
+
+def _recognize_batch_raw(
+    model: Any,
+    tokenizer: Any,
+    processor: Any,
+    device: torch.device,
+    crops: Sequence[Image.Image],
+    *,
+    max_new_tokens: int,
+    max_num_patches: int,
+) -> list[str]:
     if not crops:
         return []
     inputs = processor(

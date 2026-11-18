@@ -1,7 +1,15 @@
+import {
+  usesDirectRegionOcrSession,
+  startDirectRegionOcrSession,
+  collectDirectRegionOcrHints,
+} from "./directRegionOcrSession";
 import { assertUniformOcrBatchProfile } from "./ocrBatchProfile";
 import { prepareExternalImageFile } from "../imageRedactionContext";
 import type { TranslationOptions } from "../appSettings";
-import { isRegionOcrPipeline } from "../../shared/ocrEngines";
+import {
+  isRegionOcrPipeline,
+  resolveOcrEngineDisplayName,
+} from "../../shared/ocrEngines";
 import { tMain } from "./localization";
 import type {
   ModelEndpointHandle,
@@ -14,10 +22,6 @@ import { startModelEndpointSession } from "./runtimeModules";
 import type { OcrGroupingEvidencePort } from "./ocrGroupingEvidencePort";
 import { logPipelineWarning } from "./pipelineLogger";
 import { startHayaiRecognitionSession } from "./hayaiRecognitionSession";
-import {
-  collectHunyuanHints,
-  startHunyuanRecognitionSession,
-} from "./hunyuanRecognitionSession";
 
 type TranslationEndpointSession = {
   readonly handle: ModelEndpointHandle;
@@ -146,8 +150,8 @@ export function createTranslationRuntimePort({
         throw new Error("HayaiOCR 고정 영역 입력이 필요합니다.");
       await releaseGpuBeforeOcr(gpuMemory, [options]);
       await hayaiRegionPrepass.releaseDetectorResources("prepared-hayai-ocr");
-      return options.ocrPipeline === "hunyuan"
-        ? collectHunyuanHints(options)
+      return usesDirectRegionOcrSession(options)
+        ? collectDirectRegionOcrHints(options)
         : runtime.simplePage.collectOcrBboxHints(options);
     },
     collectOcrHints: (options) =>
@@ -198,8 +202,8 @@ async function prepareHayaiSession(
     throw new Error("HayaiOCR 고정 영역 입력이 필요합니다.");
   await releaseGpuBeforeOcr(gpuMemory, [options]);
   await prepass.releaseDetectorResources("prepared-hayai-session");
-  if (options.ocrPipeline === "hunyuan")
-    return startHunyuanRecognitionSession(options);
+  if (usesDirectRegionOcrSession(options))
+    return startDirectRegionOcrSession(options);
   return startHayaiRecognitionSession(options, (page) =>
     runtime.simplePage.collectOcrBboxHints(page),
   );
@@ -223,10 +227,9 @@ async function collectOcrHints({
     const [prepared] = await prepareHayaiRegionStage(hayaiRegionPrepass, [
       options,
     ]);
-    const collect =
-      options.ocrPipeline === "hunyuan"
-        ? collectHunyuanHints
-        : runtime.simplePage.collectOcrBboxHints;
+    const collect = usesDirectRegionOcrSession(options)
+      ? collectDirectRegionOcrHints
+      : runtime.simplePage.collectOcrBboxHints;
     const result = await collect({
       ...options,
       ocrBboxRegionsPath: prepared.manifestPath,
@@ -267,8 +270,8 @@ async function collectOcrHintsBatch({
     ...options,
     ocrBboxRegionsPath: prepared[index].manifestPath,
   }));
-  if (runtimeOptions[0]?.ocrPipeline === "hunyuan") {
-    const session = startHunyuanRecognitionSession(runtimeOptions[0]);
+  if (usesDirectRegionOcrSession(runtimeOptions[0])) {
+    const session = await startDirectRegionOcrSession(runtimeOptions[0]);
     const results: OcrBboxResult[] = [];
     try {
       for (const [index, options] of runtimeOptions.entries())
@@ -363,8 +366,9 @@ function emitDetectorReleasedBeforeTranslation(
 function emitHayaiOcrProcessStopped(options: TranslationOptions): void {
   options.onProgress?.({
     phase: "ocr_running",
-    progressText:
-      options.ocrPipeline === "hunyuan"
+    progressText: usesDirectRegionOcrSession(options)
+      ? `${resolveOcrEngineDisplayName(options.ocrPipeline)} 종료 · 메모리 반환`
+      : options.ocrPipeline === "hunyuan"
         ? "HunyuanOCR 종료 · 메모리 반환"
         : tMain("ocr.hayaiProcessStopped"),
     detail:

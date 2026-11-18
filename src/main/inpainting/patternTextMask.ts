@@ -16,6 +16,7 @@ type PatternTextMaskResult = {
 
 type PatternTextMaskOptions = {
   focusRect?: PixelRect;
+  recoverEllipsis?: boolean;
 };
 
 export function buildPatternTextMask(
@@ -47,6 +48,7 @@ export function buildPatternTextMask(
     focusRect: options.focusRect,
     dilationRadius,
     edgeThreshold: thresholds.edgeThreshold,
+    recoverEllipsis: options.recoverEllipsis,
   });
   if (adaptive) {
     return { ...adaptive, strategy: "adaptive" };
@@ -64,6 +66,7 @@ export function buildPatternTextMask(
     focusRect: options.focusRect,
     dilationRadius,
     edgeThreshold: 12,
+    recoverEllipsis: options.recoverEllipsis,
   });
   return otsu
     ? { ...otsu, strategy: "otsu" }

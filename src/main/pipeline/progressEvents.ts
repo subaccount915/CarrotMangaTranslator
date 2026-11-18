@@ -3,7 +3,11 @@ import type { MangaPage } from "../../shared/libraryTypes";
 import { tMain } from "./localization";
 import type { ModelEndpointHandle, PipelineOptions } from "./types";
 import type { OcrPipeline } from "../../shared/settingsTypes";
-import { isHayaiOcrPipeline } from "../../shared/ocrEngines";
+import {
+  isHayaiOcrPipeline,
+  isExtraOcrPipeline,
+  resolveOcrEngineDisplayName,
+} from "../../shared/ocrEngines";
 import { logPipelineInfo } from "./pipelineLogger";
 
 type Emit = PipelineOptions["emit"];
@@ -40,11 +44,15 @@ export function emitOcrPreparation(
     kind: "gemma-analysis",
     status: "starting",
     progressText: tMain(
-      context.ocrPipeline === "hunyuan"
-        ? "translation.progress.hunyuanOcrPreparing"
-        : isHayaiOcrPipeline(context.ocrPipeline)
-          ? "translation.progress.hayaiOcrPreparing"
-          : "translation.progress.ocrPreparing",
+      isExtraOcrPipeline(context.ocrPipeline) ||
+        context.ocrPipeline === "chatgpt"
+        ? "ocr.enginePreparing"
+        : context.ocrPipeline === "hunyuan"
+          ? "translation.progress.hunyuanOcrPreparing"
+          : isHayaiOcrPipeline(context.ocrPipeline)
+            ? "translation.progress.hayaiOcrPreparing"
+            : "translation.progress.ocrPreparing",
+      { engine: resolveOcrEngineDisplayName(context.ocrPipeline) },
     ),
     phase: "ocr_preparing",
     ocrPipeline: context.ocrPipeline,
@@ -335,11 +343,15 @@ export function emitNoTextPage(
     pageIndex: pageIndex + 1,
     pageTotal: context.pageTotal,
     detail: tMain(
-      context.ocrPipeline === "hunyuan"
-        ? "translation.progress.hunyuanPageNoTextDetail"
-        : isHayaiOcrPipeline(context.ocrPipeline)
-          ? "translation.progress.hayaiPageNoTextDetail"
-          : "translation.progress.pageNoTextDetail",
+      isExtraOcrPipeline(context.ocrPipeline) ||
+        context.ocrPipeline === "chatgpt"
+        ? "ocr.engineNoText"
+        : context.ocrPipeline === "hunyuan"
+          ? "translation.progress.hunyuanPageNoTextDetail"
+          : isHayaiOcrPipeline(context.ocrPipeline)
+            ? "translation.progress.hayaiPageNoTextDetail"
+            : "translation.progress.pageNoTextDetail",
+      { engine: resolveOcrEngineDisplayName(context.ocrPipeline) },
     ),
   });
 }

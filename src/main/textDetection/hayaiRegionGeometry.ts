@@ -5,6 +5,8 @@ import type {
 } from "../bubbleLayout/contracts";
 
 const HAYAI_REGION_SCHEMA = "hayai-dialogue-effect-separated-v1" as const;
+// Shared runtime manifest contract (Hayai, extra OCR and Hunyuan consumers).
+const MAX_RECOGNITION_BOXES = 8;
 
 type PixelBox = [number, number, number, number];
 
@@ -26,6 +28,7 @@ export type HayaiRegionManifest = {
   effectRegions: HayaiRegion[];
   diagnostics: {
     dialogueFragmentMerges: number;
+    dialogueTitleRegroups?: number;
     dialogueOverlapMerges: number;
     dialogueOverlapCuts: number;
     dialogueOwnershipSkips: number;
@@ -153,6 +156,12 @@ export function buildHayaiRegionManifest(
     result.imageHeight,
   );
   const dialogue = dialogueResult.regions;
+  const dialogueTitleRegroups = regroupUncontainedTitleMasks(
+    dialogue,
+    dialogueText,
+    result.imageWidth,
+    result.imageHeight,
+  );
   const effectResult = buildEffectRegions(
     effects,
     dialogueText,
@@ -170,6 +179,34 @@ export function buildHayaiRegionManifest(
     dialogue,
     TEXT_FRAGMENT_REJOIN_ENABLED ? dialogueResult.fragmentPairs : [],
   );
+  // Plan crops only after the final ownership boundaries. A regrouped or
+  // cut region must never recover pixels from its former composite source.
+  const textById = new Map(
+    dialogueText.map((item) => [item.detectionId, item]),
+  );
+  for (const region of dialogue) {
+    if (region.recognitionBboxes.length) continue;
+    const members = region.sourceDetectionIds.flatMap((id) => {
+      const member = textById.get(id);
+      return member ? [member] : [];
+    });
+    if (
+      members.some(
+        (member) =>
+          member.maskBox[0] < region.bbox[0] ||
+          member.maskBox[1] < region.bbox[1] ||
+          member.maskBox[2] > region.bbox[2] ||
+          member.maskBox[3] > region.bbox[3],
+      )
+    )
+      continue;
+    region.recognitionBboxes = compositeVerticalRecognitionBoxes(
+      members,
+      region.bbox,
+      result.imageWidth,
+      result.imageHeight,
+    );
+  }
   const effectRectification = rectifyOverlaps(
     effectResult.regions,
     result.imageWidth,
@@ -184,6 +221,7 @@ export function buildHayaiRegionManifest(
     effectRegions: finalizeRegions(effectResult.regions, "effect"),
     diagnostics: {
       dialogueFragmentMerges,
+      ...(dialogueTitleRegroups ? { dialogueTitleRegroups } : {}),
       dialogueOverlapMerges: dialogueRectification.merges,
       dialogueOverlapCuts: dialogueRectification.cuts,
       dialogueOwnershipSkips: dialogueRectification.ownershipSkips,
@@ -509,9 +547,6 @@ function trimDetectorUnsupportedTextMaskTail(
 function trimBorrowedTextMaskTails(text: MaskDetection[]): MaskDetection[] {
   const original = [...text];
   return text.map((item) => {
-    if (item.detection.score < TEXT_DETECTOR_OWNED_TAIL_MIN_SUBJECT_SCORE) {
-      return item;
-    }
     let current = item;
     for (const axis of [0, 1] as const) {
       const split = findBorrowedTextMaskTail(current, original, axis);
@@ -694,7 +729,19 @@ function findBorrowedTextMaskTail(
           TEXT_DETECTOR_OWNED_TAIL_MIN_BODY_SUPPORT &&
         detectorGapGrid >= TEXT_DETECTOR_OWNED_TAIL_MIN_BOX_GAP_GRID &&
         peer.maskArea >= candidate.weakArea * 2;
-      if (borrowedTail || detectorOwnedTail) {
+      // A weak proposal can borrow a stronger neighbour's glyph. Absolute
+      // confidence must not protect this noise when every tail pixel belongs
+      // to the neighbour and none belongs to the subject detector. Unlike the
+      // tolerant high-confidence cases above, require complete evidence here.
+      const unambiguousBorrowedTail =
+        peer.detection.score > subject.detection.score &&
+        weakIntersection === candidate.weakArea &&
+        weakInsidePeerDetector === candidate.weakArea &&
+        weakInsideSubjectDetector === 0 &&
+        bodyInsideSubjectDetector === subject.maskArea - candidate.weakArea &&
+        bodyIntersection === 0 &&
+        detectorGapGrid > 0;
+      if (borrowedTail || detectorOwnedTail || unambiguousBorrowedTail) {
         return candidate;
       }
     }
@@ -1066,21 +1113,408 @@ function buildDialogueRegions(
     membersByRoot.set(root, [...(membersByRoot.get(root) ?? []), item]);
   });
   return {
-    regions: [...membersByRoot.values()].map((members) =>
-      createRegion(
-        members,
-        "dialogue",
-        width,
-        height,
-        5,
-        members.map(
-          (member) =>
-            ownershipByText.get(member) ?? `free:${member.detectionId}`,
-        ),
-      ),
-    ),
+    regions: [...membersByRoot.values()].flatMap((originalMembers) => {
+      const containers = splitIndependentVerticalContainers(
+        originalMembers,
+        assignments,
+      );
+      return containers.map((members) => {
+        const region = createRegion(
+          members,
+          "dialogue",
+          width,
+          height,
+          5,
+          members.map(
+            (member) =>
+              ownershipByText.get(member) ?? `free:${member.detectionId}`,
+          ),
+        );
+        if (containers.length > 1) {
+          region.recognitionBboxes = compositeVerticalRecognitionBoxes(
+            members,
+            region.bbox,
+            width,
+            height,
+          );
+        }
+        return region;
+      });
+    }),
     fragmentPairs,
   };
+}
+
+/** A broad duplicate must not bridge two independent text containers.
+ * Require detector-supported leaves, a column-width-sized empty gutter and
+ * a nested proposal for the close columns. Bubble-owned text is left intact.
+ * Slice every proposal at the empty gutter so all mask evidence is retained.
+ */
+function splitIndependentVerticalContainers(
+  members: MaskDetection[],
+  assignments: Map<MaskDetection, MaskDetection>,
+): MaskDetection[][] {
+  if (members.some((member) => assignments.has(member))) return [members];
+  const leaves = independentVerticalLeaves(members);
+  if (leaves.length < 3) return [members];
+  const cuts = leaves.slice(1).flatMap((left, index) => {
+    const right = leaves[index];
+    const gap = right.maskBox[0] - left.maskBox[2];
+    const columnWidth = Math.max(
+      ...leaves.map((leaf) => leaf.maskBox[2] - leaf.maskBox[0]),
+    );
+    if (gap < columnWidth * 1.25) return [];
+    const sides = [leaves.slice(0, index + 1), leaves.slice(index + 1)];
+    // A proper nested detector corroborates the close multi-column group;
+    // spacing alone cannot partition an ordinary sequence of columns.
+    if (
+      !sides.every(
+        (side) =>
+          side.length === 1 ||
+          members.some(
+            (member) =>
+              !leaves.includes(member) &&
+              side.every(
+                (leaf) =>
+                  maskContainment(leaf, member) >=
+                  MIN_DUPLICATE_TEXT_MASK_OVERLAP,
+              ) &&
+              leaves
+                .filter((leaf) => !side.includes(leaf))
+                .every(
+                  (leaf) =>
+                    maskContainment(leaf, member) <=
+                    TEXT_COMPOSITE_CHILD_MAX_PEER_OVERLAP,
+                ),
+          ),
+      )
+    )
+      return [];
+    const gridCut = Math.floor(
+      ((left.maskBox[2] + right.maskBox[0]) / 2 / left.pageWidth) *
+        left.maskWidth,
+    );
+    // The full composite, not just its children, must leave this gutter empty.
+    if (
+      members.some((member) =>
+        member.mask.some(
+          (value, pixel) => value > 0 && pixel % member.maskWidth === gridCut,
+        ),
+      )
+    )
+      return [];
+    return [gridCut];
+  });
+  if (cuts.length !== 1) return [members];
+  return [false, true].map((keepLow) =>
+    sliceMaskMembers(members, cuts[0], cuts[0], keepLow, 0),
+  );
+}
+
+/** Preserve independently detected columns inside a redundant composite.
+ * This does not split an ordinary single proposal by guessed whitespace.
+ * Every crop must have its own detector and mask evidence; composites are
+ * removed only when disjoint child masks explain their support.
+ */
+function independentVerticalLeaves(members: MaskDetection[]): MaskDetection[] {
+  if (members.length < 3) return [];
+  const leaves = members.filter((subject) => {
+    const children = members.filter(
+      (child) =>
+        child !== subject &&
+        child.maskArea < subject.maskArea &&
+        maskIntersection(subject, child) / Math.max(1, child.maskArea) >=
+          MIN_DUPLICATE_TEXT_MASK_OVERLAP,
+    );
+    const disjointChildren = children.some((first, index) =>
+      children
+        .slice(index + 1)
+        .some(
+          (second) =>
+            axisGap(
+              first.detection.box[0],
+              first.detection.box[2],
+              second.detection.box[0],
+              second.detection.box[2],
+            ) > 0 &&
+            maskIntersection(first, second) /
+              Math.max(1, Math.min(first.maskArea, second.maskArea)) <=
+              TEXT_COMPOSITE_CHILD_MAX_PEER_OVERLAP,
+        ),
+    );
+    if (!disjointChildren) return true;
+    const childMask = unionMasks(children.map((child) => child.mask));
+    let explained = 0;
+    for (let index = 0; index < subject.mask.length; index += 1)
+      if (subject.mask[index] && childMask[index]) explained += 1;
+    return (
+      explained / Math.max(1, subject.maskArea) <
+      TEXT_COMPOSITE_CHILD_MIN_SUBJECT_COVERAGE
+    );
+  });
+  if (
+    leaves.length < 2 ||
+    leaves.length > MAX_RECOGNITION_BOXES ||
+    leaves.length === members.length
+  )
+    return [];
+  // Only independent vertical columns: overlapping proposals and horizontal
+  // labels need a different reading-order model and must remain untouched.
+  if (
+    leaves.some(
+      (leaf) =>
+        leaf.maskBox[3] - leaf.maskBox[1] <
+        2 * (leaf.maskBox[2] - leaf.maskBox[0]),
+    )
+  )
+    return [];
+  const sorted = [...leaves].sort(
+    (a, b) => b.detection.box[0] - a.detection.box[0],
+  );
+  if (
+    sorted.some(
+      (right, index) =>
+        index > 0 &&
+        right.detection.box[2] >= sorted[index - 1].detection.box[0],
+    )
+  )
+    return [];
+  const allMask = unionMasks(members.map((member) => member.mask));
+  const leafMask = unionMasks(leaves.map((leaf) => leaf.mask));
+  let covered = 0;
+  for (let index = 0; index < allMask.length; index += 1)
+    if (allMask[index] && leafMask[index]) covered += 1;
+  if (
+    covered / Math.max(1, countMaskPixels(allMask)) <
+    TEXT_COMPOSITE_CHILD_MIN_SUBJECT_COVERAGE
+  )
+    return [];
+  return sorted;
+}
+
+function compositeVerticalRecognitionBoxes(
+  members: MaskDetection[],
+  bounds: PixelBox,
+  width: number,
+  height: number,
+): PixelBox[] {
+  return independentVerticalLeaves(members).map((leaf) => {
+    const box = padBox(leaf.maskBox, width, height, 5);
+    return [
+      Math.max(bounds[0], box[0]),
+      Math.max(bounds[1], box[1]),
+      Math.min(bounds[2], box[2]),
+      Math.min(bounds[3], box[3]),
+    ];
+  });
+}
+
+/**
+ * A vertical label can borrow the first large glyph of a horizontal title.
+ * Only split when a mask-empty row, a width change, and a unique aligned peer
+ * jointly explain the layout. Ordinary neighbouring columns remain separate.
+ * Keep both sides of every source mask: this is reassignment, not tail removal.
+ */
+function regroupUncontainedTitleMasks(
+  regions: MutableRegion[],
+  text: MaskDetection[],
+  width: number,
+  height: number,
+): number {
+  const sourceById = new Map(text.map((item) => [item.detectionId, item]));
+  const plans: Array<{
+    subject: MutableRegion;
+    peer: MutableRegion;
+    upper: MutableRegion;
+    title: MutableRegion;
+  }> = [];
+  for (const subject of regions) {
+    // Reject ordinary square/horizontal regions before scanning full mask rows.
+    if (
+      subject.bbox[3] - subject.bbox[1] <
+      (subject.bbox[2] - subject.bbox[0]) * 2
+    )
+      continue;
+    if (!subject.ownershipKeys.every((key) => key.startsWith("free:")))
+      continue;
+    const members = subject.sourceDetectionIds.flatMap((id) => {
+      const source = sourceById.get(id);
+      return source ? [source] : [];
+    });
+    if (members.length !== subject.sourceDetectionIds.length) continue;
+    const first = members[0];
+    if (!first) continue;
+    const mask = unionMasks(subject.sourceMasks);
+    const rows = maskAxisAreas(mask, first.maskWidth, first.maskHeight, 1);
+    const occupied = rows.flatMap((area, y) => (area ? [y] : []));
+    for (let index = 1; index < occupied.length; index += 1) {
+      const before = occupied[index - 1];
+      const after = occupied[index];
+      if (after - before < 2) continue;
+      const upperMembers = sliceMaskMembers(members, before, after, true);
+      const lowerMembers = sliceMaskMembers(members, before, after, false);
+      if (!upperMembers.length || !lowerMembers.length) continue;
+      const upperBox = unionBoxes(upperMembers.map((item) => item.maskBox));
+      const lowerBox = unionBoxes(lowerMembers.map((item) => item.maskBox));
+      if (!hasVerticalLabelAboveSquareGlyph(upperBox, lowerBox)) continue;
+      for (const peer of regions) {
+        if (
+          peer === subject ||
+          !peer.ownershipKeys.every((key) => key.startsWith("free:"))
+        )
+          continue;
+        const peerMembers = peer.sourceDetectionIds.flatMap((id) => {
+          const source = sourceById.get(id);
+          return source ? [source] : [];
+        });
+        if (
+          peerMembers.length !== peer.sourceDetectionIds.length ||
+          !peerMembers.length
+        )
+          continue;
+        const peerBox = unionBoxes(peerMembers.map((item) => item.maskBox));
+        if (!isAlignedTitlePeer(lowerBox, peerBox)) continue;
+        const title = createRegion(
+          [...lowerMembers, ...peerMembers],
+          "dialogue",
+          width,
+          height,
+          5,
+          [...subject.ownershipKeys, ...peer.ownershipKeys],
+        );
+        const titleTop = Math.min(lowerBox[1], peerBox[1]);
+        if (titleTop <= upperBox[3]) continue;
+        const upper = createRegion(
+          upperMembers,
+          "dialogue",
+          width,
+          height,
+          5,
+          subject.ownershipKeys,
+        );
+        // Cap padding inside the proven empty strip; fixed pixel padding must
+        // neither veto a smaller image nor rejoin the two newly split masks.
+        const midpoint = (upperBox[3] + titleTop) / 2;
+        const margin = Math.min(1, (titleTop - upperBox[3]) / 4);
+        upper.bbox[3] = Math.min(upper.bbox[3], midpoint - margin);
+        title.bbox[1] = Math.max(title.bbox[1], midpoint + margin);
+        // A title crop must not absorb another text block.
+        if (
+          regions.some(
+            (other) =>
+              other !== subject &&
+              other !== peer &&
+              boxIntersection(title.bbox, other.bbox) > 0,
+          )
+        )
+          continue;
+        plans.push({
+          subject,
+          peer,
+          title,
+          upper,
+        });
+      }
+    }
+  }
+  // Multiple plausible cuts/partners are ambiguous: abstain, without greedy
+  // ordering deciding which text survives. Disjoint plans can run together.
+  const accepted = plans.filter((plan) =>
+    plans.every(
+      (other) =>
+        other === plan ||
+        (other.subject !== plan.subject &&
+          other.peer !== plan.subject &&
+          other.subject !== plan.peer &&
+          other.peer !== plan.peer),
+    ),
+  );
+  for (const plan of accepted) {
+    regions[regions.indexOf(plan.subject)] = plan.upper;
+    regions[regions.indexOf(plan.peer)] = plan.title;
+  }
+  return accepted.length;
+}
+
+function sliceMaskMembers(
+  members: MaskDetection[],
+  before: number,
+  after: number,
+  keepLow: boolean,
+  axis: 0 | 1 = 1,
+): MaskDetection[] {
+  return members.flatMap((item) => {
+    const mask = keepMaskAxisSide(
+      item.mask,
+      item.maskWidth,
+      item.maskHeight,
+      axis,
+      before,
+      after,
+      keepLow,
+    );
+    const box = findMaskBox(mask, item.maskWidth, item.maskHeight);
+    if (!box) return [];
+    return [
+      {
+        ...item,
+        mask,
+        maskArea: countMaskPixels(mask),
+        maskBox: gridBoxToPageBox(
+          box,
+          item.maskWidth,
+          item.maskHeight,
+          item.pageWidth,
+          item.pageHeight,
+        ),
+        centroid: maskCentroid(
+          mask,
+          item.maskWidth,
+          item.maskHeight,
+          item.pageWidth,
+          item.pageHeight,
+        ),
+      },
+    ];
+  });
+}
+
+function hasVerticalLabelAboveSquareGlyph(
+  upper: PixelBox,
+  lower: PixelBox,
+): boolean {
+  const uw = upper[2] - upper[0];
+  const uh = upper[3] - upper[1];
+  const lw = lower[2] - lower[0];
+  const lh = lower[3] - lower[1];
+  const gap = lower[1] - upper[3];
+  return (
+    uw <= lw * 0.72 &&
+    uh >= uw * 2 &&
+    uh >= lh * 1.5 &&
+    lw / lh >= 0.65 &&
+    lw / lh <= 1.5 &&
+    gap > 0 &&
+    gap <= lh * 0.25 &&
+    axisOverlap(upper[0], upper[2], lower[0], lower[2]) >= 0.85
+  );
+}
+
+function isAlignedTitlePeer(glyph: PixelBox, peer: PixelBox): boolean {
+  const gh = glyph[3] - glyph[1];
+  const ph = peer[3] - peer[1];
+  const pw = peer[2] - peer[0];
+  const gap = axisGap(glyph[0], glyph[2], peer[0], peer[2]);
+  return (
+    pw / ph >= 0.8 &&
+    pw / ph <= 3 &&
+    ph / gh >= 0.75 &&
+    ph / gh <= 1.4 &&
+    Math.abs(glyph[1] - peer[1]) <= gh * 0.2 &&
+    axisOverlap(glyph[1], glyph[3], peer[1], peer[3]) >= 0.85 &&
+    gap > 0 &&
+    gap <= Math.min(gh, ph) * 0.6
+  );
 }
 
 function isSameBubbleTextFragment(

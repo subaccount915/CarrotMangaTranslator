@@ -2514,6 +2514,42 @@
         "hunyuan": {
           "label": "HunyuanOCR 1.5",
           "description": "고정 영역을 하나씩 읽는 다국어 OCR. 기본 F16, 선택 Q4."
+        },
+        "manga_ocr": {
+          "label": "Manga OCR",
+          "description": "일본어 만화용 Manga OCR로 고정 텍스트 영역을 읽습니다."
+        },
+        "mit48px": {
+          "label": "MIT 48px",
+          "description": "MIT 48px 모델로 고정 텍스트 영역을 읽습니다."
+        },
+        "mit48px_ctc": {
+          "label": "MIT 48px CTC",
+          "description": "MIT 48px CTC 모델로 고정 텍스트 영역을 읽습니다."
+        },
+        "hayai_ocr_v2": {
+          "label": "Hayai v2 · beam 4",
+          "description": "현재 HayaiOCR과 같은 가중치를 사용하는 별도 구현입니다. 빔 탐색 설정과 모델 코드가 다릅니다."
+        },
+        "paddleocr_vl_manga": {
+          "label": "PaddleOCR-VL Manga",
+          "description": "만화용으로 조정된 PaddleOCR-VL 모델로 고정 영역을 읽습니다."
+        },
+        "ppv6_onnx": {
+          "label": "PP-OCRv6 ONNX",
+          "description": "PP-OCRv6 medium 인식 모델의 ONNX 실행 경로입니다."
+        },
+        "google_screen_ai_ocr": {
+          "label": "Screen AI OCR",
+          "description": "Google Screen AI를 이 컴퓨터에서 실행합니다. 현재 Apple Silicon Mac을 지원하며 이미지가 외부로 전송되지 않습니다."
+        },
+        "macos_ocr": {
+          "label": "macOS OCR",
+          "description": "Apple Vision으로 텍스트를 읽습니다. macOS에서만 사용할 수 있습니다."
+        },
+        "chatgpt": {
+          "label": "ChatGPT OCR",
+          "description": "LLM 설정의 기존 ChatGPT 로그인과 선택 모델을 사용합니다. 텍스트 영역 이미지를 보내 판독하며 ChatGPT 사용량 한도가 적용됩니다."
         }
       },
       "ocrQuality": "Paddle OCR 품질",
@@ -2563,7 +2599,8 @@
         "device": "실행 장치",
         "autoDevice": "자동",
         "deviceHelp": "GPU 초기화·메모리 부족 시 같은 모델로 CPU에서 한 번 재시도합니다."
-      }
+      },
+      "nativeOcrDevice": "이 엔진은 자체 로컬 실행 장치를 사용합니다."
     },
     "format": {
       "alignment": {

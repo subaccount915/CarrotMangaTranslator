@@ -18,12 +18,13 @@ import {
   segmentGraphemes,
   shouldBreakNaturally,
 } from "./overlayTextSegmentation";
+import { isCjkGrapheme } from "../../../shared/naturalTextLayoutSegmentation";
 import type {
   TextRunRenderStyle,
   TextRunStyleResolver,
 } from "./textStyleRunResolution";
 
-export type StyledGrapheme = TextStyleRun & {
+export type StyledGrapheme = RenderedTextStyleRun & {
   width: number;
   spacingPx?: number;
   renderedFontSizePx?: number;
@@ -65,7 +66,12 @@ export function measureStyledWrappedText(
     fontSize,
   );
   return measureWrappedGraphemes(
-    graphemes,
+    stackNarrowHorizontalEllipses(
+      graphemes,
+      maxWidth,
+      fontSize,
+      letterSpacingPx,
+    ),
     maxWidth,
     effectiveLineHeightPx,
     letterSpacingPx,
@@ -73,6 +79,72 @@ export function measureStyledWrappedText(
     trimLineEnds,
     fontSize,
   );
+}
+
+const ELLIPSIS_RUN = /[.．]{2,}|[…⋯︙]/gu;
+
+export function shouldStackHorizontalEllipses(
+  text: string,
+  width: number,
+  fontSize: number,
+  letterSpacingPx: number,
+): boolean {
+  return (
+    width < 2 * fontSize + letterSpacingPx &&
+    text.search(ELLIPSIS_RUN) !== -1 &&
+    (isCjkGrapheme(text) || /^[.．…⋯︙\s]+$/u.test(text))
+  );
+}
+
+/** Feed visual line breaks into the same measurement used for fitting and painting. */
+export function stackNarrowHorizontalEllipses(
+  graphemes: StyledGrapheme[],
+  width: number,
+  fontSize: number,
+  letterSpacingPx: number,
+): StyledGrapheme[] {
+  if (width >= 2 * fontSize + letterSpacingPx) return graphemes;
+  const text = graphemes.map((glyph) => glyph.text).join("");
+  if (!shouldStackHorizontalEllipses(text, width, fontSize, letterSpacingPx))
+    return graphemes;
+
+  const ellipsisOffsets = new Set<number>();
+  for (const match of text.matchAll(ELLIPSIS_RUN)) {
+    for (let index = 0; index < match[0].length; index++)
+      ellipsisOffsets.add(match.index + index);
+  }
+  let offset = 0;
+  let previousText = "\n";
+  let previousWasEllipsis = false;
+  const layout: StyledGrapheme[] = [];
+  for (const glyph of graphemes) {
+    const ellipsis = glyph.text.length === 1 && ellipsisOffsets.has(offset);
+    if (
+      (ellipsis || previousWasEllipsis) &&
+      previousText !== "\n" &&
+      glyph.text !== "\n"
+    )
+      layout.push({ ...glyph, text: "\n", width: 0 });
+    layout.push(
+      ellipsis ? measureStackedEllipsisGlyph(glyph, fontSize) : glyph,
+    );
+    offset += glyph.text.length;
+    previousText = glyph.text;
+    previousWasEllipsis = ellipsis;
+  }
+  return layout;
+}
+
+function measureStackedEllipsisGlyph(
+  glyph: StyledGrapheme,
+  fontSize: number,
+): StyledGrapheme {
+  if (!/[⋯…︙]/u.test(glyph.text)) return glyph;
+  return {
+    ...glyph,
+    stackedEllipsis: true,
+    width: (glyph.renderedFontSizePx ?? fontSize) * (glyph.widthScale ?? 1),
+  };
 }
 
 export function measureUniformStyledWrappedText(

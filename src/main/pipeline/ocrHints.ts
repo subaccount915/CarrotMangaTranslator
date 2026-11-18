@@ -14,7 +14,11 @@ import {
 import type { TranslationRuntimePort } from "./translationRuntimePort";
 import type { OcrBboxResult } from "./types";
 import { tMain } from "./localization";
-import { isHayaiOcrPipeline } from "../../shared/ocrEngines";
+import {
+  isHayaiOcrPipeline,
+  isExtraOcrPipeline,
+  resolveOcrEngineDisplayName,
+} from "../../shared/ocrEngines";
 
 type PrepareOcrHintsOptions = {
   runtime: Pick<
@@ -311,11 +315,15 @@ function emitOcrBatchStarted(
     kind: "gemma-analysis",
     status: "running",
     progressText: tMain(
-      baseOptions.ocrPipeline === "hunyuan"
-        ? "ocr.hunyuanBatchRunning"
-        : isHayaiOcrPipeline(baseOptions.ocrPipeline)
-          ? "ocr.hayaiBatchRunning"
-          : "ocr.batchRunning",
+      isExtraOcrPipeline(baseOptions.ocrPipeline) ||
+        baseOptions.ocrPipeline === "chatgpt"
+        ? "ocr.engineBatchRunning"
+        : baseOptions.ocrPipeline === "hunyuan"
+          ? "ocr.hunyuanBatchRunning"
+          : isHayaiOcrPipeline(baseOptions.ocrPipeline)
+            ? "ocr.hayaiBatchRunning"
+            : "ocr.batchRunning",
+      { engine: resolveOcrEngineDisplayName(baseOptions.ocrPipeline) },
     ),
     phase: "ocr_running",
     ocrPipeline: baseOptions.ocrPipeline,
@@ -361,11 +369,15 @@ function emitOcrHintsCompleted({
     kind: "gemma-analysis",
     status: "running",
     progressText: tMain(
-      baseOptions.ocrPipeline === "hunyuan"
-        ? "ocr.hunyuanPrepassDone"
-        : isHayaiOcrPipeline(baseOptions.ocrPipeline)
-          ? "ocr.hayaiPrepassDone"
-          : "ocr.prepassDone",
+      isExtraOcrPipeline(baseOptions.ocrPipeline) ||
+        baseOptions.ocrPipeline === "chatgpt"
+        ? "ocr.enginePrepassDone"
+        : baseOptions.ocrPipeline === "hunyuan"
+          ? "ocr.hunyuanPrepassDone"
+          : isHayaiOcrPipeline(baseOptions.ocrPipeline)
+            ? "ocr.hayaiPrepassDone"
+            : "ocr.prepassDone",
+      { engine: resolveOcrEngineDisplayName(baseOptions.ocrPipeline) },
     ),
     phase: "ocr_running",
     ocrPipeline: baseOptions.ocrPipeline,

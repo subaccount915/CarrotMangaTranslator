@@ -1,8 +1,41 @@
-import type { OcrPipeline } from "./settingsTypes";
+import type { ExtraOcrPipeline, OcrPipeline } from "./settingsTypes";
 
-export const OCR_PIPELINES = ["hayai", "hunyuan", "paddle-legacy"] as const;
+export const EXTRA_OCR_PIPELINES = [
+  "manga_ocr",
+  "mit48px",
+  "mit48px_ctc",
+  "hayai_ocr_v2",
+  "paddleocr_vl_manga",
+  "ppv6_onnx",
+  "google_screen_ai_ocr",
+  "macos_ocr",
+] as const satisfies readonly ExtraOcrPipeline[];
+export const OCR_PIPELINES = [
+  "hayai",
+  "hunyuan",
+  "chatgpt",
+  "paddle-legacy",
+  ...EXTRA_OCR_PIPELINES,
+] as const;
+
+function extraOcrProfile(displayName: string) {
+  return {
+    displayName,
+    bboxProvider: "extra-regions",
+    rendererKeyPrefix: "ocr",
+  } as const;
+}
 
 const OCR_ENGINE_PROFILES = {
+  chatgpt: extraOcrProfile("ChatGPT OCR"),
+  manga_ocr: extraOcrProfile("Manga OCR"),
+  mit48px: extraOcrProfile("MIT 48px"),
+  mit48px_ctc: extraOcrProfile("MIT 48px CTC"),
+  hayai_ocr_v2: extraOcrProfile("Hayai OCR v2 (beam 4)"),
+  paddleocr_vl_manga: extraOcrProfile("PaddleOCR-VL Manga"),
+  ppv6_onnx: extraOcrProfile("PP-OCRv6 ONNX"),
+  google_screen_ai_ocr: extraOcrProfile("Google Screen AI OCR"),
+  macos_ocr: extraOcrProfile("macOS OCR"),
   hunyuan: {
     displayName: "HunyuanOCR 1.5",
     bboxProvider: "hunyuan-regions",
@@ -22,7 +55,8 @@ const OCR_ENGINE_PROFILES = {
   OcrPipeline,
   {
     displayName: string;
-    bboxProvider: "hayai-regions" | "paddleocr" | "hunyuan-regions";
+    bboxProvider:
+      "hayai-regions" | "paddleocr" | "hunyuan-regions" | "extra-regions";
     rendererKeyPrefix: string;
   }
 >;
@@ -33,10 +67,21 @@ export function isHayaiOcrPipeline(
   return pipeline === "hayai";
 }
 
+export function isExtraOcrPipeline(
+  pipeline: unknown,
+): pipeline is ExtraOcrPipeline {
+  return EXTRA_OCR_PIPELINES.some((candidate) => candidate === pipeline);
+}
+
 export function isRegionOcrPipeline(
   pipeline: OcrPipeline | null | undefined,
-): pipeline is "hayai" | "hunyuan" {
-  return pipeline === "hayai" || pipeline === "hunyuan";
+): pipeline is "hayai" | "hunyuan" | "chatgpt" | ExtraOcrPipeline {
+  return (
+    pipeline === "hayai" ||
+    pipeline === "hunyuan" ||
+    pipeline === "chatgpt" ||
+    isExtraOcrPipeline(pipeline)
+  );
 }
 
 export function resolveOcrPipeline(
@@ -53,7 +98,7 @@ export function resolveOcrEngineDisplayName(
 
 export function resolveOcrBboxProvider(
   pipeline: OcrPipeline | null | undefined,
-): "hayai-regions" | "paddleocr" | "hunyuan-regions" {
+): "hayai-regions" | "paddleocr" | "hunyuan-regions" | "extra-regions" {
   return OCR_ENGINE_PROFILES[resolveOcrPipeline(pipeline)].bboxProvider;
 }
 

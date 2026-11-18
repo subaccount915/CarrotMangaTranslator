@@ -14,6 +14,35 @@ import {
   VERTICAL_WAVE_GLYPH_TRANSFORM,
 } from "../src/renderer/src/lib/verticalTextSpacing";
 describe("vertical text spacing", () => {
+  it("draws separate centered dots in the vertical cells", () => {
+    const { container } = render(
+      <TextWithVerticalSpacing
+        direction="vertical"
+        text="가...．"
+        spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
+      />,
+    );
+    expect(segmentVerticalTextGraphemes("가...．")).toEqual([
+      "가",
+      ".",
+      ".",
+      ".",
+      "．",
+    ]);
+    const dots = [
+      ...container.querySelectorAll('[data-vertical-presentation="dot"]'),
+    ];
+    expect(dots.map((dot) => dot.getAttribute("aria-label"))).toEqual([
+      ".",
+      ".",
+      ".",
+      "．",
+    ]);
+    expect(
+      dots.map((dot) => dot.querySelector("path")?.getAttribute("d")),
+    ).toEqual(Array(4).fill("M50 50h0.01"));
+  });
+
   it("keeps source text while assigning half and full em advances", () => {
     expect(tokenizeVerticalTextSpacing("가 나　다")).toEqual([
       { text: "가" },

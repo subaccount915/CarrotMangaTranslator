@@ -124,7 +124,9 @@ export function restorePreparedTranslationCheckpoint(
         page,
         prepared.soundEffectReview.producer === "hunyuan-regions-v1"
           ? "hunyuan"
-          : "hayai",
+          : prepared.soundEffectReview.producer === "extra-regions-v1"
+            ? pageOptions.ocrPipeline
+            : "hayai",
         {
           hints: [],
           diagnostics: [],

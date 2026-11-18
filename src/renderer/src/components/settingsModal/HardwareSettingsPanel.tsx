@@ -1,4 +1,12 @@
+import {
+  CodexSettingsFields,
+  type CodexSettingsFieldsProps,
+} from "./CodexSettingsFields";
 import React from "react";
+import {
+  OCR_PIPELINES,
+  isExtraOcrPipeline,
+} from "../../../../shared/ocrEngines";
 import { ControlTooltip } from "../ui/ControlTooltip";
 import { useTranslation } from "react-i18next";
 import { OCR_DEVICE_OPTIONS, OCR_QUALITY_OPTIONS } from "../settingsOptions";
@@ -31,84 +39,64 @@ export function HardwareSettingsPanel(
   );
 }
 
-export function OcrSettingsSection({
-  sourceLanguage,
-  hunyuanOcr,
-  setHunyuanOcr,
-  clearTestState,
-  controlsBusy,
-  ocrDevice,
-  ocrGpuBackend,
-  ocrPipeline,
-  ocrQualityMode,
-  setOcrDevice,
-  setOcrGpuBackend,
-  setOcrPipeline,
-  setOcrQualityMode,
-  supportsOcrRocm,
-  usesAmdOcrContext,
-  usesAppleHardware,
-  usesNvidiaOcrContext,
-}: HardwareSettingsPanelProps): React.JSX.Element {
+export function OcrSettingsSection(
+  props: HardwareSettingsPanelProps & {
+    chatGptConnection?: CodexSettingsFieldsProps;
+  },
+): React.JSX.Element {
   const { t } = useTranslation("components");
+  const native =
+    props.ocrPipeline === "macos_ocr" ||
+    props.ocrPipeline === "google_screen_ai_ocr";
   return (
-    <SettingsSection title={t("settings.hardware.ocrSection")}>
-      <div className="settings-subsection-stack">
-        <OcrPipelineSettings
-          clearTestState={clearTestState}
-          controlsBusy={controlsBusy}
-          ocrPipeline={ocrPipeline}
-          setOcrPipeline={setOcrPipeline}
-        />
-        <OcrRecommendation
-          sourceLanguage={sourceLanguage}
-          pipeline={ocrPipeline}
-          disabled={controlsBusy}
-          onApply={(pipeline) => {
-            clearTestState();
-            setOcrPipeline(pipeline);
-          }}
-        />
-        {ocrPipeline === "paddle-legacy" ? (
-          <OcrQualitySettings
-            clearTestState={clearTestState}
-            controlsBusy={controlsBusy}
-            ocrQualityMode={ocrQualityMode}
-            setOcrDevice={setOcrDevice}
-            setOcrGpuBackend={setOcrGpuBackend}
-            setOcrQualityMode={setOcrQualityMode}
-            supportsOcrRocm={supportsOcrRocm}
-            usesAmdOcrContext={usesAmdOcrContext}
-            usesAppleHardware={usesAppleHardware}
-            usesNvidiaOcrContext={usesNvidiaOcrContext}
-          />
-        ) : null}
-        {ocrPipeline === "hunyuan" ? (
-          <HunyuanSettingsFields
-            value={hunyuanOcr}
-            disabled={controlsBusy}
-            onChange={(value) => {
-              clearTestState();
-              setHunyuanOcr?.(value);
+    <div className="settings-panel-stack">
+      <SettingsSection title={t("settings.hardware.ocrSection")}>
+        <div className="settings-subsection-stack">
+          <OcrPipelineSettings {...props} />
+          {isExtraOcrPipeline(props.ocrPipeline) ||
+          props.ocrPipeline === "chatgpt" ? (
+            <p className="muted-line modal-note">
+              {t(
+                `settings.hardware.ocrPipelines.${props.ocrPipeline}.description`,
+              )}
+            </p>
+          ) : null}
+          <OcrRecommendation
+            sourceLanguage={props.sourceLanguage}
+            pipeline={props.ocrPipeline}
+            disabled={props.controlsBusy}
+            onApply={(pipeline) => {
+              props.clearTestState();
+              props.setOcrPipeline(pipeline);
             }}
           />
-        ) : (
-          <OcrDeviceSettings
-            clearTestState={clearTestState}
-            controlsBusy={controlsBusy}
-            ocrDevice={ocrDevice}
-            ocrGpuBackend={ocrGpuBackend}
-            ocrPipeline={ocrPipeline}
-            setOcrDevice={setOcrDevice}
-            setOcrGpuBackend={setOcrGpuBackend}
-            supportsOcrRocm={supportsOcrRocm}
-            usesAmdOcrContext={usesAmdOcrContext}
-            usesAppleHardware={usesAppleHardware}
-            usesNvidiaOcrContext={usesNvidiaOcrContext}
-          />
-        )}
-      </div>
-    </SettingsSection>
+          {props.ocrPipeline === "paddle-legacy" ? (
+            <OcrQualitySettings {...props} />
+          ) : null}
+          {props.ocrPipeline === "hunyuan" ? (
+            <HunyuanSettingsFields
+              value={props.hunyuanOcr}
+              disabled={props.controlsBusy}
+              onChange={(value) => {
+                props.clearTestState();
+                props.setHunyuanOcr?.(value);
+              }}
+            />
+          ) : props.ocrPipeline === "chatgpt" ? null : native ? (
+            <p className="muted-line modal-note">
+              {t("settings.hardware.nativeOcrDevice")}
+            </p>
+          ) : (
+            <OcrDeviceSettings {...props} />
+          )}
+        </div>
+      </SettingsSection>
+      {props.ocrPipeline === "chatgpt" && props.chatGptConnection ? (
+        <SettingsSection title="ChatGPT OCR">
+          <CodexSettingsFields {...props.chatGptConnection} />
+        </SettingsSection>
+      ) : null}
+    </div>
   );
 }
 
@@ -117,7 +105,11 @@ function OcrPipelineSettings({
   controlsBusy,
   ocrPipeline,
   setOcrPipeline,
-}: Pick<HardwareSettingsPanelProps, "clearTestState" | "controlsBusy"> & {
+  usesAppleHardware,
+}: Pick<
+  HardwareSettingsPanelProps,
+  "clearTestState" | "controlsBusy" | "usesAppleHardware"
+> & {
   ocrPipeline: HardwareSettingsPanelProps["ocrPipeline"];
   setOcrPipeline: HardwareSettingsPanelProps["setOcrPipeline"];
 }): React.JSX.Element {
@@ -130,7 +122,7 @@ function OcrPipelineSettings({
         role="group"
         aria-label={t("settings.hardware.ocrPipeline")}
       >
-        {(["hayai", "hunyuan", "paddle-legacy"] as const).map((pipeline) => (
+        {OCR_PIPELINES.map((pipeline) => (
           <ControlTooltip
             floating
             content={t(
@@ -142,7 +134,12 @@ function OcrPipelineSettings({
               key={pipeline}
               type="button"
               className={`settings-preset-button ${ocrPipeline === pipeline ? "active" : ""}`}
-              disabled={controlsBusy}
+              disabled={
+                controlsBusy ||
+                ((pipeline === "macos_ocr" ||
+                  pipeline === "google_screen_ai_ocr") &&
+                  !usesAppleHardware)
+              }
               aria-pressed={ocrPipeline === pipeline}
               onClick={() => {
                 clearTestState();

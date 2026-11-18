@@ -13,6 +13,46 @@ import type { MangaPage } from "../src/shared/libraryTypes";
 import type { TranslationBlock } from "../src/shared/textTypes";
 
 describe("pattern page text masks", () => {
+  it.each(["horizontal", "vertical"] as const)(
+    "keeps a %s ellipsis below the speck filter without adding isolated marks",
+    (axis) => {
+      const width = 420;
+      const height = 480;
+      const block = {
+        ...createBlock("dialogue", 120, { y: 120, w: 760, h: 760 }),
+        sourceText: "えっ...",
+      };
+      const page = createPage(width, height, [block]);
+      const bitmap = Buffer.alloc(width * height * 4, 250);
+      fillRect(bitmap, width, { x: 130, y: 126, w: 12, h: 32 }, 10);
+      fillRect(bitmap, width, { x: 170, y: 175, w: 3, h: 3 }, 10);
+      const dots = [0, 10, 20].map((offset) => ({
+        x: 135 + (axis === "horizontal" ? offset : 0),
+        y: 185 + (axis === "vertical" ? offset : 0),
+        w: 3,
+        h: 3,
+      }));
+      for (const dot of dots) fillRect(bitmap, width, dot, 10);
+
+      const context = buildPatternPageMask({ page, bitmap, width, height });
+      for (const dot of dots)
+        expect(context.pageMask[dot.y * width + dot.x]).toBe(1);
+      expect(context.pageMask[175 * width + 170]).toBe(0);
+
+      const noEllipsis = createPage(width, height, [
+        { ...block, sourceText: "えっ" },
+      ]);
+      const baseline = buildPatternPageMask({
+        page: noEllipsis,
+        bitmap,
+        width,
+        height,
+      });
+      for (const dot of dots)
+        expect(baseline.pageMask[dot.y * width + dot.x]).toBe(0);
+    },
+  );
+
   it("does not confine artwork SFX to a neighboring detected balloon", () => {
     const block = {
       ...createBlock("effect", 100, { y: 100, w: 200, h: 400 }),

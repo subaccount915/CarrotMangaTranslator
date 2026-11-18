@@ -61,13 +61,9 @@ const {
   isTruthy,
 } = require("./runtime-verification.cjs");
 const { isHayaiOcrPipeline } = require("./engine-profile.cjs");
-
 /** @param {RuntimeOptions} [options] @returns {Promise<OcrRuntimeLayout>} */
 async function ensureOcrRuntime(options = {}) {
-  if (options.ocrPipeline === "hunyuan")
-    throw new TypeError(
-      "HunyuanOCR uses the native fixed-region runtime, not a Python OCR runtime.",
-    );
+  require("./engine-profile.cjs").assertPythonOcrPipeline(options);
   const bundledMacRuntime = await resolveBundledMacOcrRuntime(options);
   if (bundledMacRuntime) {
     return bundledMacRuntime;
@@ -87,7 +83,6 @@ async function ensureOcrRuntime(options = {}) {
   await tryCreateVenv(options, state);
   return installAndFinalizeRuntime(options, state);
 }
-
 /** @param {RuntimeOptions} options @returns {Promise<OcrRuntimeLayout | null>} */
 async function resolveBundledMacOcrRuntime(options) {
   if (process.platform !== "darwin" || process.arch !== "arm64") {
@@ -166,7 +161,6 @@ async function resolveBundledMacOcrRuntime(options) {
     ...cachePaths,
   });
 }
-
 /** @param {RuntimeOptions} options @returns {Promise<RuntimeState>} */
 async function prepareRuntimeState(options) {
   const runtimeDir = resolveOcrRuntimeDir(options);
@@ -198,7 +192,6 @@ async function prepareRuntimeState(options) {
     bootstrapPython: "",
   };
 }
-
 /** @param {RuntimeOptions} options @param {string} runtimeDir @param {string} packageDir */
 function validateRocmRuntimePath(options, runtimeDir, packageDir) {
   if (
@@ -215,7 +208,6 @@ function validateRocmRuntimePath(options, runtimeDir, packageDir) {
     );
   }
 }
-
 /** @param {RuntimeOptions} options @param {string} runtimeDir */
 function emitRocmRuntimePath(options, runtimeDir) {
   if (shouldUseWindowsShortRocmOcrLayout(options)) {
@@ -231,14 +223,12 @@ function emitRocmRuntimePath(options, runtimeDir) {
     );
   }
 }
-
 /** @param {RuntimeOptions} options @param {string} runtimeDir */
 async function prepareRuntimeDirectories(options, runtimeDir) {
   await mkdir(runtimeDir, { recursive: true });
   await mkdir(resolveOcrPipCacheDir(runtimeDir, options), { recursive: true });
   await mkdir(resolveOcrTempDir(runtimeDir, options), { recursive: true });
 }
-
 /** @param {RuntimeOptions} options @param {string} runtimeVariant */
 function emitRuntimeCheck(options, runtimeVariant) {
   emitRuntimeProgress(
@@ -248,7 +238,6 @@ function emitRuntimeCheck(options, runtimeVariant) {
     `${resolveOcrDeviceLabel(options)}, ${runtimeVariant}`,
   );
 }
-
 /** @param {RuntimeOptions} options @param {string} runtimeDir @param {string} venvPython @param {OcrRuntimeLayout} cachePaths @returns {Promise<ImportCheckResult>} */
 async function checkExistingVenv(options, runtimeDir, venvPython, cachePaths) {
   if (!existsSync(venvPython)) {
@@ -260,7 +249,6 @@ async function checkExistingVenv(options, runtimeDir, venvPython, cachePaths) {
     ...cachePaths,
   });
 }
-
 /** @param {RuntimeOptions} options @param {RuntimeState} state @returns {Promise<OcrRuntimeLayout | null>} */
 async function reuseVenvRuntime(options, state) {
   if (!existsSync(state.venvPython) || !state.importCheck.ok) {

@@ -52,6 +52,7 @@ export function renderTextRun(
       bold={run.bold}
       direction={renderDirection}
       text={run.text}
+      stackedEllipsis={run.stackedEllipsis}
       spacing={resolveRunVerticalSpacing(
         run,
         block,
@@ -138,7 +139,7 @@ function renderWidthScaledRun(
             weight: resolveFontWeight(run),
             italic: run.italic,
           },
-          renderDirection,
+          run.stackedEllipsis ? "vertical" : renderDirection,
           letterSpacing * Number.parseFloat(String(baseStyle.fontSize)),
         );
         return (
@@ -151,6 +152,7 @@ function renderWidthScaledRun(
                 bold={run.bold}
                 direction={renderDirection}
                 text={text}
+                stackedEllipsis={run.stackedEllipsis}
                 spacing={
                   renderDirection === "vertical"
                     ? {

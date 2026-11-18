@@ -23,10 +23,11 @@ export function resolveSharedInpaintedOutputPath(
   format: ImageHeaderMetadata["format"],
   pageId: string,
   index: number,
+  kind: "inpainted" | "mask" = "inpainted",
 ): string {
   return join(
     inpaintedDir,
-    `${String(index + 1).padStart(3, "0")}-${pageId}-inpainted${resolveStoredImageExt(
+    `${String(index + 1).padStart(3, "0")}-${pageId}-${kind}${resolveStoredImageExt(
       sourceExt,
       format,
     )}`,

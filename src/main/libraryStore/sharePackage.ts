@@ -10,15 +10,13 @@ import {
   LibraryChapterFileSchema,
   WorkStyleGuideSchema,
 } from "../../shared/ipcSchemas";
-import { isSupportedImagePath } from "./storage";
+import { validateSharePageAssets } from "./sharePackagePageAssets";
 import {
   MAX_SHARE_CHAPTER_JSON_BYTES,
-  MAX_SHARE_IMAGE_BYTES,
   MAX_SHARE_JSON_BYTES,
   assertZipEntrySize,
   buildSafeShareEntryMap,
   normalizeSharePathSegment,
-  normalizeShareRelativePath,
   openZipArchiveReader,
   type ZipArchiveReader,
   type ZipEntryLike,
@@ -26,6 +24,7 @@ import {
 
 export const SHARE_FORMAT = "manga-gemma-translator-share";
 export const SHARE_VERSION = 1;
+export const EDITABLE_SHARE_VERSION = 2;
 export const MAX_SHARE_CHAPTERS = MAX_ID_LIST_LENGTH;
 
 export type ShareManifest = {
@@ -63,7 +62,7 @@ const productionSharePackageReaderRuntime: SharePackageReaderRuntime = {
 const ShareManifestSchema = z
   .object({
     format: z.literal(SHARE_FORMAT),
-    version: z.literal(SHARE_VERSION),
+    version: z.literal([SHARE_VERSION, EDITABLE_SHARE_VERSION]),
     exportedAt: z.string().max(80),
     work: z
       .object({
@@ -282,6 +281,12 @@ function createSharePackageSession({
       MAX_SHARE_CHAPTER_JSON_BYTES,
     );
     throwIfAborted(signal);
+    if (manifest.version === SHARE_VERSION) {
+      for (const page of chapter.pages) {
+        delete page.inpaintMaskPath;
+        delete page.maskProvenance;
+      }
+    }
     validateShareChapter(chapter, safeId, entries);
     return chapter;
   };
@@ -343,79 +348,6 @@ function validateShareChapter(
       page.blocks,
       tMain("share.errors.duplicateBlockId", { page: page.name }),
     );
-    validateSharePageImage(page, packageChapterId, entries);
-    validateSharePageInpaintedImage(page, packageChapterId, entries);
+    validateSharePageAssets(page, packageChapterId, entries);
   }
-}
-
-function validateSharePageImage(
-  page: LibraryChapter["pages"][number],
-  packageChapterId: string,
-  entries: ReadonlyMap<string, ZipEntryLike>,
-): void {
-  const imagePath = normalizeShareRelativePath(
-    page.imagePath,
-    tMain("share.errors.invalidImagePath"),
-  );
-  if (!imagePath.startsWith(`chapters/${packageChapterId}/pages/`)) {
-    throw new Error(tMain("share.errors.invalidImageLocation"));
-  }
-  assertSupportedShareImageEntry({
-    entries,
-    missingMessage: tMain("share.errors.packageImageMissing", {
-      page: page.name,
-    }),
-    path: imagePath,
-    unsupportedMessage: tMain("share.errors.unsupportedImage", {
-      name: page.name,
-    }),
-  });
-}
-
-function validateSharePageInpaintedImage(
-  page: LibraryChapter["pages"][number],
-  packageChapterId: string,
-  entries: ReadonlyMap<string, ZipEntryLike>,
-): void {
-  if (!page.inpaintedImagePath) {
-    return;
-  }
-  const inpaintedPath = normalizeShareRelativePath(
-    page.inpaintedImagePath,
-    tMain("share.errors.invalidInpaintingPath"),
-  );
-  if (!inpaintedPath.startsWith(`chapters/${packageChapterId}/inpainted/`)) {
-    throw new Error(tMain("share.errors.invalidInpaintingLocation"));
-  }
-  assertSupportedShareImageEntry({
-    entries,
-    missingMessage: tMain("share.errors.packageInpaintingMissing", {
-      page: page.name,
-    }),
-    path: inpaintedPath,
-    unsupportedMessage: tMain("share.errors.unsupportedInpaintingImage", {
-      page: page.name,
-    }),
-  });
-}
-
-function assertSupportedShareImageEntry({
-  entries,
-  missingMessage,
-  path,
-  unsupportedMessage,
-}: {
-  entries: ReadonlyMap<string, ZipEntryLike>;
-  missingMessage: string;
-  path: string;
-  unsupportedMessage: string;
-}): void {
-  if (!isSupportedImagePath(path)) {
-    throw new Error(unsupportedMessage);
-  }
-  const entry = entries.get(path);
-  if (!entry) {
-    throw new Error(missingMessage);
-  }
-  assertZipEntrySize(entry, MAX_SHARE_IMAGE_BYTES, path);
 }

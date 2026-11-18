@@ -2514,6 +2514,42 @@
         "hunyuan": {
           "label": "HunyuanOCR 1.5",
           "description": "Multilingual OCR of one fixed region at a time. F16 by default; Q4 optional."
+        },
+        "manga_ocr": {
+          "label": "Manga OCR",
+          "description": "Read fixed text regions with Manga OCR for Japanese manga."
+        },
+        "mit48px": {
+          "label": "MIT 48px",
+          "description": "Read fixed text regions with the MIT 48px model."
+        },
+        "mit48px_ctc": {
+          "label": "MIT 48px CTC",
+          "description": "Read fixed text regions with the MIT 48px CTC model."
+        },
+        "hayai_ocr_v2": {
+          "label": "Hayai v2 · beam 4",
+          "description": "Uses the same weights as current HayaiOCR with different model code and beam search settings."
+        },
+        "paddleocr_vl_manga": {
+          "label": "PaddleOCR-VL Manga",
+          "description": "Read fixed regions with PaddleOCR-VL adapted for manga."
+        },
+        "ppv6_onnx": {
+          "label": "PP-OCRv6 ONNX",
+          "description": "ONNX runtime for the PP-OCRv6 medium recognition model."
+        },
+        "google_screen_ai_ocr": {
+          "label": "Screen AI OCR",
+          "description": "Run Google Screen AI locally. Currently supported on Apple Silicon Macs; images are not uploaded."
+        },
+        "macos_ocr": {
+          "label": "macOS OCR",
+          "description": "Read text with Apple Vision. Available only on macOS."
+        },
+        "chatgpt": {
+          "label": "ChatGPT OCR",
+          "description": "Uses the existing ChatGPT sign-in and model selected under LLM. Sends text-region images for transcription; ChatGPT usage limits apply."
         }
       },
       "ocrQuality": "Paddle OCR quality",
@@ -2563,7 +2599,8 @@
         "device": "Execution device",
         "autoDevice": "Auto",
         "deviceHelp": "GPU initialization or memory failures retry once on CPU with the same model."
-      }
+      },
+      "nativeOcrDevice": "This engine manages its own local execution device."
     },
     "format": {
       "alignment": {

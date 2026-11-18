@@ -2514,6 +2514,42 @@
         "hunyuan": {
           "label": "HunyuanOCR 1.5",
           "description": "逐个识别固定区域的多语言OCR。默认F16，Q4可选。"
+        },
+        "manga_ocr": {
+          "label": "Manga OCR",
+          "description": "使用面向日语漫画的Manga OCR读取固定文本区域。"
+        },
+        "mit48px": {
+          "label": "MIT 48px",
+          "description": "使用MIT 48px模型读取固定文本区域。"
+        },
+        "mit48px_ctc": {
+          "label": "MIT 48px CTC",
+          "description": "使用MIT 48px CTC模型读取固定文本区域。"
+        },
+        "hayai_ocr_v2": {
+          "label": "Hayai v2 · beam 4",
+          "description": "与当前HayaiOCR使用相同权重，但模型代码和束搜索设置不同。"
+        },
+        "paddleocr_vl_manga": {
+          "label": "PaddleOCR-VL Manga",
+          "description": "使用针对漫画调整的PaddleOCR-VL读取固定区域。"
+        },
+        "ppv6_onnx": {
+          "label": "PP-OCRv6 ONNX",
+          "description": "PP-OCRv6 medium识别模型的ONNX运行方式。"
+        },
+        "google_screen_ai_ocr": {
+          "label": "Screen AI OCR",
+          "description": "在本机运行Google Screen AI。目前支持Apple Silicon Mac，不上传图片。"
+        },
+        "macos_ocr": {
+          "label": "macOS OCR",
+          "description": "使用Apple Vision识别文字，仅限macOS。"
+        },
+        "chatgpt": {
+          "label": "ChatGPT OCR",
+          "description": "使用LLM设置中的现有ChatGPT登录和所选模型。发送文本区域图像进行识别，适用ChatGPT使用限额。"
         }
       },
       "ocrQuality": "Paddle OCR质量",
@@ -2563,7 +2599,8 @@
         "device": "运行设备",
         "autoDevice": "自动",
         "deviceHelp": "GPU初始化失败或显存不足时，同一模型会在CPU上重试一次。"
-      }
+      },
+      "nativeOcrDevice": "此引擎自行管理本地运行设备。"
     },
     "format": {
       "alignment": {

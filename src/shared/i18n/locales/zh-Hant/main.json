@@ -296,7 +296,11 @@
     "gpuCacheReleasedDetail": "已釋放 GPU 顯示記憶體（VRAM）",
     "hunyuanRunning": "HunyuanOCR固定區域辨識",
     "hunyuanBatchRunning": "正在執行 HunyuanOCR 批次預分析",
-    "hunyuanPrepassDone": "HunyuanOCR 預分析完成"
+    "hunyuanPrepassDone": "HunyuanOCR 預分析完成",
+    "enginePreparing": "正在準備{{engine}} OCR",
+    "engineNoText": "{{engine}}未發現文字依據，已略過模型呼叫。",
+    "engineBatchRunning": "正在執行{{engine}}批次OCR",
+    "enginePrepassDone": "{{engine}} OCR已完成"
   },
   "inpainting": {
     "targets": {

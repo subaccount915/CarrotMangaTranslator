@@ -15,6 +15,7 @@ import {
   resolveGraphemeSpacing,
   measureGraphemeSequence,
   measureStyledGraphemes,
+  stackNarrowHorizontalEllipses,
   measureUniformStyledGraphemes,
   toBlockTextLine,
   type StyledGrapheme,
@@ -49,6 +50,7 @@ export function measureStyledWrappedTextInSlots(
   letterSpacingPx: number,
   wordBreak: TextWordBreak,
   resolveRunStyle?: TextRunStyleResolver,
+  contentWidth = Infinity,
 ): SlottedWrappedTextMeasurement {
   const graphemes = measureStyledGraphemes(
     context,
@@ -58,7 +60,12 @@ export function measureStyledWrappedTextInSlots(
     resolveRunStyle,
   );
   return measureWrappedTextInSlots(
-    graphemes,
+    stackNarrowHorizontalEllipses(
+      graphemes,
+      contentWidth,
+      fontSize,
+      letterSpacingPx,
+    ),
     slots,
     lineHeightPx,
     letterSpacingPx,

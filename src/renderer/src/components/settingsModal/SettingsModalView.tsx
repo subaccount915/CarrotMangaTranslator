@@ -301,7 +301,12 @@ function LlmSettingsPanel({
     case "hardware":
       return <HardwareSettingsPanel {...hardwarePanelProps} />;
     case "ocr":
-      return <OcrSettingsSection {...hardwarePanelProps} />;
+      return (
+        <OcrSettingsSection
+          {...hardwarePanelProps}
+          chatGptConnection={enginePanelProps}
+        />
+      );
     case "image":
       return (
         <ImageSettingsPanel

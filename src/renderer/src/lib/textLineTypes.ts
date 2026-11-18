@@ -1,5 +1,6 @@
 import type { TextStyleRun } from "../../../shared/richTextMarkup";
 export type RenderedTextStyleRun = TextStyleRun & {
+  stackedEllipsis?: true;
   renderedFontSizePx?: number;
   renderedFontFamily?: string;
   renderedOpacity?: number;

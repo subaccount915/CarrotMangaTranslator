@@ -296,7 +296,11 @@
     "gpuCacheReleasedDetail": "GPU 메모리(VRAM) 확보",
     "hunyuanRunning": "HunyuanOCR 고정 영역 판독",
     "hunyuanBatchRunning": "HunyuanOCR 배치 선분석 중",
-    "hunyuanPrepassDone": "HunyuanOCR 선분석 완료"
+    "hunyuanPrepassDone": "HunyuanOCR 선분석 완료",
+    "enginePreparing": "{{engine}} 선분석 준비 중",
+    "engineNoText": "{{engine}}에서 텍스트 근거를 찾지 못해 모델 호출을 생략했습니다.",
+    "engineBatchRunning": "{{engine}} 배치 선분석 중",
+    "enginePrepassDone": "{{engine}} 선분석 완료"
   },
   "inpainting": {
     "targets": {

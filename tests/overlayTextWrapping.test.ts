@@ -15,6 +15,57 @@ import {
 } from "../src/renderer/src/lib/overlayTextSegmentation";
 
 describe("overlay text word breaking", () => {
+  it("puts each ellipsis dot on its own row in a one-character-wide block", () => {
+    const runs = [
+      { text: "가.", bold: false, italic: false },
+      { text: "..", bold: true, italic: false },
+      { text: "\n나⋯", bold: false, italic: false },
+    ];
+    const narrow = measureStyledWrappedText(
+      fixedMeasureContext,
+      runs,
+      15,
+      12,
+      10,
+      "sans-serif",
+      0,
+      "normal",
+    );
+    expect(lineTexts(narrow.lines)).toEqual(["가", ".", ".", ".", "나", "⋯"]);
+    expect(narrow.lines[2].runs[0].bold).toBe(true);
+    expect(narrow.lines[5].runs[0]).toMatchObject({
+      text: "⋯",
+      stackedEllipsis: true,
+    });
+    expect(narrow.totalHeight).toBe(72);
+    expect(measureLines(runs, 60, "normal")).toEqual(["가...", "나⋯"]);
+    expect(measureLines(plainRuns("3.14"), 15, "normal")).toEqual(["3.", "14"]);
+  });
+
+  it("reserves one slot per dot in a narrow shaped bubble", () => {
+    const slots = Array.from({ length: 4 }, (_, regionIndex) => ({
+      blockOffsetPx: regionIndex * 12,
+      inlineOffsetPx: 0,
+      availableWidth: 15,
+      regionIndex,
+    }));
+    const measured = measureStyledWrappedTextInSlots(
+      fixedMeasureContext,
+      plainRuns("가..."),
+      slots,
+      12,
+      10,
+      "sans-serif",
+      0,
+      "normal",
+      undefined,
+      15,
+    );
+    expect(lineTexts(measured.lines)).toEqual(["가", ".", ".", "."]);
+    expect(measured.fits).toBe(true);
+    expect(measured.lines.map((line) => line.slot)).toEqual(slots);
+  });
+
   it("preserves inline leading on an empty paragraph in a shaped bubble", () => {
     const result = measureStyledWrappedTextInSlots(
       fixedMeasureContext,

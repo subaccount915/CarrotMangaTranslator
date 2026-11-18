@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "hayai-dialogue-effect-separated-v1",
+  "width": 1125,
+  "height": 1600,
+  "dialogueRegions": [
+    {
+      "id": 1,
+      "regionId": "D001",
+      "kind": "dialogue",
+      "bbox": [1092.656, 167.222, 1125, 599.444],
+      "detectorConfidence": 0.477744,
+      "sourceDetectionIds": ["T003"]
+    },
+    {
+      "id": 2,
+      "regionId": "D002",
+      "kind": "dialogue",
+      "bbox": [162.969, 167.222, 512.813, 666.111],
+      "detectorConfidence": 0.764052,
+      "sourceDetectionIds": ["T001", "T002", "T004", "T005", "T006"]
+    }
+  ],
+  "effectRegions": [],
+  "diagnostics": {
+    "dialogueFragmentMerges": 0,
+    "dialogueOverlapMerges": 0,
+    "dialogueOverlapCuts": 0,
+    "dialogueOwnershipSkips": 0,
+    "rejectedDialogueCount": 0,
+    "effectOverlapMerges": 0,
+    "effectOverlapCuts": 0,
+    "rejectedEffectCount": 0
+  }
+}

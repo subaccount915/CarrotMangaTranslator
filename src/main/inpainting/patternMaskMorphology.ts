@@ -1,4 +1,8 @@
 import type { PixelRect } from "./maskGeometry";
+import {
+  resolveEllipsisDot,
+  restoreAlignedEllipsisDots,
+} from "./patternEllipsisComponents";
 
 type BinaryMask = { count: number; mask: Uint8Array };
 
@@ -10,6 +14,7 @@ export function finalizeDetectedTextMask({
   focusRect,
   dilationRadius,
   edgeThreshold,
+  recoverEllipsis,
 }: {
   initial: BinaryMask;
   luminances: Float32Array;
@@ -18,6 +23,7 @@ export function finalizeDetectedTextMask({
   focusRect?: PixelRect;
   dilationRadius: number;
   edgeThreshold: number;
+  recoverEllipsis?: boolean;
 }): BinaryMask | null {
   const coverage = initial.count / Math.max(1, pixelCount);
   if (initial.count === 0 || coverage < 0.0015 || coverage > 0.42) {
@@ -30,6 +36,9 @@ export function finalizeDetectedTextMask({
     Math.max(4, Math.round(pixelCount * 0.00035)),
     rect,
     focusRect,
+    recoverEllipsis && focusRect
+      ? { luminances, maxDiameter: dilationRadius * 2 + 6, focusRect }
+      : undefined,
   );
   const dilated = dilateBinaryMaskDisk(
     connected.mask,
@@ -131,10 +140,16 @@ function removeTinyMaskComponents(
   minArea: number,
   rect: PixelRect,
   focusRect?: PixelRect,
+  ellipsis?: {
+    luminances: Float32Array;
+    maxDiameter: number;
+    focusRect: PixelRect;
+  },
 ): BinaryMask {
   const output = new Uint8Array(mask.length);
   const visited = new Uint8Array(mask.length);
   const queue: number[] = [];
+  const dots: NonNullable<ReturnType<typeof resolveEllipsisDot>>[] = [];
   let keptCount = 0;
 
   for (let index = 0; index < mask.length; index += 1) {
@@ -146,6 +161,17 @@ function removeTinyMaskComponents(
       height,
       index,
     );
+    if (!component.length) continue;
+    if (ellipsis) {
+      const dot = resolveEllipsisDot(
+        component,
+        ellipsis.luminances,
+        rect,
+        ellipsis.focusRect,
+        ellipsis.maxDiameter,
+      );
+      if (dot) dots.push(dot);
+    }
     if (
       component.length < minArea ||
       !componentBelongsToFocus(component, width, rect, focusRect)
@@ -157,7 +183,10 @@ function removeTinyMaskComponents(
     }
     keptCount += component.length;
   }
-  return { mask: output, count: keptCount };
+  return {
+    mask: output,
+    count: keptCount + restoreAlignedEllipsisDots(output, dots),
+  };
 }
 
 function componentBelongsToFocus(

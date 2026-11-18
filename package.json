@@ -24,6 +24,8 @@
     "verify:mac:package": "node scripts/verify-mac-package.cjs",
     "build:flux-rocm-runtime": "node scripts/build-flux-rocm-runtime.cjs",
     "compile:electron": "node scripts/compile-electron.cjs",
+    "translate:ocr": "node scripts/translate-ocr.cjs",
+    "translate:manga": "node scripts/translate-manga.cjs",
     "logs": "node scripts/tail-log.cjs",
     "typecheck": "tsc -p tsconfig.typecheck.json",
     "typecheck:electron": "tsc -p tsconfig.electron-typecheck.json",

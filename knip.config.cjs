@@ -15,6 +15,8 @@ if (orphans.length > 0) {
 module.exports = {
   entry: [
     "src/main/bootstrap.ts",
+    "src/main/runtime/ocr/extra-runtime.cjs",
+    "src/main/cli/translateManga.ts",
     "src/preload/index.ts",
     "src/renderer/src/main.tsx",
     "src/renderer/src/pageExport/browserEntry.tsx",

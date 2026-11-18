@@ -35,7 +35,7 @@ export function getSettingsSubmissionIssue(
     ...researchIssues(draft, t),
     invalid(draft.sourceLanguageValid, t("settings.translation.source")),
     invalid(draft.targetLanguageValid, t("settings.translation.target")),
-    values.modelProvider === "openai-codex"
+    values.modelProvider === "openai-codex" || values.ocrPipeline === "chatgpt"
       ? invalid(draft.trimmedCodexModel, t("settings.codex.model"))
       : undefined,
     values.modelProvider === "gemma"

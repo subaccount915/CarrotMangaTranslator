@@ -3,7 +3,10 @@ import { applyInlineLineMetrics } from "./inlineLineMetrics";
 import { isAutomaticFontSize } from "./sourceFontSizeMatching";
 import { parseRichText } from "../../../shared/richTextMarkup";
 import { isGeneratedBubbleLayout } from "../../../shared/bubbleLayout";
-import { measureStyledGraphemes } from "./overlayTextWrapping";
+import {
+  measureStyledGraphemes,
+  shouldStackHorizontalEllipses,
+} from "./overlayTextWrapping";
 import {
   compareBalancedParagraphs,
   measureBalancedBubbleParagraph,
@@ -96,9 +99,17 @@ function createBubbleParagraphContext(
   const lineHeightPx =
     resolveMaximumTextRunFontSizePx(runs, block, fontSize) * block.lineHeight;
   const fontWidthScale = resolveFontWidthScale(block.fontWidthScale);
+  const letterSpacingPx = resolveLetterSpacingPx(block, fontSize);
+  const contentWidth = innerWidth / fontWidthScale;
   const balanceParagraph =
     !runs.some((run) => run.lineHeight !== undefined) &&
-    shouldBalanceParagraph(block, renderDirection, plainText);
+    shouldBalanceParagraph(block, renderDirection, plainText) &&
+    !shouldStackHorizontalEllipses(
+      plainText,
+      contentWidth,
+      fontSize,
+      letterSpacingPx,
+    );
   const plans = resolveBubbleTextSlotPlans(block.bubbleLayout, {
     blockExtentPx: renderDirection === "vertical" ? innerWidth : innerHeight,
     inlineExtentPx: renderDirection === "vertical" ? innerHeight : innerWidth,
@@ -117,7 +128,8 @@ function createBubbleParagraphContext(
     renderDirection,
     balanceParagraph,
     lineHeightPx,
-    letterSpacingPx: resolveLetterSpacingPx(block, fontSize),
+    letterSpacingPx,
+    contentWidth,
     resolveRunStyle: createTextRunStyleResolver(block, fontSize, fontCatalog),
     wordBreak: resolveBlockTextWordBreak(block.wordBreak, renderDirection),
     fontFamily: resolveBlockFontFamily(block.fontFamily, fontCatalog),
@@ -218,6 +230,7 @@ function measureBubbleTextPlan(
         letterSpacingPx,
         wordBreak,
         resolveRunStyle,
+        context.contentWidth,
       );
 }
 
