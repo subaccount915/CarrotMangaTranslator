@@ -1,4 +1,3 @@
-import { nativeImage } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 import { clamp } from "../../shared/geometry";
 import type { PixelRect } from "./maskGeometry";
@@ -24,6 +23,7 @@ export async function writePngFromBitmap(
   height: number,
   processSize: { width: number; height: number },
 ): Promise<void> {
+  const { nativeImage } = await import("electron");
   let image = nativeImage.createFromBitmap(bitmap, { width, height });
   if (processSize.width !== width || processSize.height !== height) {
     image = image.resize({
@@ -45,6 +45,16 @@ export async function writePngFromMask(
   height: number,
   processSize: { width: number; height: number },
 ): Promise<void> {
+  const image = await nativeImageFromMask(mask, width, height, processSize);
+  await writeFile(filePath, image.toPNG());
+}
+
+export async function nativeImageFromMask(
+  mask: Uint8Array,
+  width: number,
+  height: number,
+  processSize: { width: number; height: number },
+) {
   const bitmap = Buffer.alloc(processSize.width * processSize.height * 4);
   for (let y = 0; y < processSize.height; y += 1) {
     const sourceY = clamp(
@@ -66,22 +76,22 @@ export async function writePngFromMask(
       bitmap[offset + 3] = 255;
     }
   }
-  const image = nativeImage.createFromBitmap(bitmap, {
-    width: processSize.width,
-    height: processSize.height,
-  });
-  if (image.isEmpty()) {
+  const { nativeImage } = await import("electron");
+  const size = { width: processSize.width, height: processSize.height };
+  const image = nativeImage.createFromBitmap(bitmap, size);
+  if (image.isEmpty())
     throw new Error("Flux 마스크 이미지를 만들지 못했습니다.");
-  }
-  await writeFile(filePath, image.toPNG());
+  return image;
 }
 
 export async function readGeneratedBitmap(
   filePath: string,
   targetWidth: number,
   targetHeight: number,
+  expected?: { width: number; height: number },
 ): Promise<Buffer> {
   const buffer = await readFile(filePath);
+  const { nativeImage } = await import("electron");
   let image = nativeImage.createFromBuffer(buffer);
   if (image.isEmpty()) {
     image = nativeImage.createFromPath(filePath);
@@ -90,6 +100,11 @@ export async function readGeneratedBitmap(
     throw new Error("Flux 결과 이미지를 읽지 못했습니다.");
   }
   const size = image.getSize();
+  if (
+    expected &&
+    (size.width !== expected.width || size.height !== expected.height)
+  )
+    throw new Error("출력 이미지의 크기가 요청한 영역과 다릅니다.");
   if (size.width !== targetWidth || size.height !== targetHeight) {
     image = image.resize({
       width: targetWidth,
@@ -109,7 +124,9 @@ export function compositeFluxOutput(
   featherPx: number,
   writeBounds: PixelRect = rect,
   compositeConstraint?: Uint8Array,
+  useGeneratedAlpha = false,
 ): void {
+  const channels = useGeneratedAlpha ? 4 : 3;
   const startX = clamp(writeBounds.x - rect.x, 0, rect.w);
   const startY = clamp(writeBounds.y - rect.y, 0, rect.h);
   const endX = clamp(writeBounds.x + writeBounds.w - rect.x, startX, rect.w);
@@ -135,22 +152,14 @@ export function compositeFluxOutput(
       }
       const targetOffset = (pageY * pageWidth + pageX) * 4;
       const sourceOffset = (y * rect.w + x) * 4;
-      bitmap[targetOffset] = blendByte(
-        bitmap[targetOffset] ?? 0,
-        generated[sourceOffset] ?? 0,
-        alpha,
-      );
-      bitmap[targetOffset + 1] = blendByte(
-        bitmap[targetOffset + 1] ?? 0,
-        generated[sourceOffset + 1] ?? 0,
-        alpha,
-      );
-      bitmap[targetOffset + 2] = blendByte(
-        bitmap[targetOffset + 2] ?? 0,
-        generated[sourceOffset + 2] ?? 0,
-        alpha,
-      );
-      bitmap[targetOffset + 3] = 255;
+      for (let channel = 0; channel < channels; channel++) {
+        bitmap[targetOffset + channel] = blendByte(
+          bitmap[targetOffset + channel] ?? 0,
+          generated[sourceOffset + channel] ?? 0,
+          alpha,
+        );
+      }
+      if (!useGeneratedAlpha) bitmap[targetOffset + 3] = 255;
     }
   }
 }
@@ -244,9 +253,6 @@ function maskSoftAlphaAt(
     y,
     Math.max(1, featherPx),
   );
-  if (!Number.isFinite(bestDistanceSq)) {
-    return 0;
-  }
   return clamp(1 - Math.sqrt(bestDistanceSq) / Math.max(1, featherPx), 0, 1);
 }
 
@@ -257,53 +263,25 @@ function findNearestMaskDistanceSq(
   y: number,
   radius: number,
 ): number {
-  let bestDistanceSq = Number.POSITIVE_INFINITY;
-  for (let dy = -radius; dy <= radius; dy += 1) {
-    for (let dx = -radius; dx <= radius; dx += 1) {
-      const distanceSq = dx * dx + dy * dy;
-      if (
-        shouldUseMaskDistance(mask, width, x + dx, y + dy, distanceSq, {
-          bestDistanceSq,
-          radius,
-        })
-      ) {
-        bestDistanceSq = distanceSq;
-      }
+  // Exactly on the radius the blend weight is zero. Clipping each scanline
+  // also prevents the final column from wrapping into the next row.
+  let bestDistanceSq = radius * radius;
+  const left = Math.max(0, x - radius),
+    right = Math.min(width - 1, x + radius);
+  const top = Math.max(0, y - radius),
+    bottom = Math.min(Math.ceil(mask.length / width) - 1, y + radius);
+  for (let row = top; row <= bottom; row++) {
+    const dySq = (row - y) ** 2;
+    if (dySq >= bestDistanceSq) continue;
+    const offset = row * width;
+    for (let col = left; col <= right; col++) {
+      if (!mask[offset + col]) continue;
+      const distanceSq = dySq + (col - x) ** 2;
+      if (distanceSq === 1) return 1;
+      bestDistanceSq = Math.min(bestDistanceSq, distanceSq);
     }
   }
   return bestDistanceSq;
-}
-
-function shouldUseMaskDistance(
-  mask: Uint8Array,
-  width: number,
-  x: number,
-  y: number,
-  distanceSq: number,
-  limits: { bestDistanceSq: number; radius: number },
-): boolean {
-  return (
-    distanceSq <= limits.radius * limits.radius &&
-    distanceSq < limits.bestDistanceSq &&
-    maskHasValueAt(mask, width, x, y)
-  );
-}
-
-function maskHasValueAt(
-  mask: Uint8Array,
-  width: number,
-  x: number,
-  y: number,
-): boolean {
-  const index = y * width + x;
-  return (
-    x >= 0 &&
-    x < width &&
-    y >= 0 &&
-    index >= 0 &&
-    index < mask.length &&
-    Boolean(mask[index])
-  );
 }
 
 function dilateMaskSquare(
@@ -312,9 +290,7 @@ function dilateMaskSquare(
   height: number,
   radius: number,
 ): Uint8Array {
-  if (radius <= 0) {
-    return mask;
-  }
+  if (radius <= 0) return mask;
   return dilateMaskVertically(
     dilateMaskHorizontally(mask, width, height, radius),
     width,

@@ -607,7 +607,8 @@
         "grokAuth": "Grok アカウント接続",
         "background": "バックグラウンド処理",
         "environmentBackup": "バックアップを書き出す",
-        "environmentRestore": "バックアップを読み込む",
+        "environmentPreview": "バックアップ ZIP の検証",
+        "environmentRestore": "バックアップ復元の予約",
         "claudeAuth": "Claude アカウント"
       },
       "source": {
@@ -636,6 +637,7 @@
         "backup-copying": "バックアップファイルをコピー中…",
         "backup-verifying": "バックアップファイルを検証中…",
         "backup-compressing": "バックアップファイルを圧縮中…",
+        "backup-restoring": "バックアップを復元中…",
         "share-packaging": "共有ファイルを作成中…",
         "share-applying": "共有ファイルをライブラリに適用中…",
         "model-test-preparing": "モデルとランタイムを準備中…",

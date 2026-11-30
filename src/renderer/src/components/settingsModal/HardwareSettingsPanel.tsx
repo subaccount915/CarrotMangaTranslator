@@ -12,7 +12,10 @@ import { useTranslation } from "react-i18next";
 import { OCR_DEVICE_OPTIONS, OCR_QUALITY_OPTIONS } from "../settingsOptions";
 import { SettingsSection } from "./SettingsSection";
 import { GpuAssignmentSettings } from "./GpuAssignmentSettings";
-import { FluxBackendSettings } from "./FluxBackendSettings";
+import {
+  FluxBackendSettings,
+  QwenBackendSettings,
+} from "./FluxBackendSettings";
 import { HardwareStatusSummary } from "./HardwareStatusSummary";
 import type { HardwareSettingsPanelProps } from "./hardwareSettingsTypes";
 import { SegmentedControl } from "../ui/SegmentedControl";
@@ -157,21 +160,26 @@ function OcrPipelineSettings({
   );
 }
 
-export function InpaintingSettingsSection({
-  clearTestState,
-  controlsBusy,
-  fluxBackend,
-  fluxMode,
-  setFluxMode,
-  inpaintingModel,
-  isFluxBackendOptionDisabled,
-  setFluxBackend,
-  usesAmdHardware,
-  usesAppleHardware,
-  detectedGpuName,
-  supportsFluxZluda,
-}: HardwareSettingsPanelProps): React.JSX.Element {
+export function InpaintingSettingsSection(
+  props: HardwareSettingsPanelProps,
+): React.JSX.Element {
+  const {
+    clearTestState,
+    controlsBusy,
+    fluxBackend,
+    fluxMode,
+    setFluxMode,
+    inpaintingModel,
+    isFluxBackendOptionDisabled,
+    setFluxBackend,
+    usesAmdHardware,
+    usesAppleHardware,
+    detectedGpuName,
+    supportsFluxZluda,
+  } = props;
   const { t } = useTranslation("components");
+  if (inpaintingModel === "qwen-image-2.1")
+    return <QwenBackendSettings {...props} />;
   if (inpaintingModel !== "flux-klein") return <></>;
   return (
     <div className="settings-subsection-stack">
@@ -216,6 +224,7 @@ function OcrQualitySettings({
   setOcrQualityMode,
   supportsOcrRocm,
   usesAmdOcrContext,
+  intel,
   usesAppleHardware,
   usesNvidiaOcrContext,
 }: Pick<
@@ -227,6 +236,7 @@ function OcrQualitySettings({
   | "setOcrGpuBackend"
   | "setOcrQualityMode"
   | "supportsOcrRocm"
+  | "intel"
   | "usesAmdOcrContext"
   | "usesAppleHardware"
   | "usesNvidiaOcrContext"
@@ -236,7 +246,9 @@ function OcrQualitySettings({
   const visibleQualityOptions = OCR_QUALITY_OPTIONS.filter((option) => {
     if (
       option.id === "full" &&
-      (usesAppleHardware || (usesAmdOcrContext && supportsOcrRocm === false))
+      (intel ||
+        usesAppleHardware ||
+        (usesAmdOcrContext && supportsOcrRocm === false))
     ) {
       return false;
     }
@@ -295,6 +307,7 @@ type OcrDeviceSettingsProps = Pick<
   | "setOcrDevice"
   | "setOcrGpuBackend"
   | "supportsOcrRocm"
+  | "intel"
   | "usesAmdOcrContext"
   | "usesAppleHardware"
   | "usesNvidiaOcrContext"
@@ -305,16 +318,24 @@ function OcrDeviceSettings({
   controlsBusy,
   ocrDevice,
   ocrGpuBackend,
+  ocrPipeline,
   setOcrDevice,
   setOcrGpuBackend,
   supportsOcrRocm,
   usesAmdOcrContext,
+  intel,
   usesAppleHardware,
   usesNvidiaOcrContext,
 }: OcrDeviceSettingsProps): React.JSX.Element {
   const { t } = useTranslation("components");
   const activeOcrOptionId = ocrDevice === "cpu" ? "cpu" : ocrGpuBackend;
-  const visibleOcrOptions = getVisibleOcrOptions(usesAppleHardware);
+  const visibleOcrOptions = intel
+    ? OCR_DEVICE_OPTIONS.filter(
+        (option) =>
+          option.id === "cpu" ||
+          (option.id === "xpu" && intel.hayaiXpu && ocrPipeline === "hayai"),
+      )
+    : getVisibleOcrOptions(usesAppleHardware);
   return (
     <div className="settings-field-stack">
       <span>{t("settings.hardware.ocrDevice")}</span>
@@ -372,7 +393,7 @@ function OcrDeviceSettings({
 function getVisibleOcrOptions(usesAppleHardware: boolean) {
   return usesAppleHardware
     ? OCR_DEVICE_OPTIONS.filter((option) => option.id === "cpu")
-    : OCR_DEVICE_OPTIONS;
+    : OCR_DEVICE_OPTIONS.filter((option) => option.id !== "xpu");
 }
 
 function isOcrOptionDisabled(

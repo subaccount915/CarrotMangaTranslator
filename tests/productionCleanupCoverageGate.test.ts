@@ -594,7 +594,13 @@ describe("production cleanup coverage floor gate", () => {
     // Settings recovery adds the shared credential-error constant to the tracked baseline.
     // RX 7600 support adds the original measured Windows OCR policy floor.
     // FLUX modes register the original constants, crop tiling and window preparation floors.
-    expect(scope.existing).toHaveLength(876);
+    // Local Gemma streaming reuses the existing bounded body reader.
+    // The gathered-text edit toolbar now launches its editor outside the overview.
+    // FLUX alpha-only erasure now uses the original masked-change statistics owner.
+    // Intel device routing retains the measured runtime, hardware and capability floors.
+    // Renderer recovery uses the original graphics-bootstrap and Electron storage floors.
+    // Adding works uses the shared title collision policy.
+    expect(scope.existing).toHaveLength(892);
     // Includes global chat, shared actions, OpenCode help, MCP event streams, shared
     // translation instructions and image budget; inherited floors remain unchanged.
     // inherited floors remain unchanged.
@@ -623,7 +629,20 @@ describe("production cleanup coverage floor gate", () => {
     // Includes startup cache, refresh coordination, font workspace cleanup and Codex schema owners.
     // Issue #176 adds nine per-job storage, cache and shared import policy owners.
     // Credential recovery adds five storage, error, contract and production UI owners.
-    expect(scope.added).toHaveLength(1636);
+    // Image framing recovery and local Gemma stream handling have measured floors.
+    // Qwen image restoration and shared crop validation extend the tracked inventory.
+    // Qwen crop masks, print substrates and punctuation use dedicated source measurements.
+    // Registered cover print, jacket boundaries and selected caption geometry.
+    // Native Qwen reference inputs and measured sound-effect geometry have separate owners.
+    // Phase-scoped Qwen workers include both the session controller and the native C binding.
+    // Native layout and Qwen CPU inference add six process and worker modules.
+    // Ruled page headers and the measured scan palette have separate coverage records.
+    // Sparse layout transfer and measured paper, ink, and sound restoration.
+    // Constrained FLUX captions add a verified gradient reconstruction.
+    // Retained output failure diagnostics are measured separately from rotating session logs.
+    // Partial backup recovery adds three native modules and the recovery choices view.
+    // Selective restore adds two copy modules and the restore mode picker.
+    expect(scope.added).toHaveLength(1764);
     expect(scope.deleted).toHaveLength(12);
   });
 });

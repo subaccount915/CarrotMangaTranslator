@@ -1,3 +1,4 @@
+import { usesRegionInpainting } from "../../shared/inpaintingSettingsTypes";
 import { nativeImage } from "electron";
 import { restoreHiddenPixels } from "../imageRedactionPixels";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -85,7 +86,11 @@ export async function inpaintDrawnPatternPage(
   await runDrawnPatternInpainting(input, engine, options, page.imagePath);
   // Padding/context may guide inference, but cannot authorize extra final pixels.
   restoreHiddenPixels(beforeBitmap, input.bitmap, boundary);
-  const blocksErased = countChangedComponents(beforeBitmap, input);
+  const blocksErased = countChangedComponents(
+    beforeBitmap,
+    input,
+    engine.model === "flux-klein",
+  );
   const blocksIncomplete = input.components.length - blocksErased;
   if (blocksErased === 0) {
     return { page, blocksErased: 0, blocksIncomplete };
@@ -213,10 +218,9 @@ async function runDrawnPatternInpainting(
       contextPx: FLUX_INPAINT_CONTEXT_PX,
       maskPaddingPx: FLUX_INPAINT_MASK_PADDING_PX,
       maxPixels: FLUX_INPAINT_MAX_PIXELS,
-      bubbleMask:
-        engine.model === "flux-klein"
-          ? undefined
-          : new Uint8Array(input.width * input.height),
+      bubbleMask: usesRegionInpainting(engine.model)
+        ? undefined
+        : new Uint8Array(input.width * input.height),
       windowMasks:
         codexGroups?.windowMasks ??
         resolveOwnedWindowMasks(engine, input.components),
@@ -266,13 +270,20 @@ function resolveOwnedWindowMasks(
 function countChangedComponents(
   beforeBitmap: Buffer,
   input: DrawnPatternInput,
+  includeAlpha: boolean,
 ): number {
   return input.components.filter(
     (component) =>
-      measureWindowMaskedRegionChange(beforeBitmap, input.bitmap, input.width, {
-        bounds: component.rect,
-        data: component.data,
-      }).changedPixels > 0,
+      measureWindowMaskedRegionChange(
+        beforeBitmap,
+        input.bitmap,
+        input.width,
+        {
+          bounds: component.rect,
+          data: component.data,
+        },
+        includeAlpha,
+      ).changedPixels > 0,
   ).length;
 }
 

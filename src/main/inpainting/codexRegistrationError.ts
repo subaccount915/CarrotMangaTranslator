@@ -1,6 +1,8 @@
 import type { CodexBoundaryPreview } from "../../shared/inpaintingTypes";
 
-export class CodexRegistrationError extends Error {
+import { CodexRepairGeometryError } from "./codexRepairComposite";
+
+export class CodexRegistrationError extends CodexRepairGeometryError {
   readonly #preview?: CodexBoundaryPreview;
   readonly #cachedResultId?: string;
   #initialResultId?: string;

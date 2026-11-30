@@ -1,4 +1,8 @@
 {
+  "backup": {
+    "recoveredWork": "恢复的作品 · {{id}}",
+    "glossaryFull": "此作品的术语表已满。请选择“添加为新作品”。"
+  },
   "settings": {
     "localModelDialogTitle": "选择本地 GGUF 模型",
     "mmprojDialogTitle": "选择 mmproj 文件",
@@ -18,6 +22,9 @@
     "stableAboutDetail": "Carrot Manga Translator"
   },
   "errorReport": {
+    "recoveryMessage": "请以恢复模式重新启动。",
+    "restartRecovery": "以恢复模式重新启动",
+    "close": "关闭",
     "loadFailureTitle": "无法加载应用窗口",
     "loadFailureMessage": "渲染器无法启动。请在 GitHub 报告问题或检查日志。",
     "openIssues": "打开 GitHub Issues",
@@ -243,8 +250,8 @@
       "pageRetryDetail": "第 {{attempt}} 次尝试失败（共 {{maxAttempts}} 次），正在重试",
       "pageDone": "{{page}} 完成",
       "pageNoText": "{{page}} 无文本",
-      "pageNoTextDetail": "Paddle OCR 未找到日文文本证据，已跳过模型调用。",
-      "hayaiPageNoTextDetail": "HayaiOCR 未找到日文文本证据，已跳过模型调用。",
+      "pageNoTextDetail": "Paddle OCR 未找到文本证据，已跳过模型调用。",
+      "hayaiPageNoTextDetail": "HayaiOCR 未找到文本证据，已跳过模型调用。",
       "pageSkipped": "已跳过 {{page}}",
       "pageSkippedDetail": "重试 {{maxAttempts}} 次后失败",
       "finalizing": "正在整理结果",

@@ -6,7 +6,7 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · **繁體中文**
 
-**[下載 v3.8.14](https://github.com/ucx0204/CarrotMangaTranslator/releases/tag/v3.8.14)** · [更新說明](docs/release-notes/v3.8.14.md) · [問題與建議](https://github.com/ucx0204/CarrotMangaTranslator/issues)
+**[下載 v3.9.2](https://github.com/ucx0204/CarrotMangaTranslator/releases/tag/v3.9.2)** · [更新說明](docs/release-notes/v3.9.2.md) · [問題與建議](https://github.com/ucx0204/CarrotMangaTranslator/issues)
 
 [快速入門](#start) · [編輯文字](#edit) · [音效 ImageGen](#sfx) · [快捷鍵](#shortcuts) · [常見問題](#troubleshooting)
 
@@ -85,13 +85,13 @@ Windows 10/11 · Apple Silicon macOS 14+ · [GPL-3.0-only](LICENSE)
 
 **AI 下的各個標籤配置不同任務。** 切換翻譯引擎不會同時更換所有 OCR、擦除、Codex 影像處理和調查設定。
 
-| AI 子標籤    | 配置內容                                                                                |
-| ------------ | --------------------------------------------------------------------------------------- |
-| **翻譯**     | 語言、Gemma/Codex/API、生成上限                                                         |
-| **OCR**      | HayaiOCR/PaddleOCR、支援的裝置。識別區域或文字不理想時，用同一頁比較。                  |
-| **影像**     | **AOT / LaMa / Flux** 原文擦除及後端、獨立的 **Codex 影像模型與推理強度**、傳送影像遮擋 |
-| **網路調查** | 帳戶/金鑰、搜尋結果分析模型、使用限額                                                   |
-| **硬體**     | 應用圖形 GPU、本機 AI 計算 GPU、檢測裝置的推薦值。更換圖形 GPU 後需儲存並重啟。         |
+| AI 子標籤    | 配置內容                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| **翻譯**     | 語言、Gemma/Codex/API、生成上限                                                                                |
+| **OCR**      | HayaiOCR/PaddleOCR、支援的裝置。識別區域或文字不理想時，用同一頁比較。                                         |
+| **影像**     | **Qwen Image 2.1 / FLUX Klein / LaMa / AOT** 原文擦除及後端、獨立的 **Codex 影像模型與推理強度**、傳送影像遮擋 |
+| **網路調查** | 帳戶/金鑰、搜尋結果分析模型、使用限額                                                                          |
+| **硬體**     | 應用圖形 GPU、本機 AI 計算 GPU、檢測裝置的推薦值。更換圖形 GPU 後需儲存並重啟。                                |
 
 <details>
 <summary>高階設定與更多截圖</summary>

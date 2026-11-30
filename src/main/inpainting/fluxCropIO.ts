@@ -1,15 +1,175 @@
+import { restoreMirroredFrameCorner } from "./qwenFrameCorner";
+import { matchCoverStock } from "./qwenCoverStock";
+import type { FluxWindowProcessArgs } from "./fluxEngineRunnerTypes";
 import { join } from "node:path";
-import type { FluxPreparedCrop } from "./fluxCropTiling";
+import { randomUUID } from "node:crypto";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { nativeImage } from "electron";
+import type { FluxCropInput, FluxPreparedCrop } from "./fluxCropTiling";
 import {
+  maskBoundsInRect,
   readGeneratedBitmap,
   writePngFromBitmap,
   writePngFromMask,
 } from "./imageRaster";
+import { suppressInventedFluxBalloon } from "./fluxInventedBalloon";
 import { restoreFluxFlatBackground } from "./fluxFlatBackground";
 import type { InpaintingWindowMask } from "./inpaintingEngine";
+import { constrainPrintChroma, measurePrintChroma } from "./qwenPrintChroma";
+import { unsupportedQwenPrediction } from "./qwenSourceContinuation";
+import { recoverQwenPaperInsideBorder } from "./qwenBalloonPaper";
+
+export async function readNativeCropInputs(
+  inputPath: string,
+  maskPath: string,
+) {
+  const source = nativeImage.createFromBuffer(await readFile(inputPath));
+  const mask = nativeImage.createFromBuffer(await readFile(maskPath));
+  const { width, height } = source.getSize();
+  if (
+    source.isEmpty() ||
+    mask.isEmpty() ||
+    width !== mask.getSize().width ||
+    height !== mask.getSize().height
+  )
+    throw new Error("Qwen 원본과 지우기 마스크의 크기가 일치하지 않습니다.");
+  const bitmap = mask.toBitmap();
+  const stencil: Uint8Array = Uint8Array.from(
+    { length: width * height },
+    (_, i) => (bitmap[i * 4] > 127 ? 255 : 0),
+  );
+  return withNativeCropStencil(
+    { source, width, height, original: source.toBitmap() },
+    stencil,
+  );
+}
+
+export function withNativeCropStencil(
+  crop: {
+    source: Electron.NativeImage;
+    width: number;
+    height: number;
+    original: Buffer;
+  },
+  stencil: Uint8Array,
+) {
+  const inkBounds = maskBoundsInRect(stencil, crop.width, {
+    x: 0,
+    y: 0,
+    w: crop.width,
+    h: crop.height,
+  });
+  return { ...crop, stencil, inkBounds };
+}
+
+export async function writeNativeCrop(
+  output: string,
+  image: Electron.NativeImage,
+  original: Buffer,
+  signal: AbortSignal,
+  finish?: (staged: string) => Promise<unknown> | undefined,
+) {
+  signal.throwIfAborted();
+  const staged = output + "." + randomUUID() + ".png";
+  try {
+    const palette = measurePrintChroma(original);
+    const size = image.getSize();
+    if (finish) {
+      await writeFile(staged, image.toPNG());
+      await finish(staged);
+      if (palette)
+        await constrainFinishedPrint(staged, size, original, palette);
+    } else {
+      const pixels = palette && image.toBitmap();
+      const result =
+        pixels && palette && constrainPrintChroma(original, pixels, palette)
+          ? nativeImage.createFromBitmap(pixels, size)
+          : image;
+      await writeFile(staged, result.toPNG());
+    }
+    signal.throwIfAborted();
+    await rename(staged, output);
+  } finally {
+    await rm(staged, { force: true });
+  }
+}
+
+async function constrainFinishedPrint(
+  staged: string,
+  size: { width: number; height: number },
+  original: Buffer,
+  palette: NonNullable<ReturnType<typeof measurePrintChroma>>,
+) {
+  const pixels = await readGeneratedBitmap(staged, size.width, size.height);
+  if (constrainPrintChroma(original, pixels, palette))
+    await writePngFromBitmap(staged, pixels, size.width, size.height, size);
+}
+
+export class UnverifiedQwenCropError extends Error {}
+
+export async function verifyQwenCrop(
+  output: string,
+  inputs: Awaited<ReturnType<typeof readNativeCropInputs>>,
+  fallback: () => Promise<Buffer | undefined>,
+  signal: AbortSignal,
+  ownership?: Uint8Array,
+) {
+  const { width, height, original } = inputs;
+  const pixels = await readGeneratedBitmap(output, width, height, {
+    width,
+    height,
+  });
+  if (ownership) {
+    // The compositor keeps the original outside the owned core. Score the
+    // candidate against that same background, including its exposed edges.
+    for (let i = 0; i < ownership.length; i++) {
+      if (!ownership[i])
+        pixels.writeUInt32LE(original.readUInt32LE(4 * i), 4 * i);
+    }
+  }
+  if (!unsupportedQwenPrediction(inputs, pixels)) return;
+  let repair = await fallback();
+  if (!repair || unsupportedQwenPrediction(inputs, repair))
+    repair = recoverQwenPaperInsideBorder(
+      original,
+      inputs.stencil,
+      width,
+      height,
+    );
+  if (!repair)
+    throw new UnverifiedQwenCropError(
+      "주변 그림과 일치하는 원문 제거 결과를 얻지 못했습니다.",
+    );
+  const image = nativeImage.createFromBitmap(repair, { width, height });
+  await writeNativeCrop(output, image, original, signal);
+  return "native-paper" as const;
+}
+
+export function readFluxWindowCandidates(
+  input: string | Buffer,
+  args: FluxWindowProcessArgs,
+  crop: FluxPreparedCrop,
+  nativePaper: boolean,
+) {
+  return readFluxCropCandidates(input, {
+    source: args.sourceBitmap,
+    crop: crop.paddedBounds,
+    expected:
+      args.cropStrategy === "worker-resize" ? undefined : crop.processSize,
+    nativeFlux: args.cropStrategy !== "worker-resize",
+    constraint: args.runOptions.compositeConstraints?.[args.index] ?? null,
+    speechBubble: args.runOptions.speechBubbleWindows?.[args.index],
+    registeredLettering:
+      args.runOptions.illustratedTitleWindows?.[args.index] === "lettering",
+    core: args.compositeMasks?.[args.index],
+    nativePaper,
+    width: args.width,
+    height: args.height,
+  });
+}
 
 export async function readFluxCropCandidates(
-  path: string,
+  input: string | Buffer,
   options: {
     source: Buffer;
     crop: FluxPreparedCrop["paddedBounds"];
@@ -17,25 +177,39 @@ export async function readFluxCropCandidates(
     width: number;
     height: number;
     speechBubble?: boolean;
+    registeredLettering?: boolean;
+    expected?: { width: number; height: number };
+    nativeFlux?: boolean;
     core?: InpaintingWindowMask;
+    nativePaper?: boolean;
   },
 ): Promise<{ generated: Buffer; contextGenerated: Buffer }> {
-  const contextGenerated = await readGeneratedBitmap(
-    path,
-    options.crop.w,
-    options.crop.h,
-  );
-  restoreFluxFlatBackground({
-    ...options,
-    speechBubble: false,
-    generated: contextGenerated,
-  });
+  const contextGenerated =
+    typeof input === "string"
+      ? await readGeneratedBitmap(
+          input,
+          options.crop.w,
+          options.crop.h,
+          options.expected,
+        )
+      : input;
+  if (options.nativePaper)
+    return { generated: contextGenerated, contextGenerated };
   const generated = options.speechBubble
     ? Buffer.from(contextGenerated)
     : contextGenerated;
-  if (options.speechBubble)
-    restoreFluxFlatBackground({ ...options, generated });
-  return { generated, contextGenerated };
+  restoreFluxFlatBackground(
+    { ...options, generated },
+    options.speechBubble ? contextGenerated : undefined,
+  );
+  return {
+    // The illustrated lettering edit has already registered outlines against
+    // the original. Its enclosed white shapes can be leaves or garment folds.
+    generated: options.registeredLettering
+      ? generated
+      : suppressInventedFluxBalloon({ ...options, generated }),
+    contextGenerated,
+  };
 }
 
 export function resolveFluxCropPaths(
@@ -53,7 +227,7 @@ export function resolveFluxCropPaths(
 
 export async function writeFluxCropInputs(
   paths: { inputPath: string; maskPath: string },
-  crop: FluxPreparedCrop,
+  crop: FluxCropInput,
   cropBitmap: Buffer,
 ): Promise<void> {
   await writePngFromBitmap(
@@ -70,4 +244,34 @@ export async function writeFluxCropInputs(
     crop.paddedBounds.h,
     crop.processSize,
   );
+}
+
+export function matchIllustratedCrop(
+  args: FluxWindowProcessArgs,
+  crop: FluxPreparedCrop,
+  generated: Buffer,
+) {
+  const hint = args.runOptions.illustratedTitleWindows?.[args.index];
+  const core = args.compositeMasks?.[args.index];
+  if (hint === true && core && args.cropStrategy === "worker-resize")
+    matchCoverStock(
+      args.sourceBitmap,
+      args.width,
+      generated,
+      crop.paddedBounds,
+      core,
+    );
+  if (
+    args.cropStrategy === "worker-resize" &&
+    !args.runOptions.speechBubbleWindows?.[args.index] &&
+    (!hint || (typeof hint === "string" && hint.startsWith("sound:")))
+  )
+    restoreMirroredFrameCorner({
+      source: args.sourceBitmap,
+      width: args.width,
+      height: args.height,
+      crop: crop.paddedBounds,
+      selected: crop.localMask,
+      generated,
+    });
 }

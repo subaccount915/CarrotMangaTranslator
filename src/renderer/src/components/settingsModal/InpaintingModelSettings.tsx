@@ -1,3 +1,4 @@
+import type { IntelGpuSupport } from "../../../../shared/intelHardware";
 import React from "react";
 import { ControlTooltip } from "../ui/ControlTooltip";
 import type { TFunction } from "i18next";
@@ -26,6 +27,10 @@ export type InpaintingModelSettingsProps = {
   setInpaintingModel: React.Dispatch<React.SetStateAction<InpaintingModel>>;
   unifiedMemoryMb: number | null;
   usesAppleHardware: boolean;
+  supportsQwenMetal?: boolean;
+  usesNvidiaHardware: boolean;
+  intel?: IntelGpuSupport;
+  usesAmdHardware?: boolean;
 };
 
 export function InpaintingModelSettings(
@@ -65,7 +70,11 @@ function MaskDetectorSettings({
       <Select
         ariaLabel={label}
         value={resolveInpaintingMaskDetector(inpaintingModel, maskDetector)}
-        disabled={controlsBusy || isQwenInpaintingModel(inpaintingModel)}
+        disabled={
+          controlsBusy ||
+          isQwenInpaintingModel(inpaintingModel) ||
+          inpaintingModel === "qwen-image-2.1"
+        }
         options={INPAINTING_MASK_DETECTORS.map((value) => ({
           value,
           label: t(`settings.image.maskDetectorModes.${value}.label`),
@@ -90,6 +99,10 @@ function InpaintingModelButton({
   setInpaintingModel,
   unifiedMemoryMb,
   usesAppleHardware,
+  usesNvidiaHardware,
+  usesAmdHardware,
+  intel,
+  supportsQwenMetal,
 }: InpaintingModelSettingsProps & {
   option: (typeof INPAINTING_MODEL_OPTIONS)[number];
 }): React.JSX.Element {
@@ -103,7 +116,14 @@ function InpaintingModelButton({
           controlsBusy ||
           ((isQwenInpaintingModel(option.id) ||
             option.id === "flux3-image-klein") &&
-            !usesAppleHardware)
+            !usesAppleHardware) ||
+          (option.id === "qwen-image-2.1" &&
+            !(
+              (usesAppleHardware && supportsQwenMetal !== false) ||
+              usesNvidiaHardware ||
+              usesAmdHardware ||
+              intel?.vulkan
+            ))
         }
         aria-pressed={inpaintingModel === option.id}
         onClick={() => {

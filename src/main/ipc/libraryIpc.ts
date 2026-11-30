@@ -1,7 +1,6 @@
 import { chapterPageIpcContracts } from "../../shared/ipcChapterPageContracts";
 import { editPageOrganization } from "../library/pageOrganizationFacade";
 import { shell } from "electron";
-import { clearLibraryWorks } from "../libraryStore/libraryBulkClear";
 import {
   DeleteChapterRequestSchema,
   DeleteChaptersRequestSchema,
@@ -23,6 +22,7 @@ import {
 } from "../../shared/ipcSoundEffectReviewSchemas";
 import { libraryIpcContracts } from "../../shared/ipcContracts";
 import {
+  clearLibraryWorks,
   deleteChapter,
   deletePage,
   dismissSoundEffectReviewRegion,

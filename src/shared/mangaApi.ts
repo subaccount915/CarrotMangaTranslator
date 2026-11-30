@@ -238,12 +238,13 @@ export interface MangaApi extends McpApi, ChatApi, ClaudeApi, GrokApi {
   exportEnvironmentBackup: (
     ui: import("./environmentBackup").BackupUiPreferences,
   ) => Promise<string | null>;
-  previewEnvironmentBackup: () => Promise<
-    import("./environmentBackup").BackupPreview | null
-  >;
+  previewEnvironmentBackup: (
+    recoveryId?: string,
+  ) => Promise<import("./environmentBackup").BackupPreview | null>;
   restoreEnvironmentBackup: (
     id: string,
     ui: import("./environmentBackup").BackupUiPreferences,
+    choice: import("./environmentBackup").BackupRestoreChoice,
   ) => Promise<null>;
   recoverEnvironmentBackup: (
     id: string,

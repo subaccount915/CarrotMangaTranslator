@@ -8,6 +8,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { PNG } from "pngjs";
+import { prepareCodexRepairFrames, recordRepair } from "./codexRepairFraming";
 import type { AppPaths } from "../appPaths";
 import type { AppSettings } from "../../shared/settingsTypes";
 import { startCodexImageSession } from "../codexImageSession";
@@ -15,7 +16,9 @@ import type { CodexAppServerClient } from "../codexAppServerClient";
 import { generateCodexErasedCrop } from "../pipeline/codexTypesettingImageRequest";
 import { pasteCodexRepair } from "./codexRepairPaste";
 import { fitCodexGeneratedCanvas } from "./codexRepairCanvas";
+import type { CodexRepairGeometryError } from "./codexRepairComposite";
 import {
+  applyCodexRepairTiles,
   planCodexRepairTiles,
   prepareCodexRepairMask,
   prepareCodexErasureTargets,
@@ -25,7 +28,7 @@ import {
   recordCodexRepair,
   retryCodexRegistration,
 } from "./codexRegistrationRetry";
-import { isolateMaskToWindow } from "./imageRaster";
+import { cropBitmapFromPage, isolateMaskToWindow } from "./imageRaster";
 import { expandWindowMaskToPage } from "./inpaintingWindowMask";
 import { expandRect, type PixelRect } from "./maskGeometry";
 import type {
@@ -166,6 +169,7 @@ async function inpaintCodexWindow(
     mask.image,
     request.mode,
     prepareCodexErasureTargets(request.targets, rect, window),
+    index,
   );
   request.signal.throwIfAborted();
   const decoded = nativeImage.createFromBuffer(output);
@@ -179,10 +183,12 @@ async function inpaintCodexWindow(
     captured = await onCodexImage({ png: output, rect, ...generation });
     request.signal.throwIfAborted();
   }
-  const aspectMismatch =
-    Math.abs(Math.log(generated.width / generated.height / (rect.w / rect.h))) >
-    0.025;
   const original = PNG.sync.read(crop.toPNG());
+  const { aspectMismatch, crops } = prepareCodexRepairFrames(
+    decoded,
+    crop,
+    mask.permission,
+  );
   const erase = {
     x: Math.max(0, window.x - rect.x),
     y: Math.max(0, window.y - rect.y),
@@ -200,6 +206,7 @@ async function inpaintCodexWindow(
     mask,
     request.mode,
     aspectMismatch,
+    { crops, selection: mask.selection },
   );
   await recordCodexRepair(
     directory,
@@ -216,6 +223,19 @@ async function inpaintCodexWindow(
     request,
     captured,
   );
+  await recordRepair(
+    directory,
+    index,
+    {
+      rect,
+      erase,
+      mode: request.mode,
+      generatedSize: generated,
+      aspectMismatch,
+    },
+    repair,
+    false,
+  );
   pasteCodexRepair(request, rect, repair);
 }
 
@@ -225,44 +245,49 @@ function cropMask(request: Request, rect: PixelRect) {
   const compositePermission = request.writeMask
     ? new Uint8Array(permission.length)
     : undefined;
+  const selection = request.tileBounds
+    ? new Uint8Array(permission.length)
+    : undefined;
   const core = request.paintedCore
     ? new Uint8Array(permission.length)
     : undefined;
   for (let y = 0; y < rect.h; y++)
     for (let x = 0; x < rect.w; x++) {
       const at = (y + rect.y) * request.width + x + rect.x;
-      const value = permittedPixel(request, at) ? 255 : 0;
-      const offset = (y * rect.w + x) * 4;
-      image.data.fill(value, offset, offset + 3);
+      const local = y * rect.w + x;
+      const allowed = permittedPixel(request, at);
+      if (selection) selection[local] = Number(allowed);
+      const owned = Number(
+        allowed && inTile(request.tileBounds, x + rect.x, y + rect.y),
+      );
+      const offset = local * 4;
+      image.data.fill(owned * 255, offset, offset + 3);
       image.data[offset + 3] = 255;
-      permission[y * rect.w + x] = value ? 1 : 0;
+      permission[local] = owned;
       if (compositePermission)
-        compositePermission[y * rect.w + x] = Number(
-          Boolean(value * codexMaskValue(request.writeMask, at)),
+        compositePermission[local] = Number(
+          Boolean(owned && codexMaskValue(request.writeMask, at)),
         );
-      if (core)
-        core[y * rect.w + x] = value && request.paintedCore?.[at] ? 1 : 0;
+      if (core) core[local] = owned && request.paintedCore?.[at] ? 1 : 0;
     }
-  return { image, permission, compositePermission, core };
+  return { image, permission, compositePermission, core, selection };
 }
 
 function permittedPixel(request: Request, at: number): boolean {
-  const bounds = request.tileBounds;
-  if (bounds) {
-    const x = at % request.width,
-      y = Math.floor(at / request.width);
-    if (
-      x < bounds.x ||
-      x >= bounds.x + bounds.w ||
-      y < bounds.y ||
-      y >= bounds.y + bounds.h
-    )
-      return false;
-  }
   return Boolean(
     request.mask[at] &&
     !request.protectedMask?.[at] &&
     (!request.constraint || request.constraint[at]),
+  );
+}
+
+function inTile(bounds: PixelRect | undefined, x: number, y: number): boolean {
+  return (
+    !bounds ||
+    (x >= bounds.x &&
+      x < bounds.x + bounds.w &&
+      y >= bounds.y &&
+      y < bounds.y + bounds.h)
   );
 }
 
@@ -335,6 +360,17 @@ async function inpaintWindows(
   request: Request,
   options: Parameters<InpaintingEngine["inpaint"]>[5],
 ) {
+  // Pattern pages account for unchanged blocks individually. Brush edits and
+  // single-window callers still publish their entire request atomically.
+  const partial =
+    request.mode === "region" &&
+    request.windows.length > 1 &&
+    options?.requirePixelChange === false;
+  const bounds = request.windows.map(
+    (window, index) => options?.windowMasks?.[index]?.bounds ?? window,
+  );
+  let firstHeld: CodexRepairGeometryError | undefined;
+  let completed = false;
   for (const [index, window] of request.windows.entries()) {
     request.signal.throwIfAborted();
     const attemptId = randomUUID();
@@ -350,35 +386,51 @@ async function inpaintWindows(
       join(directory, `tiles-${attemptId}-${index}.json`),
       JSON.stringify({ window, tiles }),
     );
-    for (const [tileIndex, tile] of tiles.entries()) {
-      request.signal.throwIfAborted();
-      const id = `${attemptId}-${index}-${tileIndex}`;
-      await retryCodexRegistration(
-        directory,
-        id,
-        owned,
-        tile,
-        async (part, retryIndex, initialResultId) => {
-          await inpaintCodexWindow(
-            client,
-            directory,
-            {
-              ...owned,
-              generation: {
-                attempt: retryIndex === null ? "initial" : "retry",
-                initialResultId,
+    const held = await applyCodexRepairTiles(
+      owned,
+      tiles,
+      partial
+        ? {
+            bounds,
+            index,
+            before:
+              tiles.length > 1
+                ? cropBitmapFromPage(owned.bitmap, owned.width, bounds[index])
+                : undefined,
+          }
+        : undefined,
+      async (tile, tileIndex) => {
+        const id = `${attemptId}-${index}-${tileIndex}`;
+        await retryCodexRegistration(
+          directory,
+          id,
+          owned,
+          tile,
+          async (part, retryIndex, initialResultId) => {
+            await inpaintCodexWindow(
+              client,
+              directory,
+              {
+                ...owned,
+                generation: {
+                  attempt: retryIndex === null ? "initial" : "retry",
+                  initialResultId,
+                },
+                tileBounds:
+                  retryIndex === null && tiles.length === 1
+                    ? undefined
+                    : part.writeBounds,
               },
-              tileBounds:
-                retryIndex === null && tiles.length === 1
-                  ? undefined
-                  : part.writeBounds,
-            },
-            retryIndex === null ? window : part.writeBounds,
-            retryIndex === null ? id : `${id}-retry-${retryIndex}`,
-            part.cropBounds,
-          );
-        },
-      );
-    }
+              retryIndex === null ? window : part.writeBounds,
+              retryIndex === null ? id : `${id}-retry-${retryIndex}`,
+              part.cropBounds,
+            );
+          },
+        );
+      },
+    );
+    if (held) firstHeld ??= held;
+    else if (tiles.length) completed = true;
   }
+  if (firstHeld && !completed) throw firstHeld;
 }

@@ -76,6 +76,8 @@ export async function recordCodexRepair(
       registration: repair.registration,
       thresholds: repair.difference.thresholds,
       tone: repair.tone,
+      framing: repair.framing,
+      cropBounds: repair.cropBounds,
       changedPixels: repair.difference.changedPixels,
     }),
   );

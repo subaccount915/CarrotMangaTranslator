@@ -9,6 +9,8 @@ export type FluxBackend =
   | "metal-native"
   | "cpu-native";
 
+export const DEFAULT_INPAINTING_MODEL = "qwen-image-2.1" as const;
+
 export type KoharuInpaintingModel = "lama-manga" | "aot-inpainting";
 
 export const BALLONS_INPAINTING_MODELS = [
@@ -48,6 +50,7 @@ export const INPAINTING_MODELS = [
   "flux-klein",
   "lama-manga",
   "aot-inpainting",
+  "qwen-image-2.1",
   QWEN_INPAINTING_MODEL,
   QWEN_ABLITERATED_INPAINTING_MODEL,
   ...LOCAL_EXTRA_INPAINTING_MODELS,
@@ -74,7 +77,14 @@ export function resolveInpaintingMaskDetector(
   model: InpaintingModel,
   detector?: InpaintingMaskDetector,
 ): InpaintingMaskDetector {
+  if (model === "qwen-image-2.1") return "carrot";
   return isQwenInpaintingModel(model) ? "hybrid" : (detector ?? "carrot");
+}
+
+export function usesRegionInpainting(
+  model: InpaintingModel | "codex" | undefined,
+): boolean {
+  return model === "flux-klein" || model === "qwen-image-2.1";
 }
 
 export type KoharuInpaintingBackend =

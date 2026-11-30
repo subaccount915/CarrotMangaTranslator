@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { codexRepairDifference } from "../src/main/inpainting/codexRepairDifference";
-import { compositeCodexRepair } from "../src/main/inpainting/codexRepairComposite";
+import {
+  compositeCodexRepair,
+  CodexRepairGeometryError,
+} from "../src/main/inpainting/codexRepairComposite";
 import type { Raster } from "../src/main/pipeline/codexTypesettingPixelSampling";
 
 function canvas(value = 245): Raster {
@@ -53,6 +56,20 @@ describe("generated background differences", () => {
           before.subarray(at * 4, at * 4 + 4),
         );
   });
+  it("holds a repair when the generated background is transparent inside the erase box", () => {
+    const original = canvas();
+    const image = canvas();
+    image.data.fill(0);
+    expect(() =>
+      compositeCodexRepair(
+        original,
+        image,
+        { x: 15, y: 15, w: 65, h: 50 },
+        region(),
+        "paint",
+      ),
+    ).toThrow(CodexRepairGeometryError);
+  });
   it("ignores tiny tone changes while retaining a black glyph removal", () => {
     const original = canvas(),
       generated = canvas(240);
@@ -68,6 +85,29 @@ describe("generated background differences", () => {
     rectangle(original, 35, 25, 10, 24, [255, 54, 100]);
     const result = codexRepairDifference(original, generated, region());
     expect(result.opacity[30 * 96 + 40]).toBe(1);
+  });
+
+  it("keeps a stroke erased across adjacent region tiles while preserving the outer selection edge", () => {
+    const source = canvas(255),
+      erased = canvas(255),
+      selection = region();
+    rectangle(source, 30, 27, 30, 8, [0, 0, 0]);
+    for (const left of [true, false]) {
+      const owned = selection.map((value, i) =>
+        i % 96 < 45 === left ? value : 0,
+      );
+      const diff = codexRepairDifference(
+        source,
+        erased,
+        owned,
+        undefined,
+        selection,
+      );
+      const row = 30 * 96;
+      expect(diff.opacity[row + (left ? 44 : 45)]).toBe(1);
+      expect(diff.opacity[row + (left ? 45 : 44)]).toBe(0);
+      expect(diff.opacity[row + 5]).toBe(0);
+    }
   });
   it("does not treat a shifted fine checker pattern alone as a repair", () => {
     const original = canvas(150),

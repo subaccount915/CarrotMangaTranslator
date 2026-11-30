@@ -6,7 +6,7 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md)
 
-**[v3.8.14 ダウンロード](https://github.com/ucx0204/CarrotMangaTranslator/releases/tag/v3.8.14)** · [更新内容](docs/release-notes/v3.8.14.md) · [不具合・要望](https://github.com/ucx0204/CarrotMangaTranslator/issues)
+**[v3.9.2 ダウンロード](https://github.com/ucx0204/CarrotMangaTranslator/releases/tag/v3.9.2)** · [更新内容](docs/release-notes/v3.9.2.md) · [不具合・要望](https://github.com/ucx0204/CarrotMangaTranslator/issues)
 
 [はじめに](#start) · [文字編集](#edit) · [効果音 ImageGen](#sfx) · [ショートカット](#shortcuts) · [困ったとき](#troubleshooting)
 
@@ -85,13 +85,13 @@ OSの警告が出たら、そのリリースの署名情報とチェックサム
 
 **AI内の各タブは別の処理を設定します。** 翻訳エンジンを変えてもOCR・消去・Codex画像処理・Web調査がすべて一緒に変わるわけではありません。
 
-| AI内のタブ       | 設定内容                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ |
-| **翻訳**         | 言語、Gemma/Codex/API、生成上限                                                                              |
-| **OCR**          | HayaiOCR/PaddleOCR、対応デバイス。検出や読み取りが悪い場合は同じページで比較します。                         |
-| **画像**         | **AOT / LaMa / Flux**による消去と対応バックエンド、専用の**Codex画像モデル・推論強度**、送信画像のマスキング |
-| **Web調査**      | アカウント・キー、検索結果を分析するモデル、使用上限                                                         |
-| **ハードウェア** | アプリ描画GPU、ローカルAI計算GPU、検出端末の推奨値。描画GPU変更後は保存して再起動します。                    |
+| AI内のタブ       | 設定内容                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **翻訳**         | 言語、Gemma/Codex/API、生成上限                                                                                                     |
+| **OCR**          | HayaiOCR/PaddleOCR、対応デバイス。検出や読み取りが悪い場合は同じページで比較します。                                                |
+| **画像**         | **Qwen Image 2.1 / FLUX Klein / LaMa / AOT**による消去と対応バックエンド、専用の**Codex画像モデル・推論強度**、送信画像のマスキング |
+| **Web調査**      | アカウント・キー、検索結果を分析するモデル、使用上限                                                                                |
+| **ハードウェア** | アプリ描画GPU、ローカルAI計算GPU、検出端末の推奨値。描画GPU変更後は保存して再起動します。                                           |
 
 <details>
 <summary>詳細設定と画面を見る</summary>

@@ -1,27 +1,35 @@
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { clamp } from "../../shared/geometry";
 import { safeCleanup } from "../safeCleanup";
+import { throwIfAborted } from "./fluxAssets/errors";
 import {
-  FLUX_INPAINT_CONTEXT_PX,
   FLUX_INPAINT_STEPS,
-  FLUX_INPAINT_FEATHER_PX,
-  FLUX_INPAINT_MASK_PADDING_PX,
-  FLUX_INPAINT_MAX_PIXELS,
   FLUX_RUNNER_MASK_PADDING_PX,
 } from "./fluxEngineConstants";
 import {
-  readFluxCropCandidates,
+  readFluxWindowCandidates,
   resolveFluxCropPaths,
+  matchIllustratedCrop,
   writeFluxCropInputs,
+  UnverifiedQwenCropError,
 } from "./fluxCropIO";
-import { cropBitmapFromPage } from "./imageRaster";
+import { cropBitmapFromPage, readGeneratedBitmap } from "./imageRaster";
+import { isWindowMaskFullyOwnedByEarlierWindow } from "./inpaintingWindowMask";
 import {
-  buildExclusivePaddedWindowMasks,
-  isWindowMaskFullyOwnedByEarlierWindow,
-} from "./inpaintingWindowMask";
-import { compositeConstrainedFluxOutput } from "./fluxCompositeConstraint";
-import { prepareFluxWindow } from "./fluxWindowPreparation";
+  prepareFluxComposite,
+  qwenCompositeOwnership,
+} from "./fluxCompositeConstraint";
+import {
+  areWhitePrintCropsRestored,
+  overlappingPrintOrder,
+  reconcileOverlappingPrint,
+} from "./qwenOverlappingPrint";
+import {
+  prepareFluxWindowGroups,
+  resolveFluxInpaintOptions,
+  prepareFluxWindowMasks,
+  type PreparedFluxWindow,
+} from "./fluxWindowPreparation";
 import {
   isMaskedRegionEffectivelyUnchanged,
   measureMaskedRegionChange,
@@ -29,17 +37,14 @@ import {
 } from "./fluxChangeStats";
 import { logInpaintingRuntimeWarn } from "./inpaintingRuntimeLogger";
 import { reportFluxInpaintSummary } from "./fluxInpaintSummary";
-import type { FluxInpaintSummary } from "./fluxInpaintSummary";
 import { assertFluxMaskContracts } from "./fluxMaskContracts";
 import type { PixelRect } from "./maskGeometry";
-import type { FluxPreparedCrop } from "./fluxCropTiling";
+import type { FluxCropInput } from "./fluxCropTiling";
 import type {
   FluxInpaintDiagnostics,
   FluxInpaintRunnerArgs,
-  FluxInpaintRunOptions,
   FluxWindowProcessArgs,
   FluxWindowProcessResult,
-  ResolvedFluxInpaintOptions,
 } from "./fluxEngineRunnerTypes";
 
 export type { FluxInpaintDiagnostics } from "./fluxEngineRunnerTypes";
@@ -54,6 +59,8 @@ export async function runFluxInpaint(
     getWorker,
     height,
     isolateWindowMasks,
+    packLightWindows = false,
+    modelMaskIsTypography,
     cropStrategy,
     mask,
     runOptions,
@@ -69,48 +76,40 @@ export async function runFluxInpaint(
     windowCount: windows.length,
   });
   const options = resolveFluxInpaintOptions(runOptions);
-  const windowMasks =
-    (isolateWindowMasks || runOptions.compositeConstraints) &&
-    runOptions.windowMasks
-      ? buildExclusivePaddedWindowMasks(
-          runOptions.windowMasks,
-          width,
-          height,
-          options.maskPaddingPx,
-          runOptions.compositeMasks,
-        )
-      : undefined;
-  const compositeMasks = runOptions.compositeMasks
-    ? buildExclusivePaddedWindowMasks(
-        runOptions.compositeMasks,
-        width,
-        height,
-        0,
-      ).map((masks) => masks.core)
-    : undefined;
+  const { windowMasks, compositeMasks } = prepareFluxWindowMasks({
+    isolateWindowMasks,
+    modelMaskIsTypography,
+    runOptions,
+    width,
+    height,
+    maskPaddingPx: options.maskPaddingPx,
+  });
   const runDir = join(
     runRootDir,
     `flux-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
   );
   await mkdir(runDir, { recursive: true });
   try {
-    const summary = await processFluxWindows({
-      bitmap,
-      sourceBitmap: Buffer.from(bitmap),
-      contextBitmap: Buffer.from(bitmap),
-      getWorker,
-      height,
-      isolateWindowMasks,
-      cropStrategy,
-      mask,
-      options,
-      runDir,
-      runOptions,
-      compositeMasks,
-      windowMasks,
-      width,
-      windows,
-    });
+    const summary = await processFluxWindows(
+      {
+        bitmap,
+        sourceBitmap: Buffer.from(bitmap),
+        contextBitmap: Buffer.from(bitmap),
+        getWorker,
+        height,
+        isolateWindowMasks,
+        cropStrategy,
+        mask,
+        options,
+        runDir,
+        runOptions,
+        compositeMasks,
+        windowMasks,
+        width,
+        windows,
+      },
+      packLightWindows,
+    );
     reportFluxInpaintSummary(
       summary,
       diagnostics,
@@ -121,68 +120,69 @@ export async function runFluxInpaint(
   }
 }
 
-function resolveFluxInpaintOptions(
-  runOptions: FluxInpaintRunOptions,
-): ResolvedFluxInpaintOptions {
-  return {
-    featherPx: clamp(
-      Math.round(runOptions.featherPx ?? FLUX_INPAINT_FEATHER_PX),
-      0,
-      48,
-    ),
-    contextPx: clamp(
-      Math.round(runOptions.contextPx ?? FLUX_INPAINT_CONTEXT_PX),
-      16,
-      256,
-    ),
-    maskPaddingPx: clamp(
-      Math.round(runOptions.maskPaddingPx ?? FLUX_INPAINT_MASK_PADDING_PX),
-      0,
-      64,
-    ),
-    maxPixels: clamp(
-      Math.round(runOptions.maxPixels ?? FLUX_INPAINT_MAX_PIXELS),
-      256 * 256,
-      1536 * 1536,
-    ),
-  };
-}
-
 async function processFluxWindows(
   args: Omit<FluxWindowProcessArgs, "index" | "window"> & {
     windows: PixelRect[];
   },
+  packLightWindows: boolean,
 ): Promise<import("./fluxInpaintSummary").FluxInpaintSummary> {
-  const summary: FluxInpaintSummary = {
+  const summary: import("./fluxInpaintSummary").FluxInpaintSummary = {
     coveredWindows: 0,
     eligibleWindows: args.windows.length,
     processedWindows: 0,
     unchangedStats: [],
     unchangedWindows: 0,
   };
-  for (const [index, window] of args.windows.entries()) {
-    throwIfAborted(args.runOptions.signal);
-    const result = await processFluxWindow({ ...args, index, window });
-    if (!result.eligible) {
-      if (result.covered) {
-        summary.coveredWindows += 1;
-      }
-      continue;
-    }
-    summary.processedWindows += 1;
-    if (result.unchanged && result.unchangedStats) {
-      summary.unchangedWindows += 1;
-      summary.unchangedStats.push(result.unchangedStats);
+  const order = overlappingPrintOrder(args.runOptions, args.windows.length);
+  for (const { members, input } of prepareFluxWindowGroups(
+    args,
+    order,
+    packLightWindows,
+  )) {
+    const shared = input
+      ? await generateSharedCrop(members[0].args, input)
+      : undefined;
+    for (const member of members) {
+      throwIfAborted(args.runOptions.signal);
+      const result = await processFluxWindow(member, shared).catch(
+        (error: unknown) => {
+          // A page job measures each block's changes itself. Keep this block's
+          // original pixels and finish the rest if a Qwen proposal was vetoed.
+          if (
+            error instanceof UnverifiedQwenCropError &&
+            args.runOptions.requirePixelChange === false
+          )
+            return { covered: false, eligible: false } as const;
+          throw error;
+        },
+      );
+      recordWindowResult(summary, result);
     }
   }
   return summary;
 }
 
-async function processFluxWindow(
+function recordWindowResult(
+  summary: import("./fluxInpaintSummary").FluxInpaintSummary,
+  result: FluxWindowProcessResult,
+) {
+  if (!result.eligible) {
+    if (result.covered) summary.coveredWindows++;
+    return;
+  }
+  summary.processedWindows++;
+  if (result.unchanged && result.unchangedStats) {
+    summary.unchangedWindows++;
+    summary.unchangedStats.push(result.unchangedStats);
+  }
+}
+
+async function generateFluxCrop(
   args: FluxWindowProcessArgs,
-): Promise<FluxWindowProcessResult> {
+  crop: FluxCropInput,
+  tileIndex: number,
+) {
   const {
-    bitmap,
     contextBitmap,
     getWorker,
     index,
@@ -192,7 +192,63 @@ async function processFluxWindow(
     runOptions,
     width,
   } = args;
-  const { crops, effectiveMask } = prepareFluxWindowForProcessing(args);
+  throwIfAborted(runOptions.signal);
+  const paths = resolveFluxCropPaths(runDir, index, tileIndex);
+  const cropBitmap = cropBitmapFromPage(
+    contextBitmap,
+    width,
+    crop.paddedBounds,
+  );
+  await writeFluxCropInputs(paths, crop, cropBitmap);
+  const result = await getWorker().inpaint(
+    {
+      input: paths.inputPath,
+      mask: paths.maskPath,
+      compositeOwnership: qwenCompositeOwnership(args, crop),
+      output: paths.outputPath,
+      steps: runOptions.steps ?? FLUX_INPAINT_STEPS.normal,
+      strength: 1,
+      maxPixels: ["native", "native-tiled"].includes(cropStrategy)
+        ? Math.min(
+            options.maxPixels,
+            crop.workerMaxPixels ??
+              crop.processSize.width * crop.processSize.height,
+          )
+        : options.maxPixels,
+      maskPadding: FLUX_RUNNER_MASK_PADDING_PX,
+      speechBubble: runOptions.speechBubbleWindows?.[index],
+      ...(runOptions.illustratedTitleWindows?.[index]
+        ? { illustratedTitle: runOptions.illustratedTitleWindows[index] }
+        : {}),
+    },
+    runOptions.signal,
+  );
+  return { output: paths.outputPath, nativePaper: result === "native-paper" };
+}
+
+async function generateSharedCrop(
+  args: FluxWindowProcessArgs,
+  crop: FluxCropInput,
+) {
+  const { output, nativePaper } = await generateFluxCrop(args, crop, 0);
+  const bounds = crop.paddedBounds;
+  return {
+    bitmap: await readGeneratedBitmap(
+      output,
+      bounds.w,
+      bounds.h,
+      crop.processSize,
+    ),
+    bounds,
+    nativePaper,
+  };
+}
+
+async function processFluxWindow(
+  { args, crops, effectiveMask, featherPx }: PreparedFluxWindow,
+  shared?: Awaited<ReturnType<typeof generateSharedCrop>>,
+): Promise<FluxWindowProcessResult> {
+  const { bitmap, index, runOptions, width } = args;
   if (crops.length === 0) {
     return {
       covered: isWindowMaskFullyOwnedByEarlierWindow(
@@ -202,134 +258,54 @@ async function processFluxWindow(
       eligible: false,
     };
   }
-  const changeStats: MaskedRegionChangeStats[] = [];
-  for (const [tileIndex, crop] of crops.entries()) {
-    throwIfAborted(runOptions.signal);
-    const paths = resolveFluxCropPaths(runDir, index, tileIndex);
-    const cropBitmap = cropBitmapFromPage(
-      contextBitmap,
-      width,
-      crop.paddedBounds,
-    );
-    await writeFluxCropInputs(paths, crop, cropBitmap);
-    await getWorker().inpaint(
-      {
-        input: paths.inputPath,
-        mask: paths.maskPath,
-        output: paths.outputPath,
-        steps: runOptions.steps ?? FLUX_INPAINT_STEPS.normal,
-        strength: 1,
-        maxPixels:
-          cropStrategy !== "resize"
-            ? Math.min(
-                options.maxPixels,
-                crop.processSize.width * crop.processSize.height,
-              )
-            : options.maxPixels,
-        maskPadding: FLUX_RUNNER_MASK_PADDING_PX,
-        speechBubble: runOptions.speechBubbleWindows?.[index],
-      },
-      runOptions.signal,
-    );
-    const candidates = await readFluxWindowCandidates(
-      paths.outputPath,
-      args,
-      crop.paddedBounds,
-    );
-    const stats = measureMaskedRegionChange(
-      cropBitmapFromPage(bitmap, width, crop.paddedBounds),
-      candidates.generated,
-      crop.validationMask,
-    );
-    if (stats.maskedPixels > 0) changeStats.push(stats);
-    compositeFluxCandidates(args, crop, effectiveMask, candidates);
-  }
-  return summarizeFluxWindowChange(changeStats, index);
-}
-
-function readFluxWindowCandidates(
-  path: string,
-  args: FluxWindowProcessArgs,
-  crop: PixelRect,
-): ReturnType<typeof readFluxCropCandidates> {
-  return readFluxCropCandidates(path, {
-    source: args.sourceBitmap,
-    crop,
-    constraint: args.runOptions.compositeConstraints?.[args.index] ?? null,
-    speechBubble: args.runOptions.speechBubbleWindows?.[args.index],
-    core: args.compositeMasks?.[args.index],
-    width: args.width,
-    height: args.height,
-  });
-}
-
-function compositeFluxCandidates(
-  args: FluxWindowProcessArgs,
-  crop: FluxPreparedCrop,
-  effectiveMask: Uint8Array,
-  candidates: Awaited<ReturnType<typeof readFluxCropCandidates>>,
-): void {
-  const { index, options, runOptions } = args;
-  const common = {
+  if (areWhitePrintCropsRestored(args, crops))
+    return { covered: true, eligible: false };
+  const composite = prepareFluxComposite({
+    useGeneratedAlpha: args.cropStrategy !== "worker-resize",
     effectiveMask,
     width: args.width,
     height: args.height,
-    crop,
-    featherPx: resolveCompositeFeatherPx(runOptions, options, index),
+    featherPx,
     index,
     windowMask: args.windowMasks?.[index],
     coreWindowMasks: runOptions.windowMasks,
     compositeMasks: args.compositeMasks,
     compositeConstraints: runOptions.compositeConstraints,
-  };
-  // Keep post-generation paper correction out of subsequent model inputs.
-  // The established native/outer-ring composite remains their context.
-  compositeConstrainedFluxOutput({
-    ...common,
-    bitmap: args.contextBitmap,
-    generated: candidates.contextGenerated,
   });
-  compositeConstrainedFluxOutput({
-    ...common,
-    bitmap: args.bitmap,
-    generated: candidates.generated,
-  });
-}
-
-function resolveCompositeFeatherPx(
-  runOptions: FluxInpaintRunOptions,
-  options: ResolvedFluxInpaintOptions,
-  index: number,
-): number {
-  return clamp(
-    Math.round(runOptions.compositeFeatherPx?.[index] ?? options.featherPx),
-    0,
-    48,
-  );
-}
-
-function prepareFluxWindowForProcessing({
-  height,
-  index,
-  isolateWindowMasks,
-  mask,
-  options,
-  runOptions,
-  cropStrategy,
-  width,
-  window,
-  windowMasks,
-}: FluxWindowProcessArgs) {
-  return prepareFluxWindow({
-    cropOptions: options,
-    height,
-    isolateWindowMasks: isolateWindowMasks || !!runOptions.compositeConstraints,
-    mask,
-    cropStrategy,
-    width,
-    window,
-    windowMask: windowMasks?.[index],
-  });
+  const changeStats: MaskedRegionChangeStats[] = [];
+  for (const [tileIndex, crop] of crops.entries()) {
+    throwIfAborted(runOptions.signal);
+    const { output, nativePaper } = shared
+      ? {
+          output: cropBitmapFromPage(shared.bitmap, shared.bounds.w, {
+            ...crop.paddedBounds,
+            x: crop.paddedBounds.x - shared.bounds.x,
+            y: crop.paddedBounds.y - shared.bounds.y,
+          }),
+          nativePaper: shared.nativePaper,
+        }
+      : await generateFluxCrop(args, crop, tileIndex);
+    const candidates = await readFluxWindowCandidates(
+      output,
+      args,
+      crop,
+      nativePaper,
+    );
+    const stats = measureMaskedRegionChange(
+      cropBitmapFromPage(bitmap, width, crop.paddedBounds),
+      candidates.generated,
+      crop.validationMask,
+      args.cropStrategy !== "worker-resize",
+    );
+    if (stats.maskedPixels > 0) changeStats.push(stats);
+    throwIfAborted(runOptions.signal);
+    // Later crops use the inference context before final paper corrections.
+    composite(args.contextBitmap, candidates.contextGenerated, crop);
+    matchIllustratedCrop(args, crop, candidates.generated);
+    composite(bitmap, candidates.generated, crop);
+    reconcileOverlappingPrint(args, crop, candidates.generated);
+  }
+  return summarizeFluxWindowChange(changeStats, index);
 }
 
 function summarizeFluxWindowChange(
@@ -389,12 +365,6 @@ async function cleanupFluxRunDir(runDir: string): Promise<void> {
   await safeCleanup("remove Flux inpainting run directory", () =>
     rm(runDir, { recursive: true, force: true }),
   );
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) {
-    throw new DOMException("Aborted", "AbortError");
-  }
 }
 
 function assertMaskedRegionHasPixels(

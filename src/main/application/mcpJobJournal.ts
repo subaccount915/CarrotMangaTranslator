@@ -1,4 +1,3 @@
-import { INPAINTING_MODELS } from "../../shared/inpaintingSettingsTypes";
 import { expiredPlanResult } from "./mcpJobResultAvailability";
 import {
   McpWorkFileCreateSchema,
@@ -15,6 +14,7 @@ import {
   McpImportBatchReferenceSchema,
 } from "../../shared/mcpImportBatch";
 import {
+  mcpErasureTargetFields,
   validMcpJobReferences,
   validErasureJobTarget,
   retainedContextProposalSchema,
@@ -91,10 +91,7 @@ export const mcpJobTargetSchema = z
     pageId: id,
     blockId: id.optional(),
     contextMode: z.enum(["none", "saved"]).optional(),
-    engine: z.enum(["local", "codex"]).optional(),
-    localModel: z.enum(INPAINTING_MODELS).optional(),
-    expectedModel: z.string().min(1).max(128).optional(),
-    allowExternalProcessing: z.boolean().optional(),
+    ...mcpErasureTargetFields,
     revision: z.string().regex(/^page-v1:[a-f0-9]{16}$/),
     requestId: z.string().uuid(),
   })

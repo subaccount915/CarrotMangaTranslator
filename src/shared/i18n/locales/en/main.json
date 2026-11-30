@@ -1,4 +1,8 @@
 {
+  "backup": {
+    "recoveredWork": "Recovered work · {{id}}",
+    "glossaryFull": "This glossary is full. Choose “Add as a new work” to recover all entries."
+  },
   "settings": {
     "localModelDialogTitle": "Select Local GGUF Model",
     "mmprojDialogTitle": "Select mmproj File",
@@ -18,6 +22,9 @@
     "stableAboutDetail": "Carrot Manga Translator"
   },
   "errorReport": {
+    "recoveryMessage": "Restart in recovery mode.",
+    "restartRecovery": "Restart in recovery mode",
+    "close": "Close",
     "loadFailureTitle": "Could not load the app window",
     "loadFailureMessage": "The renderer could not start. Report the problem on GitHub or inspect the logs.",
     "openIssues": "Open GitHub Issues",
@@ -243,8 +250,8 @@
       "pageRetryDetail": "Attempt {{attempt}}/{{maxAttempts}} failed; retrying",
       "pageDone": "{{page}} complete",
       "pageNoText": "No text on {{page}}",
-      "pageNoTextDetail": "Paddle OCR found no Japanese text evidence, so the model request was skipped.",
-      "hayaiPageNoTextDetail": "HayaiOCR found no Japanese text evidence, so the model request was skipped.",
+      "pageNoTextDetail": "Paddle OCR found no text evidence, so the model request was skipped.",
+      "hayaiPageNoTextDetail": "HayaiOCR found no text evidence, so the model request was skipped.",
       "pageSkipped": "Skipped {{page}}",
       "pageSkippedDetail": "Failed after {{maxAttempts}} attempts",
       "finalizing": "Finalizing results",

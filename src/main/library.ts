@@ -1,6 +1,7 @@
 export { commitPageRecovery } from "./library/libraryRecoveryFacade";
 export { assertLibraryImagePath } from "./libraryStore/libraryFiles";
 export { getLibraryRoot } from "./libraryStore/libraryPaths";
+export { clearLibraryWorks } from "./libraryStore/libraryBulkClear";
 export { libraryMutationCoordinator } from "./libraryStore/libraryMutationCoordinator";
 export { recoverLibraryTransactions } from "./libraryStore/libraryTransactionRecovery";
 export { recoverLegacyShareImportTrash } from "./libraryStore/legacyShareTrashRecovery";

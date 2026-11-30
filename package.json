@@ -1,6 +1,6 @@
 {
   "name": "carrot-manga-translator",
-  "version": "3.8.14",
+  "version": "3.9.2",
   "description": "Open-source desktop OCR, AI translation, editing and inpainting tool for user-provided manga and comic images.",
   "license": "GPL-3.0-only",
   "type": "commonjs",
@@ -93,6 +93,7 @@
     "electron-updater": "6.8.11",
     "google-auth-library": "^11.1.0",
     "i18next": "^26.4.2",
+    "koffi": "3.3.8",
     "onnxruntime-node": "1.30.0",
     "onnxruntime-web": "1.30.0",
     "pngjs": "^7.0.0",

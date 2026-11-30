@@ -2,6 +2,7 @@ import type { ImportSourceKind } from "./libraryTypes";
 
 export const APP_OPERATION_KINDS = [
   "environment-backup",
+  "environment-backup-preview",
   "environment-restore",
   "library-import",
   "library-import-preview",
@@ -30,6 +31,7 @@ export const APP_OPERATION_PHASES = [
   "backup-copying",
   "backup-verifying",
   "backup-compressing",
+  "backup-restoring",
   "import-source-reading",
   "import-source-converting",
   "import-source-validating",

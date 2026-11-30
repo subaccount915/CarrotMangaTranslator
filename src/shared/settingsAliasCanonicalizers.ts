@@ -26,6 +26,7 @@ const GEMMA_VRAM_MODE_ALIASES = createAliasMap<GemmaVramMode>([
 ]);
 
 const LLAMA_RUNTIME_PROFILE_ALIASES = createAliasMap<LlamaRuntimeProfile>([
+  ["cpu", ["cpu"]],
   [
     "rtx50",
     ["rtx50", "blackwell", "cuda13", "cuda13.1", "cuda13.3", "cuda13.4"],
@@ -60,7 +61,8 @@ const FLUX_BACKEND_ALIASES = createAliasMap<FluxBackend>([
 ]);
 
 const INPAINTING_MODEL_ALIASES = createAliasMap<InpaintingModel>([
-  ["flux-klein", ["flux", "flux-klein", "klein", "default"]],
+  ["qwen-image-2.1", ["qwen-image-2.1", "qwen-2.1", "default"]],
+  ["flux-klein", ["flux", "flux-klein", "klein"]],
   ["lama-manga", ["koharu", "lama", "lama-manga", "lama_manga"]],
   ["aot-inpainting", ["aot", "aot-inpainting", "aot_inpainting"]],
   [QWEN_INPAINTING_MODEL, [QWEN_INPAINTING_MODEL]],
@@ -81,6 +83,7 @@ const KOHARU_BACKEND_ALIASES = createAliasMap<KoharuInpaintingBackend>([
 ]);
 
 const OCR_GPU_BACKEND_ALIASES = createAliasMap<OcrGpuBackend>([
+  ["xpu", ["xpu"]],
   ["cuda", ["cuda", "nvidia"]],
   [
     "rocm-transformers",
@@ -181,7 +184,7 @@ export function canonicalizeInpaintingModel(
 ): InpaintingModel | undefined {
   const normalized = normalizeAlias(value);
   if (surface === "ipc" && (normalized === "" || normalized === "auto")) {
-    return "flux-klein";
+    return "qwen-image-2.1";
   }
   return lookupNormalizedAlias(INPAINTING_MODEL_ALIASES, normalized);
 }

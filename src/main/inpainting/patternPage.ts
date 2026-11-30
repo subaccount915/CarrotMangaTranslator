@@ -16,6 +16,7 @@ import {
 import { runPatternInpaintingEngine } from "./patternEngineRunner";
 import type { PatternMaskContext } from "./patternPageMask";
 import { createPatternMaskContext } from "./patternPageMaskInput";
+import { pasteMeasuredPaper } from "./patternMaskContext";
 import {
   attachRequiredPatternSourceDiagnostics,
   cleanupStrictDiagnosticOutput,
@@ -120,6 +121,7 @@ async function runPageInpainting(
     engine: options.inpaintingEngine,
     maskContext,
   });
+  pasteMeasuredPaper(maskContext, bitmap, working.width);
   restoreHybridBallonsPaper(
     options.inpaintingEngine,
     working,
@@ -347,7 +349,13 @@ function resolvePatternPixelChanges(
       throw new Error("Pattern validation block binding is incomplete.");
     return {
       blockId,
-      ...measureWindowMaskedRegionChange(before, after, width, windowMask),
+      ...measureWindowMaskedRegionChange(
+        before,
+        after,
+        width,
+        windowMask,
+        engine?.model === "flux-klein",
+      ),
     };
   });
   const unchangedTargets = stats.filter((item) => item.changedPixels <= 0);

@@ -32,6 +32,7 @@ export async function generateImage(
   purpose?: "background" | "lettering",
   detailScale: 1 | 1.1 = 1.1,
   paintCanvas?: CodexPaintCanvas,
+  repairId?: string,
 ): Promise<Buffer> {
   signal.throwIfAborted();
   const { targetSize, requestedSize, budgetPrompt } = paintCanvas
@@ -47,6 +48,7 @@ export async function generateImage(
   const metadata = {
     model,
     purpose,
+    repairId,
     nativeSize,
     targetSize,
     requestedSize,
@@ -111,6 +113,13 @@ async function finishImageCall(
     );
     if (!layout) return output;
     returnedSize = readCodexPaintSize(output);
+    if (
+      layout.canvas.width === layout.native.width &&
+      layout.canvas.height === layout.native.height &&
+      (returnedSize.width !== layout.canvas.width ||
+        returnedSize.height !== layout.canvas.height)
+    )
+      return output; // Native transports may be recovered only after registration.
     return unwrapCodexPaintImage(output, layout, returnedSize);
   } finally {
     await writeFile(
@@ -282,6 +291,7 @@ export function generateCodexErasedCrop(
   mask: PNG,
   mode: keyof typeof erasePrompt,
   targets?: CodexErasureTarget[],
+  repairId?: string,
 ) {
   const nativeSize = { width: mask.width, height: mask.height };
   // Codex image sessions use a fixed canvas. A native-only transport must
@@ -327,5 +337,6 @@ export function generateCodexErasedCrop(
     // 1151x1367 response; the near-native request retained its aspect ratio.
     1,
     layout,
+    repairId,
   );
 }

@@ -19,6 +19,7 @@ export function fitCodexGeneratedCanvas(
   },
   mode: CodexRepairRequest["mode"],
   aspectMismatch: boolean,
+  recovery?: Parameters<typeof compositeCodexRepair>[7],
 ) {
   const size = generated.getSize();
   const composite = (image: NativeImage) =>
@@ -30,6 +31,7 @@ export function fitCodexGeneratedCanvas(
       mode,
       mask.core,
       mask.compositePermission,
+      recovery,
     );
   if (size.width === original.width && size.height === original.height)
     return { repair: composite(generated), canvasFit: "native" };
@@ -40,7 +42,11 @@ export function fitCodexGeneratedCanvas(
       quality: "best",
     }),
   );
-  const stretched = { repair, canvasFit: "stretch" };
+  const bounds = repair.cropBounds;
+  const fit = bounds
+    ? `crop:${Math.round((bounds.x * original.width) / bounds.w)},${Math.round((bounds.y * original.height) / bounds.h)}`
+    : "stretch";
+  const stretched = { repair, canvasFit: fit };
   if (!aspectMismatch) return stretched;
 
   const scale = Math.max(
@@ -66,8 +72,10 @@ export function fitCodexGeneratedCanvas(
       if (
         fitted.registration.accepted &&
         (!best ||
-          fitted.registration.contextErrorAfter <
-            best.repair.registration.contextErrorAfter)
+          (fitted.registration.contextErrorAfter <
+            best.repair.registration.contextErrorAfter &&
+            (!best.repair.cropBounds ||
+              fitted.registration.contextErrorAfter === 0)))
       )
         best = { repair: fitted, canvasFit: `crop:${x},${y}` };
     } catch (error) {

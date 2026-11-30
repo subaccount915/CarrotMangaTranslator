@@ -47,6 +47,15 @@ export function HardwareStatusSummary(
         <strong>
           {props.detectedGpuName || t("settings.hardware.detectedUnknown")}
         </strong>
+        {props.intel && (
+          <small>
+            {t(
+              props.intel.vulkan
+                ? "settings.hardware.intelVulkan"
+                : "settings.hardware.intelCpu",
+            )}
+          </small>
+        )}
         {visibleMemoryMb ? (
           <small>
             {t("settings.hardware.memoryValue", {
@@ -89,6 +98,8 @@ function hardwareRecommendationMatches(
     props.ocrGpuBackend === recommendation.ocrGpuBackend &&
     props.ocrQualityMode === recommendation.ocrQualityMode &&
     props.inpaintingModel === recommendation.inpaintingModel &&
+    (props.inpaintingModel !== "qwen-image-2.1" ||
+      props.fluxBackend === recommendation.fluxBackend) &&
     (props.inpaintingModel !== "flux-klein" ||
       (props.fluxBackend === recommendation.fluxBackend &&
         props.fluxMode === recommendation.fluxMode))

@@ -4,10 +4,9 @@ import type {
   PatternPageInpaintingOptions,
 } from "./inpaintingTypes";
 import { loadPageImage } from "./imageIO";
-import {
-  buildPatternPageMask,
-  type PatternMaskContext,
-} from "./patternPageMask";
+import { type PatternMaskContext } from "./patternPageMask";
+import { preparePatternPageMask } from "./patternMaskWorker";
+import { usesRegionInpainting } from "../../shared/inpaintingSettingsTypes";
 
 type PatternWorkingBitmap = {
   assetPath: string;
@@ -38,7 +37,7 @@ export async function createPatternMaskContext(
           )),
         }
       : undefined;
-  return buildPatternPageMask({
+  return preparePatternPageMask({
     blockId: options.blockId,
     blockIds: options.blockIds,
     page,
@@ -47,11 +46,12 @@ export async function createPatternMaskContext(
     width: working.width,
     height: working.height,
     automaticMask,
+    conditionOnTypography: options.inpaintingEngine?.model === "qwen-image-2.1",
     mode:
       options.inpaintingEngine?.model === "codex"
         ? "codex-region"
         : !automaticMask &&
-            (options.inpaintingEngine?.model === "flux-klein" ||
+            (usesRegionInpainting(options.inpaintingEngine?.model) ||
               options.typographySegmentation)
           ? "flux-region"
           : "glyph",

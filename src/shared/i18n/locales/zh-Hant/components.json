@@ -942,8 +942,7 @@
     "context": "頁面：{{pageName}}（{{count}}個文字區塊）",
     "keepBlocksHint": "保留目前文字區塊的區域和格式，只重新填入各區域的文字。",
     "autoBlocksHint": "刪除所有現有文字區塊並自動偵測新文字區塊。",
-    "overwriteTitle": "既有結果將儲存為檢查點",
-    "overwriteWarning": "重新翻譯後，在工作區復原一次即可還原先前的譯文與手動修改。"
+    "overwriteTitle": "既有結果將儲存為檢查點"
   },
   "translateSource": {
     "title": "新增原稿",
@@ -2286,6 +2285,10 @@
         "xhigh": "非常高"
       },
       "ocrDevices": {
+        "xpu": {
+          "label": "Intel XPU",
+          "description": "在 Intel Arc 上執行 HayaiOCR。首次使用時 PyTorch 會檢查裝置。"
+        },
         "cuda": {
           "label": "NVIDIA CUDA",
           "description": "在 NVIDIA GPU 上執行 OCR。"
@@ -2310,6 +2313,9 @@
         }
       },
       "llamaRuntimes": {
+        "cpu": {
+          "description": "使用系統記憶體，在 CPU 上執行本機模型。"
+        },
         "metal": {
           "label": "Apple Metal",
           "description": "適用於 Apple Silicon 的 Metal llama.cpp 執行環境。"
@@ -2354,11 +2360,15 @@
         },
         "vulkan": {
           "label": "Vulkan",
-          "description": "在 AMD GPU 上使用 Vulkan 取代 ROCm。需要最新的顯示卡驅動程式。"
+          "description": "在 Intel 或 AMD GPU 上使用 Vulkan，需要最新的顯示卡驅動程式。"
         }
       },
       "inpaintingModels": {
         "qwen": {
+          "label": "Qwen Image 2.1",
+          "description": "使用 NVIDIA CUDA、AMD ROCm、Intel 或 AMD Vulkan，以及 Apple Silicon Metal（macOS 26+）移除選取範圍內的原文。"
+        },
+        "qwen2511": {
           "label": "Qwen 2511 · 標準",
           "description": "在 Apple Silicon 的本機 MLX 執行環境使用 Qwen-Image-Edit-2511 和 Carrot + Ballons CTD 混合遮罩。"
         },
@@ -2503,7 +2513,8 @@
         "loginFailed": "Codex 登入失敗。",
         "logoutFailed": "Codex 登出失敗。"
       },
-      "imageReasoning": "圖像任務推理強度",
+      "imageReasoning": "生成與審查推理強度",
+      "reviewReasoning": "僅 Codex 審查的推理強度",
       "imageGenerationModel": "圖像模型",
       "imageGenerationAuto": "Codex 預設",
       "imageGenerationAutoHint": "使用 Codex 內建圖像工具。",
@@ -2625,6 +2636,8 @@
     },
     "hardware": {
       "summaryTitle": "自動偵測GPU與目前路徑",
+      "intelVulkan": "此 Intel GPU 可透過 Vulkan 執行 Gemma、HunyuanOCR、FLUX 和 Qwen。",
+      "intelCpu": "未偵測到 Vulkan 裝置。建議使用 CPU 進行 OCR 和原文移除。",
       "detectedTitle": "自動偵測依據GPU",
       "detectedUnknown": "無法取得GPU資訊",
       "memoryValue": "偵測到的記憶體 {{memory}}",
@@ -2718,6 +2731,7 @@
       "fluxMode": "FLUX 影像修補模式",
       "fluxModeNormal": "一般",
       "fluxModeLight": "輕量",
+      "qwenBackend": "Qwen 執行後端",
       "fluxBackend": "Flux 影像修補後端",
       "inpaintingModel": "影像修補模型",
       "amdOcrExperimental": "AMD GPU OCR 為實驗功能。如失敗，可僅將 OCR 切換到 CPU。",
@@ -2952,6 +2966,16 @@
       "review": "圖像檢查"
     },
     "backup": {
+      "partial": {
+        "title": "部分還原",
+        "description": "將可還原的項目加入目前的書庫。",
+        "counts": "{{chapters}} 章 · {{pages}} 頁 · {{terms}} 個術語與角色",
+        "destination": "將術語表加入",
+        "newWork": "加入為新作品",
+        "keep": "同名術語與角色保留現有內容。",
+        "details": "遺失或損壞的項目（{{count}}）",
+        "apply": "加入並重新啟動"
+      },
       "title": "備份與移轉",
       "description": "使用一個 ZIP 檔案將工作環境移轉到另一台電腦。",
       "includes": "包含資料庫原圖與編輯資料、設定、自訂字型、預設和遮蓋草稿。",
@@ -2960,17 +2984,28 @@
       "dirty": "請先儲存或取消設定變更，再開始移轉。",
       "export": "匯出備份",
       "import": "匯入備份",
-      "recover": "還原先前的環境",
-      "ready": "備份驗證已完成，尚未套用至目前的書庫。",
+      "recover": "開啟先前的環境",
       "confirmTitle": "確認還原環境",
-      "confirmDescription": "將目前的書庫與設定替換為備份內容。現有環境將保存在以下位置。之後需要重新連接外部資料夾和自訂模型。",
+      "confirmDescription": "以備份取代目前的資料庫與設定，並另行保留目前環境。",
+      "details": "詳細資料",
+      "previousLocation": "目前環境的保存位置",
+      "restoreFrom": "備份來源",
+      "reconnectFolders": "需要重新連接的資料夾",
       "apply": "還原並重新啟動應用程式",
       "close": "關閉",
       "progress": "正在處理工作環境。完成前將暫停編輯。",
       "cancel": "取消操作",
       "saved": "備份已儲存：{{path}}",
       "restored": "環境已還原。請檢查 API 金鑰、登入、外部資料夾、自訂模型路徑，並重新設定 API 自訂標頭與附加請求本文。",
-      "excludesHelp": "不包含憑證、模型、執行工具及外部資料夾。請在新電腦登入並重新下載所需模型。"
+      "excludesHelp": "不包含憑證、模型、執行工具及外部資料夾。請在新電腦登入並重新下載所需模型。",
+      "mode": "還原方式",
+      "addMode": "加入目前的資料庫",
+      "replaceMode": "全部取代",
+      "addDescription": "保留目前設定，同名作品會以獨立副本加入。",
+      "empty": "沒有可加入的作品。",
+      "selectedWorks": "要加入的作品 {{selected}} / {{total}}",
+      "selectAll": "全選",
+      "replaceApply": "取代並重新啟動應用程式"
     },
     "claude": {
       "account": "Claude 帳戶",
@@ -3103,7 +3138,8 @@
         "work-share-import": "共享檔案匯入",
         "work-share-export": "共享檔案匯出",
         "environment-backup": "環境備份",
-        "environment-restore": "環境還原",
+        "environment-backup-preview": "驗證備份 ZIP",
+        "environment-restore": "排定備份還原",
         "model-test": "模型檢查",
         "codex-auth": "ChatGPT 帳戶",
         "grok-auth": "Grok Build",
@@ -3822,9 +3858,6 @@
       "offline_access": "下次啟動時保留授權"
     }
   },
-  "ocrRecommendation": {
-    "settingsHint": "可在設定中變更 OCR 引擎。"
-  },
   "batchEditorCopy": {
     "action": "操作",
     "checkOnly": "僅檢查",
@@ -4182,8 +4215,6 @@
     "rules": "{{p0}} 規則",
     "sequence": "{{p0}} · 連續執行",
     "confirmChangesToExistingValues": "確認變更現有值：{{p0}}",
-    "steps": "{{p0}} 個步驟",
-    "pagesStepsStepTasks": "{{p0}} 頁 × {{p1}} 步 = {{p2}} 項步驟工作",
     "inspectionSummary": "符合 {{count}} · 僅檢查，不變更值。",
     "changeSummary": "符合 {{matched}} · 變更 {{changed}} · 無變化 {{unchanged}}",
     "selectedCount": "已選 {{count}} 項",

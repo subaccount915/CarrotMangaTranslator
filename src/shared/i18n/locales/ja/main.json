@@ -1,4 +1,8 @@
 {
+  "backup": {
+    "recoveredWork": "復元した作品 · {{id}}",
+    "glossaryFull": "この作品の用語集は上限に達しています。「新しい作品として追加」を選んでください。"
+  },
   "settings": {
     "localModelDialogTitle": "ローカルGGUFモデルを選択",
     "mmprojDialogTitle": "mmprojファイルを選択",
@@ -18,6 +22,9 @@
     "stableAboutDetail": "Carrot Manga Translator"
   },
   "errorReport": {
+    "recoveryMessage": "復旧モードで再起動してください。",
+    "restartRecovery": "復旧モードで再起動",
+    "close": "閉じる",
     "loadFailureTitle": "アプリ画面を読み込めませんでした",
     "loadFailureMessage": "レンダラーを起動できませんでした。GitHub で問題を報告するか、ログを確認してください。",
     "openIssues": "GitHub Issues を開く",
@@ -243,8 +250,8 @@
       "pageRetryDetail": "試行 {{attempt}}/{{maxAttempts}} に失敗したため、再試行します",
       "pageDone": "{{page}}完了",
       "pageNoText": "{{page}}にテキストなし",
-      "pageNoTextDetail": "Paddle OCRで日本語テキストの根拠が見つからなかったため、モデル呼び出しを省略しました。",
-      "hayaiPageNoTextDetail": "HayaiOCRで日本語テキストの根拠が見つからなかったため、モデル呼び出しを省略しました。",
+      "pageNoTextDetail": "Paddle OCRでテキストの根拠が見つからなかったため、モデル呼び出しを省略しました。",
+      "hayaiPageNoTextDetail": "HayaiOCRでテキストの根拠が見つからなかったため、モデル呼び出しを省略しました。",
       "pageSkipped": "{{page}}をスキップ",
       "pageSkippedDetail": "{{maxAttempts}}回の再試行後に失敗",
       "finalizing": "結果を整理中",
