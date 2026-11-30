@@ -4,6 +4,7 @@ import type {
   FluxBackend,
   FluxMode,
   InpaintingModel,
+  InpaintingMaskDetector,
   OcrDevice,
   OcrGpuBackend,
   OcrPipeline,
@@ -31,6 +32,7 @@ export type HardwareSettingsPanelProps = {
   fluxMode: FluxMode;
   graphicsGpuPreference: GraphicsGpuPreference;
   inpaintingModel: InpaintingModel;
+  maskDetector?: InpaintingMaskDetector;
   isFluxBackendOptionDisabled: (backend: FluxBackend) => boolean;
   ocrGpuBackend: OcrGpuBackend;
   ocrDevice: OcrDevice;
@@ -44,6 +46,7 @@ export type HardwareSettingsPanelProps = {
   setComputeGpuIndex: React.Dispatch<React.SetStateAction<number | null>>;
   setAllowUnsafeLowMemoryFlux: React.Dispatch<React.SetStateAction<boolean>>;
   setInpaintingModel: React.Dispatch<React.SetStateAction<InpaintingModel>>;
+  setMaskDetector?: (mode: InpaintingMaskDetector) => void;
   setOcrDevice: React.Dispatch<React.SetStateAction<OcrDevice>>;
   setOcrPipeline: React.Dispatch<React.SetStateAction<OcrPipeline>>;
   setOcrGpuBackend: React.Dispatch<React.SetStateAction<OcrGpuBackend>>;

@@ -58,6 +58,18 @@ describe("balanced source-matched paragraph", () => {
     expect(result?.wordSplitCount).toBe(0);
     expect(result?.fragmentLineCount).toBe(1);
   });
+  it("keeps an ellipsis together when it moves after a word", () => {
+    const result = measureBalancedBubbleParagraph(
+      glyphs("저기..."),
+      slots([60, 60]),
+      24,
+      0,
+      "keep-all-overflow",
+    );
+    expect(
+      result?.lines.map((line) => line.runs.map((run) => run.text).join("")),
+    ).toEqual(["저기", "..."]);
+  });
   it("keeps inter-sentence punctuation attached to its preceding word", () => {
     const source = "어라. 성녀님";
     const result = measureBalancedBubbleParagraph(

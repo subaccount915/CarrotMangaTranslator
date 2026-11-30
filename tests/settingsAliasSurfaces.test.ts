@@ -102,6 +102,11 @@ describe("settings alias surfaces", () => {
         ["flux-klein", ["flux", "flux-klein", "klein", "default"]],
         ["lama-manga", ["koharu", "lama", "lama-manga", "lama_manga"]],
         ["aot-inpainting", ["aot", "aot-inpainting", "aot_inpainting"]],
+        ["qwen-image-edit-2511", ["qwen-image-edit-2511"]],
+        [
+          "qwen-image-edit-2511-abliterated",
+          ["qwen-image-edit-2511-abliterated"],
+        ],
       ],
       (alias) => InpaintingModelSchema.parse(alias),
       (alias) => resolveInpaintingModel(alias, "aot-inpainting"),

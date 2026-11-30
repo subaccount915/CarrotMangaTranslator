@@ -15,7 +15,7 @@ import {
   openErrorReport,
   useErrorReportIncident,
 } from "../../lib/errorReportStore";
-import { resolveSessionModalState } from "./appSessionSelectors";
+import * as selectors from "./appSessionSelectors";
 import { useAppSessionBridgeActions } from "./useAppSessionBridgeActions";
 import {
   useAppSessionCoreState,
@@ -229,6 +229,10 @@ function useChapterRuntimeController({
     hasPendingInpaintingMask,
     patternMaskStrokesByPage,
     library: core.library,
+    libraryClearBlocked: Boolean(
+      selectors.resolveJobActive(core.jobState.status) ||
+      derivedState.activities?.activities.length,
+    ),
     pushStatus: statusLog.pushStatus,
     clearPendingInpaintingMasks,
     onChapterOpened: uiState.resetChapterScopedUi,
@@ -325,15 +329,15 @@ function resolveRuntimeModalState({
   libraryActions,
   modalController,
   uiState,
-}: RuntimeModalStateArgs): ReturnType<typeof resolveSessionModalState> {
-  return resolveSessionModalState({
+}: RuntimeModalStateArgs) {
+  return selectors.resolveSessionModalState({
     commandPaletteOpen: uiState.commandPaletteOpen,
     overlayModalValues: [
       modalController.importShareModal.importModalOpen,
       modalController.importShareModal.webImportOpen &&
         !modalController.importShareModal.webImportBackgrounded,
       modalController.importShareModal.shareExportOpen,
-      modalController.importShareModal.shareImportPreview,
+      modalController.importShareModal.shareAnyImportPreview,
       libraryActions.renameTarget,
       libraryActions.pageEditor,
       modalController.settingsDialog.settingsOpen,

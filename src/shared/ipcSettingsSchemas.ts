@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { InpaintingSettingsSchema } from "./ipcInpaintingSettingsSchema";
 import {
   ClaudePreferencesSchema,
   ImageReviewSettingsSchema,
@@ -6,10 +7,7 @@ import {
 import { UiSettingsSchema } from "./ipcUiSettingsSchema";
 import {
   AmdRocmTargetSchema,
-  FluxBackendSchema,
   GemmaVramModeSchema,
-  InpaintingModelSchema,
-  KoharuInpaintingBackendSchema,
   LlamaRuntimeProfileSchema,
   MAX_MAX_TOKENS,
   MIN_CONTEXT_TOKENS,
@@ -23,10 +21,6 @@ import { MAX_LANGUAGE_CODE_LENGTH } from "./translationLanguages";
 import { CODEX_REASONING_EFFORTS, isCodexImageModel } from "./codexSettings";
 import { CodexImageGenerationModelSchema } from "./codexSettingsSchemas";
 import { TEXT_WORD_BREAK_VALUES } from "./textWrapping";
-import {
-  MAX_BUBBLE_LAYOUT_PADDING_RATIO,
-  MIN_BUBBLE_LAYOUT_PADDING_RATIO,
-} from "./bubbleLayoutSettings";
 import {
   isCanonicalKeybindingCombo,
   MAX_KEYBINDING_COMBO_LENGTH,
@@ -301,22 +295,7 @@ export const AppSettingsSchema = z
     }).strict(),
     ocr: OcrSettingsSchema,
     ui: UiSettingsSchema,
-    inpainting: z
-      .object({
-        model: InpaintingModelSchema.optional(),
-        fluxBackend: FluxBackendSchema.optional(),
-        fluxMode: z.enum(["normal", "light"]).optional(),
-        koharuBackend: KoharuInpaintingBackendSchema.optional(),
-        allowUnsafeLowMemoryFlux: z.boolean().optional(),
-        bubbleLayoutAfterInpainting: z.boolean().optional(),
-        bubbleLayoutPaddingRatio: z
-          .number()
-          .min(MIN_BUBBLE_LAYOUT_PADDING_RATIO)
-          .max(MAX_BUBBLE_LAYOUT_PADDING_RATIO)
-          .optional(),
-      })
-      .strict()
-      .optional(),
+    inpainting: InpaintingSettingsSchema.optional(),
     blockFormatDefaults: z
       .object({
         renderDirection: z.enum(["auto", "horizontal", "vertical"]),

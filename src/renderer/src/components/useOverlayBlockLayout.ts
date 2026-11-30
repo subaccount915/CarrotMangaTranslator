@@ -224,6 +224,8 @@ function canReuseCanonicalLayout(
     canonical.fontWeight === candidate.fontWeight,
     canonical.fontFamily === candidate.fontFamily,
     canonical.fontSizeIntent === candidate.fontSizeIntent,
+    canonical.sourceFontSizeLimitEnabled ===
+      candidate.sourceFontSizeLimitEnabled,
     canonical.fontSizePx === candidate.fontSizePx,
     canonical.fontWidthScale === candidate.fontWidthScale,
     canonical.italic === candidate.italic,

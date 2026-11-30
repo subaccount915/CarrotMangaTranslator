@@ -13,10 +13,14 @@ from PIL import Image, ImageOps
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ENGINES = ('manga_ocr', 'mit48px', 'mit48px_ctc', 'hayai_ocr_v2',
-           'paddleocr_vl_manga', 'ppv6_onnx', 'google_screen_ai_ocr', 'macos_ocr')
+           'paddleocr_vl_manga', 'ppv6_onnx', 'google_screen_ai_ocr', 'macos_ocr',
+           'manga_ocr_nar_small', 'baberu_ocr')
 
 
 def load(args):
+    if args.engine in ('manga_ocr_nar_small', 'baberu_ocr'):
+        from local_ocr_adapters import load_local_recognizer
+        return load_local_recognizer(args.engine)
     if args.engine in ('google_screen_ai_ocr', 'macos_ocr'):
         from extra_ocr_native import load_recognizer
     else:

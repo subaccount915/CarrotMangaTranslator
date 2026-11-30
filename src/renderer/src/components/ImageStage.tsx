@@ -17,6 +17,7 @@ import type { ImageStageProps, RetouchStageModel } from "./imageStageTypes";
 import { clearRetouchLiveOverlay } from "../lib/retouchLiveOverlay";
 import { BubbleLayoutDraftLayer } from "./BubbleLayoutDraftLayer";
 import { SoundEffectReviewLayer } from "./SoundEffectReviewLayer";
+import { isRetouchTool } from "../lib/stageTool";
 
 export type { ImageStageProps } from "./imageStageTypes";
 
@@ -69,6 +70,10 @@ function ImageStageFrame(props: ImageStageFrameProps): React.JSX.Element {
           stageTool: hideEditingOverlays ? undefined : props.stageTool,
         })}
         {...stagePointerHandlers}
+        onContextMenu={resolveStageContextMenu(
+          hideEditingOverlays,
+          props.stageTool,
+        )}
       >
         <ImageStageLayerSet
           {...layerProps}
@@ -85,6 +90,15 @@ function ImageStageFrame(props: ImageStageFrameProps): React.JSX.Element {
       </div>
     </div>
   );
+}
+
+function resolveStageContextMenu(
+  hidden: boolean,
+  tool: ImageStageProps["stageTool"],
+) {
+  return !hidden && tool && isRetouchTool(tool)
+    ? (event: React.MouseEvent) => event.preventDefault()
+    : undefined;
 }
 
 function createStagePointerHandlers(

@@ -23,6 +23,7 @@ import {
 import {
   constrainStrokeToLine,
   isRetouchDrawTool,
+  isMaskBrushTool,
   isRetouchShapeTool,
   resolveDraggedBrushRadius,
 } from "./workspaceInpaintingPointerState";
@@ -177,7 +178,9 @@ function useInpaintingPointerMove(
       if (isRetouchShapeTool(options.inpaintingTool)) {
         return updateWorkspaceRetouchShapeFromPointer(
           {
-            jobActive: options.jobActive,
+            jobActive:
+              options.jobActive &&
+              options.inpaintingTool !== "mask-eraser-rectangle",
             shapeDrawingRef,
             stageRef: options.stageRef,
           },
@@ -219,7 +222,7 @@ function handleRetouchDrawMove(
   event: PointerEvent,
 ): boolean {
   if (!isRetouchDrawTool(options.inpaintingTool)) return true;
-  if (options.jobActive && options.inpaintingTool !== "mask") {
+  if (options.jobActive && !isMaskBrushTool(options.inpaintingTool)) {
     hideRetouchCursor(options.stageRef.current);
     return true;
   }

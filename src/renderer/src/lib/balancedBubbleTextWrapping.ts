@@ -10,6 +10,7 @@ import {
 import type { TextLineSlot } from "./textLineTypes";
 import {
   buildNaturalUnits,
+  isEllipsisStart,
   resolveGraphemeSpacing,
   toBlockTextLine,
   type StyledGrapheme,
@@ -86,8 +87,13 @@ class BalancedParagraphSolver {
     private readonly letterSpacingPx: number,
     private readonly wordBreak: TextWordBreak,
   ) {
-    this.boundaries = unitBoundaries(graphemes, !keepsWordsTogether(wordBreak));
-    this.wordBoundaries = unitBoundaries(graphemes, false);
+    const separateEllipses = wordBreak === "keep-all-overflow";
+    this.boundaries = unitBoundaries(
+      graphemes,
+      !keepsWordsTogether(wordBreak),
+      separateEllipses,
+    );
+    this.wordBoundaries = unitBoundaries(graphemes, false, separateEllipses);
     this.allowsEmergencyBreak = allowsLongTokenFallback(wordBreak);
     this.contentLength = graphemes.filter((g) =>
       CONTENT_GLYPH.test(g.text),
@@ -149,6 +155,11 @@ class BalancedParagraphSolver {
       return false;
     const previous = this.graphemes[end - 1].text;
     const next = this.graphemes[end].text;
+    const ellipsisBoundary = isEllipsisStart(
+      this.graphemes,
+      end,
+      this.wordBreak === "keep-all-overflow",
+    );
     const punctuationTail =
       this.allowsEmergencyBreak &&
       WORD_GLYPH.test(previous) &&
@@ -156,7 +167,11 @@ class BalancedParagraphSolver {
         .slice(end)
         .every((g) => CLOSING_PUNCTUATION.includes(g.text));
     return (
-      !(CLOSING_PUNCTUATION.includes(next) && !punctuationTail) &&
+      !(
+        CLOSING_PUNCTUATION.includes(next) &&
+        !punctuationTail &&
+        !ellipsisBoundary
+      ) &&
       !OPENING_PUNCTUATION.includes(previous) &&
       !SPACE_GLYPH.test(next)
     );
@@ -237,10 +252,11 @@ function comparePaths(left: ParagraphPath, right: ParagraphPath): number {
 function unitBoundaries(
   graphemes: StyledGrapheme[],
   allowCjkBreaks: boolean,
+  separateEllipses: boolean,
 ): Set<number> {
   let end = 0;
   return new Set(
-    buildNaturalUnits(graphemes, allowCjkBreaks).map(
+    buildNaturalUnits(graphemes, allowCjkBreaks, separateEllipses).map(
       (unit) => (end += unit.length),
     ),
   );

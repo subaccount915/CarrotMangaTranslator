@@ -72,15 +72,5 @@ export const ApiProviderProfileSettingsSchema = z
   });
 
 export function apiProviderProfileMapSchema<T extends z.ZodTypeAny>(value: T) {
-  return z
-    .object({
-      custom: value.optional(),
-      "nvidia-nim": value.optional(),
-      "google-ai-studio": value.optional(),
-      "google-vertex": value.optional(),
-      openrouter: value.optional(),
-      ollama: value.optional(),
-      "opencode-go": value.optional(),
-    })
-    .strict();
+  return z.partialRecord(ApiProviderPresetSchema, value);
 }

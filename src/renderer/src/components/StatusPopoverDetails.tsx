@@ -12,6 +12,7 @@ import { formatAppOperationActivity } from "../lib/appOperationPresentation";
 import type { StatusCenterHistoryEntry } from "../lib/statusCenterHistoryStore";
 import { JobCancelButton } from "./RunStatusPanels";
 import { RunJobFeedback } from "./RunStatusFeedback";
+import { BoundaryPreviewAction } from "./BoundaryPreviewAction";
 import { StatusOperationActivityFeedback } from "./StatusOperationActivityFeedback";
 
 const RECENT_JOB_VISIBLE_LIMIT = 3;
@@ -173,6 +174,9 @@ export function StatusJobHistory({
                   })}
                 </small>
               ) : null}
+              {entry.codexBoundaryPreview && (
+                <BoundaryPreviewAction preview={entry.codexBoundaryPreview} />
+              )}
             </span>
           </li>
         ))}

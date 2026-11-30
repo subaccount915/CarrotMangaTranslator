@@ -1,4 +1,20 @@
 {
+  "codexBoundary": {
+    "open": "問題の位置を表示",
+    "title": "Codex 消去の失敗位置",
+    "pageLocation": "ページ内の位置",
+    "pageSize": "ページサイズ {{w}} × {{h}} px",
+    "workArea": "作業領域",
+    "rect": "左上 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "source": "元画像の境界",
+    "returned": "位置合わせ後の Codex 結果",
+    "imageFailed": "画像を読み込めませんでした。",
+    "kinds": {
+      "mask-cell": "マスクの境界",
+      "side": "周辺の境界",
+      "erase": "消去領域"
+    }
+  },
   "common": {
     "pageCount": "{{count}}ページ",
     "pageCount_one": "{{count}}ページ",
@@ -159,6 +175,10 @@
     }
   },
   "commands": {
+    "importShareBatch": {
+      "label": "作業をまとめて読み込む",
+      "keywords": "作業 一括 共有 フォルダー"
+    },
     "translate": {
       "label": "通常の翻訳",
       "hint": "オプション・範囲・一括",
@@ -427,6 +447,11 @@
     }
   },
   "inpainting": {
+    "textMask": {
+      "limit": "マスク編集の上限に達しました。マスクを適用またはクリアしてから再編集してください。",
+      "empty": "選択範囲に文字のストロークが見つかりませんでした。",
+      "failed": "矩形文字マスクを作成できませんでした。"
+    },
     "common": {
       "saveFailedTitle": "保存失敗",
       "jobFailedTitle": "処理失敗"
@@ -658,6 +683,8 @@
     "addedWithSkipped": "{{count}}件追加 · 重複{{skipped}}件をスキップ"
   },
   "share": {
+    "batchFolderReadFailed": "フォルダーを読み込めませんでした。アクセス権とファイル数（最大500件）を確認してください。",
+    "batchImportSuccess": "{{count}}作品を読み込みました。",
     "exportSuccess": "「{{title}}」の共有ファイルを保存しました。{{chapters}}話、{{pages}}ページ",
     "exportFailed": "共有ファイルを保存できませんでした。",
     "readFailed": "共有ファイルを読み込めませんでした。",

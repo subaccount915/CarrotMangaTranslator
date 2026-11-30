@@ -20,6 +20,9 @@ type Transform = {
   seams?: TypesettingSeamWarp;
 };
 type Sample = { x: number; y: number; value: number; weight: number };
+const MAX_BOUNDARY_ERROR = 0.12;
+const MAX_MASK_BOUNDARY_MEAN = 0.06;
+const BOUNDARY_CELL_SIZE = 16;
 
 /** Experimental gate: geometric agreement is necessary, not a semantic quality score. */
 export function registerTypesettingPatch(
@@ -62,7 +65,7 @@ export function registerTypesettingPatch(
     supported &&
     opaque &&
     error <= 0.06 &&
-    boundary.worst <= 0.12 &&
+    boundary.worst <= MAX_BOUNDARY_ERROR &&
     permissionBoundaryAccepted(maskBoundary);
   return {
     accepted,
@@ -112,7 +115,9 @@ function permissionBoundaryAccepted(
 ): boolean {
   return (
     !boundary ||
-    (boundary.samples > 0 && boundary.mean <= 0.06 && boundary.worst <= 0.12)
+    (boundary.samples > 0 &&
+      boundary.mean <= MAX_MASK_BOUNDARY_MEAN &&
+      boundary.worst <= MAX_BOUNDARY_ERROR)
   );
 }
 
@@ -134,22 +139,20 @@ function permissionBoundaryErrors(
         )
       )
         continue;
-      const key = `${Math.floor(x / 16)}:${Math.floor(y / 16)}`;
+      const key = `${Math.floor(x / BOUNDARY_CELL_SIZE)}:${Math.floor(y / BOUNDARY_CELL_SIZE)}`;
       const group = groups.get(key) ?? [];
       group.push(makeSample(source, x, y));
       groups.set(key, group);
     }
   }
-  const all = [...groups.values()].flat();
+  const cells = [...groups.values()];
+  const all = cells.flat();
+  const errors = cells.map((group) => sampleError(generated, group, transform));
+  const mean = sampleError(generated, all, transform);
   return {
     samples: all.length,
-    mean: sampleError(generated, all, transform),
-    worst: Math.max(
-      0,
-      ...[...groups.values()].map((group) =>
-        sampleError(generated, group, transform),
-      ),
-    ),
+    mean,
+    ...worstBoundaryGroup(cells, errors, source, mean > MAX_MASK_BOUNDARY_MEAN),
   };
 }
 
@@ -351,10 +354,40 @@ function boundaryErrors(
   const errors = sides.map((samples) =>
     samples.length ? sampleError(generated, samples, transform) : null,
   );
-  return {
-    sides: errors,
-    worst: Math.max(0, ...errors.filter((value) => value !== null)),
-  };
+  return { sides: errors, ...worstBoundaryGroup(sides, errors) };
+}
+
+/** Identify the actual failed mask cell, or the sampled strip for a failed rectangle side. */
+function worstBoundaryGroup(
+  groups: Sample[][],
+  errors: (number | null)[],
+  grid?: GrayRaster,
+  meanFailed = false,
+) {
+  const worst = Math.max(0, ...errors.filter((value) => value !== null));
+  if (!groups.length || (!meanFailed && worst <= MAX_BOUNDARY_ERROR))
+    return { worst };
+  const samples = groups[errors.indexOf(worst)];
+  if (grid) {
+    const x =
+      Math.floor(samples[0].x / BOUNDARY_CELL_SIZE) * BOUNDARY_CELL_SIZE;
+    const y =
+      Math.floor(samples[0].y / BOUNDARY_CELL_SIZE) * BOUNDARY_CELL_SIZE;
+    const w = Math.min(BOUNDARY_CELL_SIZE, grid.width - x);
+    const h = Math.min(BOUNDARY_CELL_SIZE, grid.height - y);
+    return { worst, failedBounds: { x, y, w, h } };
+  }
+  let x = Infinity,
+    y = Infinity,
+    right = 0,
+    bottom = 0;
+  for (const point of samples) {
+    x = Math.min(x, point.x);
+    y = Math.min(y, point.y);
+    right = Math.max(right, point.x);
+    bottom = Math.max(bottom, point.y);
+  }
+  return { worst, failedBounds: { x, y, w: right - x + 1, h: bottom - y + 1 } };
 }
 
 function inside(

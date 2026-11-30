@@ -1,4 +1,7 @@
-import { retouchIpcContracts } from "./ipcRetouchContracts";
+import {
+  inpaintingHistoryReferenceSchema,
+  retouchIpcContracts,
+} from "./ipcRetouchContracts";
 import { SoundEffectImageRecoverySchema } from "./ipcJobSchemas";
 import { imageRedactionIpcContracts } from "./ipcImageRedactionContracts";
 import { translationReviewIpcContracts } from "./ipcTranslationReviewContracts";
@@ -19,14 +22,10 @@ import type {
   ApplyInpaintingHistoryTransactionResult,
   InpaintingColorSampleRequest,
   InpaintingColorSampleResult,
-  InpaintingRetouchRequest,
-  InpaintingRetouchResult,
   InpaintingRevertRequest,
   InpaintingRevertResult,
   ReleaseInpaintingHistoryTransactionsRequest,
   ReleaseInpaintingHistoryTransactionsResult,
-  SetPageInpaintingResultRequest,
-  SetPageInpaintingResultResult,
   StartInpaintingRequest,
   StartInpaintingResult,
 } from "./inpaintingTypes";
@@ -46,14 +45,12 @@ import {
   ApplyInpaintingHistoryTransactionRequestSchema,
   ChapterSnapshotSchema,
   InpaintingColorSampleRequestSchema,
-  InpaintingRetouchRequestSchema,
   InpaintingRevertRequestSchema,
   PageImageExportRequestSchema,
   PageImageExportPreflightRequestSchema,
   PagePsdExportRequestSchema,
   RegionAnalysisRequestSchema,
   ReleaseInpaintingHistoryTransactionsRequestSchema,
-  SetPageInpaintingResultRequestSchema,
   StartAnalysisRequestSchema,
   StartSoundEffectTranslationRequestSchema,
   StartInpaintingRequestSchema,
@@ -69,16 +66,6 @@ import {
   nonNegativeInteger,
   stringArg,
 } from "./ipcContractCore";
-
-const inpaintingHistoryReferenceSchema = z
-  .object({
-    transactionId: uuid,
-    targets: z
-      .array(z.object({ chapterId: stringArg, pageId: stringArg }).strict())
-      .max(MAX_ID_LIST_LENGTH)
-      .optional(),
-  })
-  .strict();
 
 const startAnalysisResultSchema = z
   .object({
@@ -138,6 +125,7 @@ const inpaintingResultStatusSchema = z.enum([
 const startInpaintingResultSchema = z
   .object({
     status: inpaintingResultStatusSchema,
+    hasCodexBoundaryPreview: z.boolean().optional(),
     chapter: ChapterSnapshotSchema.optional(),
     chapters: z.array(ChapterSnapshotSchema).max(MAX_ID_LIST_LENGTH).optional(),
     pagesChanged: nonNegativeInteger.optional(),
@@ -146,13 +134,6 @@ const startInpaintingResultSchema = z
     blocksIncomplete: nonNegativeInteger.optional(),
     historyTransaction: inpaintingHistoryReferenceSchema.optional(),
     error: diagnosticString.optional(),
-  })
-  .strict();
-const inpaintingRetouchResultSchema = z
-  .object({
-    chapter: ChapterSnapshotSchema,
-    pageId: stringArg,
-    historyTransaction: inpaintingHistoryReferenceSchema.optional(),
   })
   .strict();
 const inpaintingRevertResultSchema = z
@@ -280,24 +261,6 @@ export const inpaintingIpcContracts = {
     channel: "job:start-inpainting",
     args: z.tuple([StartInpaintingRequestSchema]),
     result: startInpaintingResultSchema,
-  }),
-  applyInpaintingRetouch: defineIpcContract<
-    [InpaintingRetouchRequest],
-    InpaintingRetouchResult
-  >({
-    apiKey: "applyInpaintingRetouch",
-    channel: "inpainting:apply-retouch",
-    args: z.tuple([InpaintingRetouchRequestSchema]),
-    result: inpaintingRetouchResultSchema,
-  }),
-  setPageInpaintingResult: defineIpcContract<
-    [SetPageInpaintingResultRequest],
-    SetPageInpaintingResultResult
-  >({
-    apiKey: "setPageInpaintingResult",
-    channel: "inpainting:set-page-result",
-    args: z.tuple([SetPageInpaintingResultRequestSchema]),
-    result: inpaintingRetouchResultSchema,
   }),
   revertInpainting: defineIpcContract<
     [InpaintingRevertRequest],

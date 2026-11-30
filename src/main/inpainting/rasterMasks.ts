@@ -18,11 +18,28 @@ export function sanitizeMaskStrokes(
   height: number,
 ): InpaintingMaskStroke[] {
   return strokes
-    .map((stroke) => ({
-      radiusPx: clamp(Math.round(stroke.radiusPx), 2, 180),
-      points: sanitizePoints(stroke.points, width, height),
-    }))
-    .filter((stroke) => stroke.points.length > 0)
+    .map((stroke): InpaintingMaskStroke =>
+      stroke.runs
+        ? {
+            runs: stroke.runs
+              .filter(
+                ([y, start, end]) =>
+                  y >= 0 && y < height && start < width && end > 0,
+              )
+              .map(([y, start, end]) => [
+                y,
+                Math.max(0, start),
+                Math.min(width, end),
+              ]),
+            ...(stroke.subtract ? { subtract: true } : {}),
+          }
+        : {
+            radiusPx: clamp(Math.round(stroke.radiusPx), 2, 180),
+            points: sanitizePoints(stroke.points, width, height),
+            ...(stroke.subtract ? { subtract: true } : {}),
+          },
+    )
+    .filter((stroke) => (stroke.runs ?? stroke.points).length > 0)
     .slice(0, 200);
 }
 
@@ -33,6 +50,11 @@ export function buildMaskFromStrokes(
 ): Uint8Array {
   const mask = new Uint8Array(width * height);
   for (const stroke of strokes) {
+    if (stroke.runs) {
+      for (const [y, start, end] of stroke.runs)
+        mask.fill(stroke.subtract ? 0 : 1, y * width + start, y * width + end);
+      continue;
+    }
     for (let index = 0; index < stroke.points.length; index += 1) {
       const previous = stroke.points[index - 1] ?? stroke.points[index];
       const current = stroke.points[index];
@@ -41,7 +63,14 @@ export function buildMaskFromStrokes(
         current,
         Math.max(1, stroke.radiusPx * 0.35),
       )) {
-        drawMaskCircle(mask, width, height, point, stroke.radiusPx);
+        drawMaskCircle(
+          mask,
+          width,
+          height,
+          point,
+          stroke.radiusPx,
+          stroke.subtract ? 0 : 1,
+        );
       }
     }
   }
@@ -294,6 +323,7 @@ function drawMaskCircle(
   height: number,
   point: InpaintingPoint,
   radius: number,
+  value: 0 | 1,
 ): void {
   const cx = clamp(Math.round(point.x), 0, Math.max(0, width - 1));
   const cy = clamp(Math.round(point.y), 0, Math.max(0, height - 1));
@@ -306,7 +336,7 @@ function drawMaskCircle(
       const dx = x - cx;
       const dy = y - cy;
       if (dx * dx + dy * dy <= radius * radius) {
-        mask[y * width + x] = 1;
+        mask[y * width + x] = value;
       }
     }
   }

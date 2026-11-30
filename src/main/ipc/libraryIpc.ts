@@ -1,6 +1,7 @@
 import { chapterPageIpcContracts } from "../../shared/ipcChapterPageContracts";
 import { editPageOrganization } from "../library/pageOrganizationFacade";
 import { shell } from "electron";
+import { clearLibraryWorks } from "../libraryStore/libraryBulkClear";
 import {
   DeleteChapterRequestSchema,
   DeleteChaptersRequestSchema,
@@ -173,6 +174,12 @@ function registerLibraryRenameIpc(context: IpcContext): void {
 }
 
 function registerLibraryDeleteIpc(context: IpcContext): void {
+  trustedHandleContract(
+    context,
+    libraryIpcContracts.clearLibraryWorks,
+    async (_event, confirmedIds) =>
+      clearLibraryWorks(context.jobs.gate, confirmedIds),
+  );
   trustedHandleContract(
     context,
     libraryIpcContracts.deleteWork,

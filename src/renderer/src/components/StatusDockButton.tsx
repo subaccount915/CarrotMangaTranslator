@@ -14,6 +14,8 @@ import {
 } from "../lib/appOperationPresentation";
 import { IconButton } from "./ui/IconButton";
 import { usePopupController } from "./ui/usePopupController";
+import type { ApplyCodexErasure } from "./CodexErasureResultEditor";
+import { CodexErasureResultsModal } from "./CodexErasureResultsModal";
 import { StatusPopover, type StatusFailedPage } from "./StatusPopover";
 import type { StatusCenterHistoryEntry } from "../lib/statusCenterHistoryStore";
 import { useStatusJobHistory } from "../hooks/useStatusJobHistory";
@@ -22,6 +24,8 @@ import type { StatusLogEntry } from "../hooks/useStatusLog";
 import { useStatusCenterTasks } from "../hooks/useStatusCenterTasks";
 
 type StatusDockButtonProps = {
+  chapterId?: string;
+  onApplyCodexErasureResult?: ApplyCodexErasure;
   jobState: JobState;
   progressSnapshot: ProgressSnapshot | null;
   showProgressBar: boolean;
@@ -47,6 +51,8 @@ type StatusDockButtonProps = {
 
 // eslint-disable-next-line max-lines-per-function -- popup focus, unread state, completion controls, and result actions share one dock lifecycle
 export function StatusDockButton({
+  chapterId,
+  onApplyCodexErasureResult,
   jobState,
   progressSnapshot,
   showProgressBar,
@@ -113,6 +119,12 @@ export function StatusDockButton({
       task.job?.status ?? task.operation?.status ?? "",
     ),
   );
+  const results = useCodexErasureResultsDialog(
+    chapterId,
+    running,
+    onApplyCodexErasureResult,
+    () => closePopover(true),
+  );
   const indicator = running
     ? "running"
     : resolveStatusIndicator(
@@ -175,6 +187,7 @@ export function StatusDockButton({
             setUnread(false);
           }}
           onCompletionSoundChange={onCompletionSoundChange}
+          onOpenCodexResults={results.open}
           onClose={() => closePopover(true)}
           onOpenExport={resultActions.onOpenExport}
           onOpenErrorReport={onOpenErrorReport}
@@ -182,6 +195,7 @@ export function StatusDockButton({
           onReviewResults={resultActions.onReviewResults}
         />
       ) : null}
+      {results.dialog}
     </div>
   );
 }
@@ -342,4 +356,34 @@ function resolveStatusIndicator(
   if (jobState.status === "partial") return "partial";
   if (operationActivity?.status === "failed") return "failed";
   return unread ? "unread" : "idle";
+}
+
+function useCodexErasureResultsDialog(
+  chapterId: string | undefined,
+  running: boolean,
+  onApply: ApplyCodexErasure | undefined,
+  closePopover: () => void,
+) {
+  const [selectedChapter, setSelectedChapter] = React.useState<string | null>(
+    null,
+  );
+  React.useEffect(() => {
+    setSelectedChapter(null);
+  }, [chapterId]);
+  if (!chapterId || !onApply) return {};
+  return {
+    open: () => {
+      closePopover();
+      setSelectedChapter(chapterId);
+    },
+    dialog:
+      selectedChapter === chapterId ? (
+        <CodexErasureResultsModal
+          chapterId={chapterId}
+          running={running}
+          onApply={onApply}
+          onClose={() => setSelectedChapter(null)}
+        />
+      ) : null,
+  };
 }

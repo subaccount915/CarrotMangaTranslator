@@ -196,6 +196,34 @@ describe("generated background registration", () => {
     }
   });
 
+  it.each([0, 234])(
+    "locates the clipped mask cell for a failed local or average boundary error (gray %i)",
+    (gray) => {
+      const source = new PNG({ width: 23, height: 24 });
+      source.data.fill(255);
+      const candidate = new PNG({ width: 23, height: 24 });
+      candidate.data.fill(gray);
+      for (let at = 0; at < 23 * 24; at++) candidate.data[at * 4 + 3] = 255;
+      const permission = new Uint8Array(23 * 24);
+      permission[20 * 23 + 20] = 1;
+      const fit = registerTypesettingPatch(
+        source,
+        candidate,
+        { x: 20, y: 20, w: 1, h: 1 },
+        permission,
+      );
+      expect(fit.accepted).toBe(false);
+      expect(fit.maskBoundary?.mean).toBeGreaterThan(0.06);
+      expect((fit.maskBoundary?.worst ?? 0) > 0.12).toBe(gray === 0);
+      expect(fit.maskBoundary?.failedBounds).toEqual({
+        x: 16,
+        y: 16,
+        w: 7,
+        h: 8,
+      });
+    },
+  );
+
   it("rejects malformed or unverifiable masks", () => {
     expect(() =>
       registerTypesettingPatch(drawing(), drawing(), erase, new Uint8Array(2)),

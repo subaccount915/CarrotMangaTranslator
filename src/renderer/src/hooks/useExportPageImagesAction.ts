@@ -15,6 +15,7 @@ import {
 } from "./inpaintingActionTypes";
 
 export type ManualRasterExportOptions = {
+  additionalWorkIds?: string[];
   omitText?: boolean;
   outputFormat?: PageImageExportFormat;
   jpegQuality?: number;
@@ -25,6 +26,7 @@ export type ManualRasterExportOptions = {
 };
 
 export type ManualPsdExportOptions = {
+  additionalWorkIds?: string[];
   omitText?: boolean;
   collisionPolicy?: "replace" | "skip" | "cancel";
 };
@@ -113,6 +115,7 @@ async function startPageExport({
       workId: currentChapter.workId,
       selections,
       expectedTargets,
+      ...additionalWorkOption(options?.additionalWorkIds),
       ...(options?.omitText ? { omitText: true } : {}),
       ...(options?.collisionPolicy
         ? { collisionPolicy: options.collisionPolicy }
@@ -140,6 +143,10 @@ async function startPageExport({
   } catch (error) {
     reportExportFailure(error, t("inpainting.export.failed"), runtime, t);
   }
+}
+
+function additionalWorkOption(ids?: string[]) {
+  return ids?.length ? { additionalWorkIds: ids } : {};
 }
 
 function reportExportFailure(

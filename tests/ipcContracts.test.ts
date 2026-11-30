@@ -845,6 +845,41 @@ async function createConcurrentActivityIpcHarness() {
   };
 }
 
+it("requires a cached return ID, a supported edit variant and the previewed page revision to replace artwork", () => {
+  const uuid = "11111111-1111-4111-8111-111111111111";
+  const selection = {
+    chapterId: uuid,
+    pageId: uuid,
+    id: uuid,
+    variant: "with-edits",
+  };
+  const { getCodexErasureResult, applyCodexErasureResult } = ipcInvokeContracts;
+  expect(getCodexErasureResult.args.safeParse([selection]).success).toBe(true);
+  expect(
+    getCodexErasureResult.args.safeParse([{ ...selection, id: "../page.png" }])
+      .success,
+  ).toBe(false);
+  expect(applyCodexErasureResult.args.safeParse([selection]).success).toBe(
+    false,
+  );
+  const request = {
+    ...selection,
+    expectedRevision: "page-v1:1234567890abcdef",
+  };
+  expect(applyCodexErasureResult.args.safeParse([request]).success).toBe(true);
+  for (const variant of ["masked", "masked-returned"]) {
+    expect(
+      getCodexErasureResult.args.parse([{ ...selection, variant }]),
+    ).toEqual([{ ...selection, variant }]);
+    expect(
+      applyCodexErasureResult.args.parse([{ ...request, variant }]),
+    ).toEqual([{ ...request, variant }]);
+  }
+  expect(
+    applyCodexErasureResult.args.safeParse([{ ...request, variant: "other" }])
+      .success,
+  ).toBe(false);
+});
 type ConcurrentActivityIpcHarness = Awaited<
   ReturnType<typeof createConcurrentActivityIpcHarness>
 >;

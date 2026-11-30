@@ -18,6 +18,8 @@ export type RuntimeOptions = {
   apiRetryDelaySeconds?: number | string | null;
   apiRequestIntervalSeconds?: number | string | null;
   apiBaseUrl?: string;
+  apiProfileId?: string;
+  apiProviderKind?: string;
   amdRocmTarget?: string | null;
   computeGpuIndex?: number | null;
   disableHostRocmTargetDetection?: boolean | null;

@@ -29,8 +29,8 @@ export async function runPatternInpaintingEngine(options: {
   const flux = options.engine.model === "flux-klein";
   const codex = options.engine.model === "codex";
   const typographyComposite = options.maskContext.usesKoharuTypographyComposite;
-  const composite = flux || typographyComposite;
   const owned = flux || codex;
+  const composite = owned || typographyComposite;
   const constrained = constrainedFlux || typographyComposite;
   const bubbleOptions = flux
     ? { speechBubbleWindows: options.maskContext.inpaintSpeechBubbleWindows }

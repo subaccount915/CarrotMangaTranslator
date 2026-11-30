@@ -18,6 +18,7 @@ import { McpDiscoverChaptersSchema } from "../../shared/mcpChapterDiscovery";
 import type { McpImportReceipt } from "../../shared/mcpLibraryImport";
 import { validMcpExchangeJobReferences } from "./mcpExchangeJobPolicy";
 import { validMcpOutputSyncJobReference } from "./mcpOutputSyncJobPolicy";
+import type { InpaintingModel } from "../../shared/inpaintingSettingsTypes";
 
 type JobReferenceInput = {
   id?: string;
@@ -178,7 +179,7 @@ export function validErasureJobTarget(
   kind: string,
   target: {
     engine?: "local" | "codex";
-    localModel?: "flux-klein" | "lama-manga" | "aot-inpainting";
+    localModel?: InpaintingModel;
     expectedModel?: string;
     allowExternalProcessing?: boolean;
   },

@@ -2,6 +2,7 @@ import type {
   UseLibraryActionsOptions,
   UseLibraryActionsResult,
 } from "./libraryActionTypes";
+import { useClearLibraryWorks } from "./useClearLibraryWorks";
 import { useChapterSelectionActions } from "./useChapterSelectionActions";
 import { useLibraryRenameActions } from "./useLibraryRenameActions";
 import { useLibraryReorderActions } from "./useLibraryReorderActions";
@@ -13,6 +14,10 @@ export function useLibraryActions(
   options: UseLibraryActionsOptions,
 ): UseLibraryActionsResult {
   const chapterActions = useChapterSelectionActions(options);
+  const clearLibraryWorks = useClearLibraryWorks(
+    options,
+    chapterActions.clearCurrentChapter,
+  );
   const removePage = useRemovePageAction({
     ...options,
     applyChapter: chapterActions.applyChapter,
@@ -44,5 +49,6 @@ export function useLibraryActions(
     dismissSoundEffectReviewRegion,
     restoreSoundEffectReview,
     removePage,
+    clearLibraryWorks,
   };
 }

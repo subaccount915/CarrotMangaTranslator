@@ -87,6 +87,7 @@ export function useAppSessionModel(): AppSessionViewProps {
     derivedState: chapter.derivedState,
     guidePreference: chapter.guidePreference,
     importShareActions: translation.importShareActions,
+    shareBatchActions: translation.shareBatchActions,
     importShareModal: chapter.importShareModal,
     inpaintingActions: inpainting.inpaintingActions,
     inpaintingBridge: inpainting.inpaintingBridge,

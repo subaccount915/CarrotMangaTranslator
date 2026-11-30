@@ -28,6 +28,31 @@ function region() {
 }
 
 describe("generated background differences", () => {
+  it("restricts a broad region generation to the text write mask", () => {
+    const original = canvas();
+    const generated = canvas();
+    rectangle(original, 35, 25, 10, 24, [0, 0, 0]);
+    rectangle(generated, 62, 25, 10, 24, [0, 0, 0]);
+    const permission = region();
+    const text = new Uint8Array(permission.length);
+    for (let y = 25; y < 49; y++) text.fill(1, y * 96 + 35, y * 96 + 45);
+    const before = Buffer.from(original.data);
+    const result = compositeCodexRepair(
+      original,
+      generated,
+      { x: 15, y: 15, w: 65, h: 50 },
+      permission,
+      "region",
+      undefined,
+      text,
+    );
+    expect(result.output.data[(30 * 96 + 40) * 4]).toBeGreaterThan(230);
+    for (let at = 0; at < text.length; at++)
+      if (!text[at])
+        expect(result.output.data.subarray(at * 4, at * 4 + 4)).toEqual(
+          before.subarray(at * 4, at * 4 + 4),
+        );
+  });
   it("ignores tiny tone changes while retaining a black glyph removal", () => {
     const original = canvas(),
       generated = canvas(240);

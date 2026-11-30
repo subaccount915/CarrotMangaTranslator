@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { extname, join, relative, resolve } from "node:path";
 import { resolveSourceImageFormat } from "../src/shared/sourceImageFormat";
-import { buildPageImageExportRelativePath } from "../src/main/jobs/pageImageExportNaming";
+import { buildPageImageExportRelativePath } from "./helpers/pageExportPathFixture";
 import { resolveLinkedResultPath } from "../src/main/linkedWorkspace/linkedWorkspacePaths";
 import type { PageImageExportDependencies } from "../src/main/jobs/pageImageExportPorts";
 import type { ChapterSnapshot, LibraryIndex } from "../src/shared/libraryTypes";
@@ -54,7 +54,7 @@ describe("native source-image format parity", () => {
           pageName: source,
           outputFormat: "source",
         }),
-      ).toBe(`001-Chapter\\001-${stem}.${extension}`);
+      ).toBe(join("Chapter", `001-${stem}.${extension}`));
       const root = resolve("source-format-fixture");
       const linked = resolveLinkedResultPath({
         rootPath: root,
@@ -83,7 +83,7 @@ describe("native source-image format parity", () => {
           pageName: "display.WeBp",
           sourceFileName,
         }),
-      ).toBe(`002-Title\\003-display.${extension}`);
+      ).toBe(join("Title", `003-display.${extension}`));
     },
   );
 
@@ -110,7 +110,7 @@ describe("native source-image format parity", () => {
           sourceFileName: "source.JPEG",
           outputFormat: format,
         }),
-      ).toBe(`001-Chapter\\001-display.${extension}`);
+      ).toBe(join("Chapter", `001-display.${extension}`));
     },
   );
 
@@ -124,7 +124,7 @@ describe("native source-image format parity", () => {
         sourceFileName: "source.JPEG",
         outputFormat: "psd",
       }),
-    ).toBe("001-Chapter\\001-display.psd");
+    ).toBe(join("Chapter", "001-display.psd"));
     expect(() =>
       resolveLinkedResultPath({
         rootPath: resolve("source-format-fixture"),
@@ -154,7 +154,11 @@ describe("native source-image format parity", () => {
           request,
           harness.dependencies.repository,
         );
-        expect(preview.sampleRelativePath).toBe("001-Test\\001-display.jpeg");
+        expect(preview.sampleRelativePath).toBe(
+          preserveSourceNames
+            ? join("nested", "scan.jpeg")
+            : join("Test", "001-display.jpeg"),
+        );
         const result = await harness.exportImages(
           harness.context,
           request,
@@ -176,7 +180,7 @@ describe("native source-image format parity", () => {
           });
           const name = preserveSourceNames
             ? expected.preserved
-            : `001-Test/${String(index + 1).padStart(3, "0")}-${expected.numbered}`;
+            : `Test/${String(index + 1).padStart(3, "0")}-${expected.numbered}`;
           expect(await readFile(join(harness.output, name))).toEqual(
             harness.rendered.get(page.id),
           );

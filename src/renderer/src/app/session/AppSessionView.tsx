@@ -1,3 +1,4 @@
+import { CodexBoundaryDialogHost } from "../../components/CodexBoundaryDialogHost";
 import { ImageRedactionDialogs } from "../../components/ImageRedactionDialogs";
 import { TranslationDialogs } from "../../components/TranslationDialogs";
 import React from "react";
@@ -80,25 +81,15 @@ export type AppSessionViewProps = {
 
 export function AppSessionView({
   redactionPreparationProps,
-  autoInpaintingOptionsProps,
-  blockLibraryProps,
-  commandPaletteProps,
   conditionalBatchEditorProps,
-  exportOptionsProps,
-  gatherTextProps,
   libraryDropOverlayProps,
   modalsProps,
-  pageRetranslateProps,
   panelSessionValue,
   rightRailProps,
-  shortcutHelpProps,
   sidebarProps,
   soundEffectLauncherProps,
-  soundEffectTranslationModalProps,
-  styleGuideProps,
-  regionTranslationProps,
-  translationOptionsProps,
   workspaceProps,
+  ...floatingOverlayProps
 }: AppSessionViewProps): React.JSX.Element {
   const stablePanelSessionValue = useStablePanelSessionValue(panelSessionValue);
   const workspaceView = useWorkspaceViewState(workspaceProps);
@@ -135,19 +126,15 @@ export function AppSessionView({
         />
         <MemoizedAppModals {...modalsProps} />
       </main>
-      <MemoizedSessionFloatingOverlays
-        autoInpaintingOptionsProps={autoInpaintingOptionsProps}
-        blockLibraryProps={blockLibraryProps}
-        commandPaletteProps={commandPaletteProps}
-        exportOptionsProps={exportOptionsProps}
-        gatherTextProps={gatherTextProps}
-        pageRetranslateProps={pageRetranslateProps}
-        shortcutHelpProps={shortcutHelpProps}
-        soundEffectTranslationModalProps={soundEffectTranslationModalProps}
-        styleGuideProps={styleGuideProps}
-        regionTranslationProps={regionTranslationProps}
-        translationOptionsProps={translationOptionsProps}
+      <CodexBoundaryDialogHost
+        currentChapterId={rightRailProps.currentChapter?.id}
+        jobActive={rightRailProps.jobActive}
+        lockedPageIds={sidebarProps.lockedPageIds}
+        onOpenChapter={sidebarProps.onOpenChapter}
+        onApply={rightRailProps.onApplyCodexErasureResult}
+        onSelectPage={sidebarProps.onSelectPage}
       />
+      <MemoizedSessionFloatingOverlays {...floatingOverlayProps} />
       {conditionalBatchEditorProps ? (
         <ConditionalBatchEditor {...conditionalBatchEditorProps} />
       ) : (

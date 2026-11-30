@@ -3,11 +3,16 @@ import { segmentNaturalTextGraphemes } from "../../../shared/naturalTextLayoutSe
 const VERTICAL_ASCII_SPACE_EM = 0.5;
 const VERTICAL_IDEOGRAPHIC_SPACE_EM = 1;
 const VERTICAL_DASH_SYMBOLS = new Set(["—", "―"]);
-const VERTICAL_WAVE_SYMBOLS = new Set(["〜", "～", "∼"]);
+const VERTICAL_WAVE_SYMBOLS = new Set(["~", "〜", "～", "∼"]);
 const VERTICAL_UPRIGHT_SYMBOLS = new Set(["♡", "♥", "♪", "♬"]);
+const VERTICAL_SIDEWAYS_BRACKETS = new Set(
+  Array.from("()（）[]［］{}｛｝〈〉《》『』【】〔〕〖〗〘〙〚〛"),
+);
+const VERTICAL_SIDEWAYS_LINE_SYMBOLS = new Set(Array.from("-‐‑‒–−－﹣"));
 const VERTICAL_COMBINED_PUNCTUATION = new Set(["!!", "!?", "?!", "??"]);
 const VERTICAL_ELLIPSIS_PRESENTATION = "︙";
 const VERTICAL_WAVE_PRESENTATION = "︴";
+const VERTICAL_DOT_SPACING_EM = 0.26;
 
 /**
  * U+FE34 (︴) outline from the bundled Huninn font. The renderer normalizes
@@ -53,6 +58,8 @@ export type VerticalTextSpacingToken = {
     | "dash"
     | "dot"
     | "ellipsis"
+    | "bracket"
+    | "sideways-line"
     | "rotate"
     | "upright";
 };
@@ -71,6 +78,15 @@ export function tokenizeVerticalTextSpacing(
   const graphemes = segmentNaturalTextGraphemes(text);
   for (let index = 0; index < graphemes.length; index += 1) {
     const character = graphemes[index];
+    if (isVerticalDot(character) && isVerticalDot(graphemes[index + 1])) {
+      flushPlain();
+      let end = index + 2;
+      while (isVerticalDot(graphemes[end])) end += 1;
+      const dots = graphemes.slice(index, end).join("");
+      tokens.push(createSymbolToken(dots, dots, "ellipsis", "ellipsis"));
+      index = end - 1;
+      continue;
+    }
     const combinedPunctuation = `${character}${graphemes[index + 1] ?? ""}`;
     if (VERTICAL_COMBINED_PUNCTUATION.has(combinedPunctuation)) {
       flushPlain();
@@ -103,6 +119,16 @@ export function tokenizeVerticalTextSpacing(
   return tokens;
 }
 
+function isVerticalDot(character: string | undefined): boolean {
+  return character === "." || character === "．";
+}
+
+/** Keep the original dot count while fitting consecutive dots into a compact run. */
+export function verticalDotRunAdvanceEm(text: string): number | undefined {
+  if (!/^[.．]{2,}$/u.test(text)) return undefined;
+  return 0.48 + (Array.from(text).length - 1) * VERTICAL_DOT_SPACING_EM;
+}
+
 function readVerticalDashRun(
   graphemes: string[],
   startIndex: number,
@@ -131,6 +157,8 @@ function createVerticalPresentationToken(
       kind: "ideographic",
     };
   }
+  const orientedGlyph = createVerticalOrientedGlyph(character);
+  if (orientedGlyph) return orientedGlyph;
   if (character === "…" || character === "⋯" || character === "︙") {
     return createSymbolToken(
       character,
@@ -152,6 +180,18 @@ function createVerticalPresentationToken(
   }
   if (VERTICAL_UPRIGHT_SYMBOLS.has(character)) {
     return createSymbolToken(character, character, "upright");
+  }
+  return null;
+}
+
+function createVerticalOrientedGlyph(
+  character: string,
+): VerticalTextSpacingToken | null {
+  if (VERTICAL_SIDEWAYS_BRACKETS.has(character)) {
+    return { text: character, displayText: character, kind: "bracket" };
+  }
+  if (VERTICAL_SIDEWAYS_LINE_SYMBOLS.has(character)) {
+    return { text: character, displayText: character, kind: "sideways-line" };
   }
   return null;
 }
@@ -196,6 +236,13 @@ export function resolveVerticalGraphemeAdvancePx(
   defaultAdvancePx: number,
   letterSpacingPx: number,
 ): number {
+  const dotRunAdvance = verticalDotRunAdvanceEm(grapheme);
+  if (dotRunAdvance !== undefined) {
+    return Math.max(1, fontSizePx * dotRunAdvance + letterSpacingPx);
+  }
+  if (grapheme === "~") {
+    return Math.max(1, fontSizePx + letterSpacingPx);
+  }
   if (grapheme === " ") {
     return Math.max(1, fontSizePx * VERTICAL_ASCII_SPACE_EM + letterSpacingPx);
   }

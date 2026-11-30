@@ -8,6 +8,12 @@ import { dilateBinaryMaskDisk } from "./patternMaskMorphology";
 import { codexRepairDifference } from "./codexRepairDifference";
 import { matchCodexRepairTone } from "./codexRepairTone";
 
+export class CodexRepairCoverageError extends Error {
+  constructor() {
+    super("Codex 결과가 선택 영역을 완전히 덮지 못했습니다.");
+  }
+}
+
 /** No model calls: align one generated result and preserve unchanged source pixels. */
 export function compositeCodexRepair(
   original: Raster,
@@ -16,6 +22,7 @@ export function compositeCodexRepair(
   permission: Uint8Array,
   mode: "region" | "paint",
   paintedCore?: Uint8Array,
+  compositePermission?: Uint8Array,
 ) {
   const rough = codexRepairDifference(original, candidate, permission);
   const alignmentMask =
@@ -29,7 +36,7 @@ export function compositeCodexRepair(
     alignmentMask,
   );
   if (!registration.supported || !registration.opaque)
-    throw new Error("Codex 결과가 선택 영역을 완전히 덮지 못했습니다.");
+    throw new CodexRepairCoverageError();
   const aligned = { ...original, data: Buffer.from(original.data) };
   compositeRegisteredPatch(
     aligned,
@@ -39,11 +46,12 @@ export function compositeCodexRepair(
     registration.transform,
   );
   const tone = matchCodexRepairTone(original, aligned, alignmentMask);
+  const paint = paintedCore ?? permission;
   const difference = codexRepairDifference(
     original,
     tone.output,
-    permission,
-    mode === "paint" ? (paintedCore ?? permission) : undefined,
+    compositePermission ?? permission,
+    mode === "paint" ? paint : compositePermission,
   );
   const output = { ...original, data: Buffer.from(original.data) };
   for (let at = 0; at < permission.length; at++) {
@@ -56,5 +64,13 @@ export function compositeCodexRepair(
       );
     }
   }
-  return { output, registration, difference, tone: tone.curves };
+  const mismatch =
+    mode === "paint" && !registration.accepted
+      ? {
+          source: original,
+          registered: aligned,
+          paintedMask: paint,
+        }
+      : undefined;
+  return { output, registration, difference, tone: tone.curves, mismatch };
 }

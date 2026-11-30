@@ -584,22 +584,80 @@ ko: 생긋
     expect(items).toEqual([]);
   });
 
-  it("accepts only the selected-region single item payload shape", () => {
-    expect(() => parseRegionSingleItem("[]")).toThrow(
+  it.each(["item", "items", "array"])(
+    "merges selected-region %s arrays into one multiline block",
+    (shape) => {
+      const entries = [
+        {
+          x1: 50,
+          y1: 90,
+          x2: 100,
+          y2: 120,
+          source: "一行目",
+          target: "첫 줄",
+          confidence: 0.9,
+        },
+        {
+          x1: 10,
+          y1: 20,
+          x2: 80,
+          y2: 70,
+          jp: "二行目",
+          ko: "둘째 줄",
+          confidence: 0.8,
+        },
+        {
+          x1: 30,
+          y1: 130,
+          x2: 90,
+          y2: 160,
+          jp: "三行目",
+          ko: "셋째 줄",
+          confidence: 0.95,
+        },
+      ];
+      const payload = shape === "array" ? entries : { [shape]: entries };
+      const raw = `\`\`\`json\n${JSON.stringify(payload)}\n\`\`\``;
+      const items = normalizeRegionSingleItem(parseRegionSingleItem(raw));
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        bbox: { x: 10, y: 20, w: 90, h: 140 },
+        sourceText: "一行目\n二行目\n三行目",
+        translatedText: "첫 줄\n둘째 줄\n셋째 줄",
+        confidence: 0.8,
+      });
+      expect(items[0].translatedText.endsWith("\n")).toBe(false);
+    },
+  );
+
+  it("treats empty region arrays as no text and rejects incomplete entries", () => {
+    expect(normalizeRegionSingleItem(parseRegionSingleItem("[]"))).toEqual([]);
+    expect(
+      normalizeRegionSingleItem(parseRegionSingleItem('{"item":[]}')),
+    ).toEqual([]);
+    expect(() =>
+      normalizeRegionSingleItem(
+        parseRegionSingleItem(
+          JSON.stringify({
+            item: [
+              { x1: 0, y1: 0, x2: 20, y2: 20, jp: "はい", ko: "네" },
+              { jp: "いいえ", ko: "아니요" },
+            ],
+          }),
+        ),
+      ),
+    ).toThrow(/item object is incomplete/);
+    expect(() => parseRegionSingleItem('{"item":[null]}')).toThrow(
       /Region response contract violation/,
     );
+  });
+
+  it("rejects unrelated selected-region payload shapes", () => {
     expect(() =>
       parseRegionSingleItem(JSON.stringify({ item: null, extra: true })),
     ).toThrow(/Region response contract violation/);
     expect(() =>
       parseRegionSingleItem(JSON.stringify({ text: "こんにちは" })),
-    ).toThrow(/Region response contract violation/);
-    expect(() =>
-      parseRegionSingleItem(
-        JSON.stringify({
-          item: [],
-        }),
-      ),
     ).toThrow(/Region response contract violation/);
   });
 });

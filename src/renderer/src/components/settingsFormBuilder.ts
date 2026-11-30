@@ -9,6 +9,7 @@ import type {
   FluxMode,
   GemmaVramMode,
   InpaintingModel,
+  InpaintingMaskDetector,
   LlamaRuntimeProfile,
   ModelProvider,
   ModelSource,
@@ -109,6 +110,7 @@ type BuildSettingsFromFormInput = {
   ocrGpuBackend: OcrGpuBackend;
   ocrQualityMode: OcrQualityMode;
   inpaintingModel: InpaintingModel;
+  maskDetector?: InpaintingMaskDetector;
   fluxBackend: FluxBackend;
   fluxMode: FluxMode;
   allowUnsafeLowMemoryFlux: boolean;
@@ -179,15 +181,7 @@ export function buildSettingsFromForm(
       locale: input.uiLocale,
       wheelZoomSensitivityPercent: input.wheelZoomSensitivityPercent,
     },
-    inpainting: {
-      ...input.initialSettings.inpainting,
-      model: input.inpaintingModel,
-      fluxBackend: input.fluxBackend,
-      fluxMode: input.fluxMode,
-      allowUnsafeLowMemoryFlux: input.allowUnsafeLowMemoryFlux,
-      bubbleLayoutPaddingRatio: input.bubbleLayoutPaddingRatio,
-      koharuBackend: input.initialSettings.inpainting?.koharuBackend ?? "auto",
-    },
+    inpainting: buildInpaintingSettings(input),
     keybindings: input.keybindings,
     blockFormatDefaults: input.blockFormatDefaults,
     blockStylePresetGroups:
@@ -269,5 +263,21 @@ function buildApiSettings(input: BuildSettingsFromFormInput) {
       ...input.apiProfiles,
       [input.apiProvider]: activeProfile,
     },
+  };
+}
+
+function buildInpaintingSettings(
+  input: Parameters<typeof buildSettingsFromForm>[0],
+): AppSettings["inpainting"] {
+  return {
+    ...input.initialSettings.inpainting,
+    model: input.inpaintingModel,
+    maskDetector:
+      input.maskDetector ?? input.initialSettings.inpainting?.maskDetector,
+    fluxBackend: input.fluxBackend,
+    fluxMode: input.fluxMode,
+    allowUnsafeLowMemoryFlux: input.allowUnsafeLowMemoryFlux,
+    bubbleLayoutPaddingRatio: input.bubbleLayoutPaddingRatio,
+    koharuBackend: input.initialSettings.inpainting?.koharuBackend ?? "auto",
   };
 }

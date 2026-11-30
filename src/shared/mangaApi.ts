@@ -10,6 +10,13 @@ import type {
   AppUpdatePreparation,
   AppUpdateAcknowledgement,
 } from "./appUpdate";
+import type {
+  ApplyCodexErasureResultRequest,
+  CodexErasureResultPreview,
+  CodexErasureResultSummary,
+  GetCodexErasureResultRequest,
+  ListCodexErasureResultsRequest,
+} from "./codexErasureResults";
 import type { EditPageOrganizationRequest } from "./pageOrganization";
 import type { ExportPreferences } from "./exportPreferences";
 import type {
@@ -26,6 +33,8 @@ import type {
   ApplyInpaintingHistoryTransactionResult,
   InpaintingColorSampleRequest,
   InpaintingColorSampleResult,
+  InpaintingMaskRun,
+  InpaintingTextMaskRequest,
   InpaintingRetouchRequest,
   InpaintingRetouchResult,
   InpaintingRevertRequest,
@@ -78,6 +87,7 @@ import type {
   SavePagesBlocksRequest,
   SaveTextFileRequest,
   SaveTextFileResult,
+  WorkShareBatchPreview,
   WorkShareExportRequest,
   WorkShareExportResult,
   WorkShareImportPreview,
@@ -372,6 +382,11 @@ export interface MangaApi extends McpApi, ChatApi, ClaudeApi, GrokApi {
     request: WorkShareExportRequest,
   ) => Promise<WorkShareExportResult | null>;
   previewWorkShareImport: () => Promise<WorkShareImportPreview | null>;
+  previewWorkShareFolder: () => Promise<WorkShareBatchPreview | null>;
+  importWorkShareBatchItem: (
+    batchId: string,
+    itemId: string,
+  ) => Promise<WorkShareImportResult>;
   importWorkShare: (
     request: WorkShareImportRequest,
   ) => Promise<WorkShareImportResult>;
@@ -437,6 +452,9 @@ export interface MangaApi extends McpApi, ChatApi, ClaudeApi, GrokApi {
     title: string,
     moveResultFolders?: boolean,
   ) => Promise<LibraryIndex>;
+  clearLibraryWorks: (
+    confirmedIds: string[],
+  ) => Promise<{ library: LibraryIndex; archivePath: string }>;
   deleteWork: (
     workId: string,
     removeCustomOutputs?: boolean,
@@ -594,6 +612,18 @@ export interface MangaApi extends McpApi, ChatApi, ClaudeApi, GrokApi {
   sampleInpaintingColor: (
     request: InpaintingColorSampleRequest,
   ) => Promise<InpaintingColorSampleResult>;
+  listCodexErasureResults: (
+    request: ListCodexErasureResultsRequest,
+  ) => Promise<CodexErasureResultSummary[]>;
+  getCodexErasureResult: (
+    request: GetCodexErasureResultRequest,
+  ) => Promise<CodexErasureResultPreview>;
+  applyCodexErasureResult: (
+    request: ApplyCodexErasureResultRequest,
+  ) => Promise<InpaintingRetouchResult>;
+  selectInpaintingTextMask: (
+    request: InpaintingTextMaskRequest,
+  ) => Promise<InpaintingMaskRun[]>;
   exportPageImages: (
     request: PageImageExportRequest,
   ) => Promise<PageImageExportResult | null>;

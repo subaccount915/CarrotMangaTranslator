@@ -13,17 +13,25 @@ import type { AppSettings } from "../../shared/settingsTypes";
 import { startCodexImageSession } from "../codexImageSession";
 import type { CodexAppServerClient } from "../codexAppServerClient";
 import { generateCodexErasedCrop } from "../pipeline/codexTypesettingImageRequest";
-import { compositeCodexRepair } from "./codexRepairComposite";
+import { pasteCodexRepair } from "./codexRepairPaste";
+import { fitCodexGeneratedCanvas } from "./codexRepairCanvas";
 import {
   planCodexRepairTiles,
   prepareCodexRepairMask,
   prepareCodexErasureTargets,
+  codexMaskValue,
 } from "./codexRepairTiles";
+import {
+  recordCodexRepair,
+  retryCodexRegistration,
+} from "./codexRegistrationRetry";
 import { isolateMaskToWindow } from "./imageRaster";
 import { expandWindowMaskToPage } from "./inpaintingWindowMask";
 import { expandRect, type PixelRect } from "./maskGeometry";
 import type {
   InpaintingEngine,
+  CodexCaptureAttempt,
+  CapturedCodexImage,
   CodexRepairRequest as Request,
 } from "./inpaintingEngine";
 import type { CodexErasureTarget } from "../application/codexTypesettingContracts";
@@ -34,7 +42,9 @@ import {
   type CodexNativePageContext,
 } from "./codexNativePageContext";
 
-type Client = Pick<CodexAppServerClient, "runEphemeralTurn">;
+type Client = Pick<CodexAppServerClient, "runEphemeralTurn"> & {
+  imageGenerationModel?: AppSettings["codex"]["imageGenerationModel"];
+};
 
 export async function acquireCodexInpaintingEngine(
   paths: AppPaths,
@@ -58,7 +68,7 @@ export async function acquireCodexInpaintingEngine(
   return { engine, release: engine.dispose };
 }
 
-/** One generation per planned native tile; no fallback or repair loop. */
+/** Rejected large painted tiles may be retried once as smaller native tiles. */
 export function createCodexInpaintingEngine(
   client: Client,
   directory: string,
@@ -86,6 +96,7 @@ export function createCodexInpaintingEngine(
         signal: options?.signal ?? signal,
         protectedMask,
         targets: options.codexTargets,
+        onCodexImage: options.onCodexImage,
       };
       if (protectedMask && protectedMask.length !== width * height)
         throw new Error("제외 영역의 이미지 크기가 다릅니다.");
@@ -130,7 +141,7 @@ export function createCodexInpaintingEngine(
 async function inpaintCodexWindow(
   client: Client,
   directory: string,
-  request: Request,
+  request: Request & { generation: CodexCaptureAttempt },
   window: PixelRect,
   index: string,
   rect: PixelRect,
@@ -139,12 +150,8 @@ async function inpaintCodexWindow(
     width: request.width,
     height: request.height,
   });
-  const crop = source.crop({
-    x: rect.x,
-    y: rect.y,
-    width: rect.w,
-    height: rect.h,
-  });
+  const { x, y, w, h } = rect;
+  const crop = source.crop({ x, y, width: w, height: h });
   const mask = cropMask(request, rect);
   await writeFile(join(directory, `source-${index}.png`), crop.toPNG());
   await writeFile(
@@ -165,12 +172,16 @@ async function inpaintCodexWindow(
   if (decoded.isEmpty())
     throw new Error("Codex 원문 제거 결과를 읽지 못했습니다.");
   const generated = decoded.getSize();
+  // Painted output already passed the transport's exact-size check and padding removal.
+  let captured: CapturedCodexImage | undefined;
+  const { onCodexImage, generation } = request;
+  if (request.mode === "paint" && onCodexImage) {
+    captured = await onCodexImage({ png: output, rect, ...generation });
+    request.signal.throwIfAborted();
+  }
   const aspectMismatch =
     Math.abs(Math.log(generated.width / generated.height / (rect.w / rect.h))) >
     0.025;
-  const candidate = PNG.sync.read(
-    decoded.resize({ width: rect.w, height: rect.h, quality: "best" }).toPNG(),
-  );
   const original = PNG.sync.read(crop.toPNG());
   const erase = {
     x: Math.max(0, window.x - rect.x),
@@ -182,104 +193,38 @@ async function inpaintCodexWindow(
       Math.min(rect.y + rect.h, window.y + window.h) -
       Math.max(rect.y, window.y),
   };
-  const repair = compositeCodexRepair(
+  const { repair, canvasFit } = fitCodexGeneratedCanvas(
+    decoded,
     original,
-    candidate,
     erase,
-    mask.permission,
+    mask,
     request.mode,
-    mask.core,
+    aspectMismatch,
   );
-  await recordRepair(
+  await recordCodexRepair(
     directory,
     index,
     {
       rect,
       erase,
       mode: request.mode,
-      generatedSize: decoded.getSize(),
+      generatedSize: generated,
       aspectMismatch,
+      canvasFit,
     },
     repair,
+    request,
+    captured,
   );
-  pasteRepair(request, rect, repair);
-}
-
-async function recordRepair(
-  directory: string,
-  index: string,
-  geometry: {
-    rect: PixelRect;
-    erase: PixelRect;
-    mode: Request["mode"];
-    generatedSize: { width: number; height: number };
-    aspectMismatch: boolean;
-  },
-  repair: ReturnType<typeof compositeCodexRepair>,
-) {
-  await writeFile(
-    join(directory, `splice-${index}-${randomUUID()}.json`),
-    JSON.stringify({
-      ...geometry,
-      registration: repair.registration,
-      thresholds: repair.difference.thresholds,
-      tone: repair.tone,
-      changedPixels: repair.difference.changedPixels,
-    }),
-  );
-  if (geometry.aspectMismatch && !repair.registration.accepted) {
-    const { generatedSize: generated, rect } = geometry;
-    throw new Error(
-      `생성된 배경(${generated.width}×${generated.height})을 작업 영역(${rect.w}×${rect.h})에 맞춰도 원본 경계가 맞지 않습니다. 이 영역은 보류했습니다.`,
-    );
-  }
-  // Misaligned context is not image noise. An inflated noise threshold can
-  // suppress most removed glyphs while leaving a few changed pixels behind.
-  // Those few pixels must not turn an unusable splice into a successful edit.
-  if (
-    (repair.difference.changedPixels === 0 ||
-      (repair.difference.thresholds.fine > 72 &&
-        repair.difference.thresholds.coarse > 42)) &&
-    repair.registration.samples >= 32 &&
-    repair.registration.contextErrorAfter > 0.06 &&
-    repair.registration.boundary.worst > 0.12
-  )
-    throw new Error(
-      "생성된 배경의 구도·경계가 원본과 맞지 않아 적용하지 못했습니다.",
-    );
-}
-
-function pasteRepair(
-  request: Request,
-  rect: PixelRect,
-  repair: ReturnType<typeof compositeCodexRepair>,
-) {
-  const repairedPng = Object.assign(
-    new PNG({ width: rect.w, height: rect.h }),
-    repair.output,
-  );
-  const pixels = nativeImage
-    .createFromBuffer(PNG.sync.write(repairedPng))
-    .toBitmap();
-  for (let y = 0; y < rect.h; y++) {
-    for (let x = 0; x < rect.w; x++) {
-      if (!repair.difference.opacity[y * rect.w + x]) continue;
-      if (request.protectedMask?.[(y + rect.y) * request.width + x + rect.x])
-        continue;
-      const from = (y * rect.w + x) * 4;
-      pixels.copy(
-        request.bitmap,
-        ((y + rect.y) * request.width + x + rect.x) * 4,
-        from,
-        from + 4,
-      );
-    }
-  }
+  pasteCodexRepair(request, rect, repair);
 }
 
 function cropMask(request: Request, rect: PixelRect) {
   const image = new PNG({ width: rect.w, height: rect.h });
   const permission = new Uint8Array(rect.w * rect.h);
+  const compositePermission = request.writeMask
+    ? new Uint8Array(permission.length)
+    : undefined;
   const core = request.paintedCore
     ? new Uint8Array(permission.length)
     : undefined;
@@ -291,10 +236,14 @@ function cropMask(request: Request, rect: PixelRect) {
       image.data.fill(value, offset, offset + 3);
       image.data[offset + 3] = 255;
       permission[y * rect.w + x] = value ? 1 : 0;
+      if (compositePermission)
+        compositePermission[y * rect.w + x] = Number(
+          Boolean(value * codexMaskValue(request.writeMask, at)),
+        );
       if (core)
         core[y * rect.w + x] = value && request.paintedCore?.[at] ? 1 : 0;
     }
-  return { image, permission, core };
+  return { image, permission, compositePermission, core };
 }
 
 function permittedPixel(request: Request, at: number): boolean {
@@ -327,10 +276,14 @@ function windowRequest(
   const constraint = options.compositeConstraints?.[index];
   const expand = (mask: NonNullable<typeof owned>) =>
     expandWindowMaskToPage(mask, request.width, request.height);
+  const ownedMask = owned ? expand(owned) : undefined;
+  const composite = options.compositeMasks?.[index];
   return {
     ...request,
-    mask: owned
-      ? expand(owned)
+    mask: ownedMask
+      ? request.mode === "paint"
+        ? ownedMask.map((value, pixel) => value & request.mask[pixel])
+        : ownedMask
       : isolateMaskToWindow(
           request.mask,
           request.width,
@@ -339,6 +292,10 @@ function windowRequest(
             : window,
         ),
     constraint: constraint ? expand(constraint) : undefined,
+    writeMask:
+      request.mode === "region" && composite
+        ? expand(composite)
+        : request.paintedCore,
   };
 }
 
@@ -354,8 +311,7 @@ async function tryNativeContext(
 ): Promise<boolean> {
   const { client, directory, signal, protectedMask, nativeContext } = owner;
   const [bitmap, width, height, mask, windows, options] = args;
-  if (!nativeContext || Math.max(width, height) <= Math.min(width, height) * 3)
-    return false;
+  if (!nativeContext) return false;
   await inpaintWithNativePageContext(
     nativeContext,
     (keep) =>
@@ -388,6 +344,7 @@ async function inpaintWindows(
       request.width,
       request.height,
       owned.mask,
+      owned.mode,
     );
     await writeFile(
       join(directory, `tiles-${attemptId}-${index}.json`),
@@ -395,16 +352,32 @@ async function inpaintWindows(
     );
     for (const [tileIndex, tile] of tiles.entries()) {
       request.signal.throwIfAborted();
-      await inpaintCodexWindow(
-        client,
+      const id = `${attemptId}-${index}-${tileIndex}`;
+      await retryCodexRegistration(
         directory,
-        {
-          ...owned,
-          tileBounds: tiles.length > 1 ? tile.writeBounds : undefined,
+        id,
+        owned,
+        tile,
+        async (part, retryIndex, initialResultId) => {
+          await inpaintCodexWindow(
+            client,
+            directory,
+            {
+              ...owned,
+              generation: {
+                attempt: retryIndex === null ? "initial" : "retry",
+                initialResultId,
+              },
+              tileBounds:
+                retryIndex === null && tiles.length === 1
+                  ? undefined
+                  : part.writeBounds,
+            },
+            retryIndex === null ? window : part.writeBounds,
+            retryIndex === null ? id : `${id}-retry-${retryIndex}`,
+            part.cropBounds,
+          );
         },
-        window,
-        `${attemptId}-${index}-${tileIndex}`,
-        tile.cropBounds,
       );
     }
   }

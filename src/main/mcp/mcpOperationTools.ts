@@ -1,3 +1,4 @@
+import { INPAINTING_MODELS } from "../../shared/inpaintingSettingsTypes";
 import { createMcpJobFileTool } from "./mcpJobFileTool";
 import { createMcpJobRecoveryTools } from "./mcpJobRecoveryTools";
 import { z } from "zod";
@@ -27,9 +28,7 @@ const targetSchema = z
     pageId: z.string(),
     contextMode: z.enum(["none", "saved"]).optional(),
     engine: z.enum(["local", "codex"]).optional(),
-    localModel: z
-      .enum(["flux-klein", "lama-manga", "aot-inpainting"])
-      .optional(),
+    localModel: z.enum(INPAINTING_MODELS).optional(),
     expectedModel: z.string().min(1).max(128).optional(),
     allowExternalProcessing: z.boolean().optional(),
     blockId: z
@@ -145,7 +144,7 @@ const erasureInputProperties = {
   expectedModel: { type: "string", minLength: 1, maxLength: 128 },
   localModel: {
     type: "string",
-    enum: ["flux-klein", "lama-manga", "aot-inpainting"],
+    enum: INPAINTING_MODELS,
     description:
       "Task-local eraser override; does not change global settings. Only for local engine.",
   },

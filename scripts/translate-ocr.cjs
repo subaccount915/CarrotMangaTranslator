@@ -6,6 +6,15 @@ const { parseArgs } = require("node:util");
 const {
   buildFaithfulTranslationRules,
 } = require("../src/main/runtime/prompts/translation-rules.cjs");
+const {
+  translateJapaneseChapterSubtitle,
+} = require("./manga-chapter-subtitle.cjs");
+const { verifyMangaDialogue } = require("./manga-ocr-fidelity.cjs");
+const {
+  escapeHtml,
+  wrapChapter,
+  readTranslation,
+} = require("./ocr-translation-html.cjs");
 
 /** @typedef {NonNullable<ReturnType<typeof readOptions>>[number]} TranslationConfig */
 /** @typedef {import("../src/shared/reviewTable").ReviewRow} ReviewRow */
@@ -55,6 +64,8 @@ function readOptions() {
     options: {
       engine: { type: "string", multiple: true },
       note: { type: "string" },
+      "chapter-subtitle": { type: "boolean" },
+      "verify-dialogue": { type: "boolean" },
       retranslate: { type: "boolean" },
       compare: { type: "boolean" },
       input: { type: "string", multiple: true },
@@ -122,6 +133,16 @@ function readOptions() {
       target,
       model: values.model ?? defaults.model,
       note: values.note,
+      verifyDialogue:
+        values["verify-dialogue"] &&
+        engine === "gemma" &&
+        source === "ja" &&
+        target === "ko",
+      chapterSubtitle:
+        values["chapter-subtitle"] &&
+        source === "ja" &&
+        target === "ko" &&
+        !["plamo", "deeplx", "m2m100"].includes(engine),
       retranslate: values.retranslate,
       compare: values.compare,
       comparisonLabel: values.engine
@@ -191,51 +212,6 @@ async function planFiles(config) {
   }
   if (config.outputDir) await mkdir(config.outputDir, { recursive: true });
   return files;
-}
-
-/** @param {string} text */
-function escapeHtml(text) {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-/** @param {string} text */
-function unescapeHtml(text) {
-  return text
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
-}
-
-/** @param {string} input @param {string} section */
-function wrapChapter(input, section) {
-  return `<main id="${section}">\n${input}\n</main>`;
-}
-
-/** @param {string} output @param {string[]} ids */
-function readTranslation(output, ids) {
-  const document = /^<main id="번역">\s*([\s\S]*?)\s*<\/main>$/.exec(
-    output.trim(),
-  );
-  if (!document)
-    throw new Error('Expected a complete <main id="번역"> document.');
-  const body = document[1];
-  const entries = [...body.matchAll(/<p id="([^"]+)">([^<]*)<\/p>/g)];
-  if (
-    body.replace(/<p id="[^"]+">[^<]*<\/p>/g, "").trim() ||
-    entries.length !== ids.length ||
-    entries.some((entry, index) => entry[1] !== ids[index] || !entry[2].trim())
-  ) {
-    throw new Error(
-      `Chapter alignment failed (expected ${ids.length} ordered IDs, got ${entries.length} paragraphs).`,
-    );
-  }
-  return entries.map((entry) => unescapeHtml(entry[2].trim()));
 }
 
 /** @param {string} output @param {string[]} ids */
@@ -424,6 +400,21 @@ function readDeepLxTranslation(data) {
 }
 
 /** @param {TranslationConfig} config @param {ReviewRow[]} rows */
+async function translateAndVerifyRows(config, rows) {
+  const unchanged = new Set(
+    config.retranslate
+      ? []
+      : rows.filter(({ translated_text }) => translated_text.trim()),
+  );
+  const completed = await translateRows(config, rows);
+  if (config.verifyDialogue)
+    await verifyMangaDialogue(rows, unchanged, (instruction, input) =>
+      translateDocument(config, instruction, input),
+    );
+  return completed;
+}
+
+/** @param {TranslationConfig} config @param {ReviewRow[]} rows */
 async function translateRows(config, rows) {
   /** @type {Map<string, ReviewRow[]>} */
   const chapters = new Map();
@@ -582,7 +573,12 @@ async function prepareReviewOutput(
     console.log(`Using existing output ${output}`);
     return result;
   }
-  const completed = await translateRows(config, rows);
+  const completed = config.chapterSubtitle
+    ? await translateJapaneseChapterSubtitle(
+        (instruction, source) => translateDocument(config, instruction, source),
+        rows,
+      )
+    : await translateAndVerifyRows(config, rows);
   await writeFile(output, serializeReviewRows(rows, "tsv"), { flag: "wx" });
   console.log(`Saved ${completed} translations to ${output}`);
   return rows;

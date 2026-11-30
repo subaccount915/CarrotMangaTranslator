@@ -2,10 +2,19 @@ import { acquireModelWorkload } from "../runtimeSupport/modelWorkload";
 import type { AppPaths } from "../appPaths";
 import { totalmem } from "node:os";
 import type {
+  BallonsInpaintingModel,
   FluxBackend,
   FluxMode,
+  InpaintingMaskDetector,
   InpaintingModel,
   KoharuInpaintingBackend,
+} from "../../shared/inpaintingSettingsTypes";
+import {
+  QWEN_INPAINTING_MODEL,
+  QWEN_ABLITERATED_INPAINTING_MODEL,
+  isLocalExtraInpaintingModel,
+  isQwenInpaintingModel,
+  resolveInpaintingMaskDetector,
 } from "../../shared/inpaintingSettingsTypes";
 import type {
   InpaintingEngine,
@@ -21,6 +30,10 @@ import {
 } from "./koharuEnginePool";
 import { normalizeComputeGpuIndex } from "../../shared/gpuSettings";
 import { assertModelCleanupComplete } from "../runtimeSupport/modelCleanupBarrier";
+import { prepareBallonsInpaintingEngine } from "./ballonsEngine";
+import { createBallonsCtdMask } from "./ballonsCtdMask";
+import { prepareLocalExtraInpaintingEngine } from "./localExtraInpaintingEngine";
+import { prepareQwenInpaintingEngine } from "./qwenEngine";
 
 export type InpaintingEngineLease = {
   engine: InpaintingEngine;
@@ -50,6 +63,7 @@ export async function acquireInpaintingEngine(
   options: {
     appPaths: AppPaths;
     model: InpaintingModel;
+    maskDetector?: InpaintingMaskDetector;
     fluxBackend?: FluxBackend;
     fluxMode?: FluxMode;
     koharuBackend?: KoharuInpaintingBackend;
@@ -61,19 +75,33 @@ export async function acquireInpaintingEngine(
   dependencies: InpaintingEnginePoolDependencies = defaultDependencies,
 ): Promise<InpaintingEngineLease> {
   const { signal, onProgress: _progress, ...identity } = options;
+  const maskDetector = resolveInpaintingMaskDetector(
+    options.model,
+    options.maskDetector,
+  );
   const lease = await acquireModelWorkload(
     "inpainting",
-    JSON.stringify(identity),
+    JSON.stringify({ ...identity, maskDetector }),
     signal,
     async (groupSignal) => {
       const value = await acquireNativeEngine(
         { ...options, signal: groupSignal },
         dependencies,
       );
+      const detector =
+        maskDetector !== "carrot"
+          ? createBallonsCtdMask(options.appPaths, maskDetector)
+          : undefined;
       return {
-        value: value.engine,
+        value: detector
+          ? { ...value.engine, automaticMask: detector.mask }
+          : value.engine,
         release: async () => {
-          await value.release();
+          try {
+            await detector?.dispose();
+          } finally {
+            await value.release();
+          }
         },
       };
     },
@@ -114,6 +142,24 @@ async function acquireNativeEngine(
   }
   await dependencies.disposeFlux("switch-to-koharu");
   options.signal?.throwIfAborted();
+  if (isLocalExtraInpaintingModel(options.model)) {
+    await dependencies.disposeKoharu("switch-to-local-extra");
+    options.signal?.throwIfAborted();
+    const engine = await prepareLocalExtraInpaintingEngine(
+      options.appPaths,
+      options.model,
+      options.signal,
+    );
+    return { engine, release: () => engine.dispose() };
+  }
+  if (options.model !== "lama-manga" && options.model !== "aot-inpainting") {
+    return acquireExternalInpaintingEngine(
+      options.appPaths,
+      options.model,
+      dependencies.disposeKoharu,
+      options.signal,
+    );
+  }
   return workloadLease(
     await dependencies.acquireKoharu({
       appPaths: options.appPaths,
@@ -125,6 +171,32 @@ async function acquireNativeEngine(
     }),
     dependencies.disposeKoharu,
   );
+}
+
+async function acquireExternalInpaintingEngine(
+  paths: AppPaths,
+  model:
+    | BallonsInpaintingModel
+    | typeof QWEN_INPAINTING_MODEL
+    | typeof QWEN_ABLITERATED_INPAINTING_MODEL,
+  disposeKoharu: InpaintingEnginePoolDependencies["disposeKoharu"],
+  signal?: AbortSignal,
+): Promise<InpaintingEngineLease> {
+  const qwen = isQwenInpaintingModel(model);
+  await disposeKoharu(qwen ? "switch-to-qwen" : "switch-to-ballons");
+  signal?.throwIfAborted();
+  const engine = qwen
+    ? await prepareQwenInpaintingEngine(
+        paths,
+        model === QWEN_ABLITERATED_INPAINTING_MODEL,
+        signal,
+      )
+    : await prepareBallonsInpaintingEngine(
+        paths,
+        model as BallonsInpaintingModel,
+        signal,
+      );
+  return { engine, release: () => engine.dispose() };
 }
 
 /** The existing job owns one lease for all its sequential pages. Release means

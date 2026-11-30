@@ -1,10 +1,49 @@
 import { expect, it } from "vitest";
 import {
   planCodexRepairTiles,
+  planCodexRegistrationRetry,
   prepareCodexErasureTargets,
 } from "../src/main/inpainting/codexRepairTiles";
 import { resolveCodexImageSize } from "../src/main/pipeline/codexImageSize";
 import { expandRect } from "../src/main/inpainting/maskGeometry";
+
+it("splits a failed large painted area into smaller disjoint regions without losing mask pixels", () => {
+  const width = 1076,
+    height = 890;
+  const mask = new Uint8Array(width * height);
+  for (let y = 279; y < 800; y++)
+    for (let x = 0; x < 797; x++) mask[y * width + x] = 1;
+  const tile = {
+    cropBounds: { x: 0, y: 0, w: width, h: height },
+    writeBounds: { x: 0, y: 0, w: width, h: height },
+  };
+  const retries = planCodexRegistrationRetry(tile, width, height, mask);
+  expect(retries).toHaveLength(2);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (!mask[y * width + x]) continue;
+      expect(
+        retries.filter(
+          ({ writeBounds: b }) =>
+            x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h,
+        ),
+      ).toHaveLength(1);
+    }
+  for (const { cropBounds } of retries)
+    expect(cropBounds.w * cropBounds.h).toBeLessThan(width * height * 0.9);
+});
+
+it("does not retry a small mask or make an empty retry", () => {
+  const width = 400,
+    height = 400;
+  const tile = {
+    cropBounds: { x: 0, y: 0, w: width, h: height },
+    writeBounds: { x: 0, y: 0, w: width, h: height },
+  };
+  const mask = new Uint8Array(width * height);
+  mask[100 * width + 100] = 1;
+  expect(planCodexRegistrationRetry(tile, width, height, mask)).toEqual([]);
+});
 
 it("keeps reading hints with their own window and native crop, without promoting overlapping neighbors", () => {
   const crop = { x: 80, y: 80, w: 160, h: 160 };
@@ -136,3 +175,42 @@ it.each([
     expect(() => resolveCodexImageSize({ width, height })).toThrow();
   },
 );
+
+it("bisects a rejected painted tile along its longest axis", () => {
+  const width = 540,
+    height = 360;
+  const mask = new Uint8Array(width * height);
+  for (let y = 30; y < 330; y++) {
+    if (y < 145 || y >= 163) mask.fill(1, y * width + 35, y * width + 505);
+  }
+  const bounds = { x: 0, y: 0, w: width, h: height };
+  const [left, right] = planCodexRegistrationRetry(
+    { cropBounds: bounds, writeBounds: bounds },
+    width,
+    height,
+    mask,
+  );
+  expect(left.writeBounds).toEqual({ x: 35, y: 30, w: 235, h: 300 });
+  expect(right.writeBounds).toEqual({ x: 270, y: 30, w: 235, h: 300 });
+});
+
+it("tiles an oversized painted crop at native scale with exactly one writer per painted pixel", () => {
+  const width = 1901,
+    height = 1507;
+  const mask = new Uint8Array(width * height).fill(1);
+  const tiles = planCodexRepairTiles(
+    { x: 0, y: 0, w: width, h: height },
+    width,
+    height,
+    mask,
+    "paint",
+  );
+  const writes = new Uint8Array(mask.length);
+  for (const { cropBounds: c, writeBounds: r } of tiles) {
+    expect(Math.max(c.w, c.h)).toBeLessThanOrEqual(1536);
+    expect(Math.min(c.w, c.h)).toBeLessThanOrEqual(1024);
+    for (let y = r.y; y < r.y + r.h; y++)
+      for (let x = r.x; x < r.x + r.w; x++) writes[y * width + x]++;
+  }
+  expect(writes.every((count) => count === 1)).toBe(true);
+});

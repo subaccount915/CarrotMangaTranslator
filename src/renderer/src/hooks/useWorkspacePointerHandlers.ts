@@ -17,7 +17,7 @@ import type { ChapterSnapshot, MangaPage } from "../../../shared/libraryTypes";
 import type { TranslationBlock } from "../../../shared/textTypes";
 import type { InpaintingTool } from "../inpainting/inpaintingTypes";
 import type { RegionSelectionState } from "../lib/appHelpers";
-import type { StageTool } from "../lib/stageTool";
+import { isRetouchTool, type StageTool } from "../lib/stageTool";
 import type { DragMode } from "../lib/workspaceInteractionTypes";
 import {
   createWorkspaceInteractionPreviewStore,
@@ -148,7 +148,8 @@ export function useWorkspacePointerHandlers(
     interactionPreviewStore,
   );
   const panHandlers = useWorkspacePanHandlers({
-    active: options.stageTool === "hand",
+    active: options.stageTool === "hand" || isRetouchTool(options.stageTool),
+    resetKey: options.stageTool,
     stageRef: options.stageRef,
     workspacePanelRef: options.workspacePanelRef,
   });

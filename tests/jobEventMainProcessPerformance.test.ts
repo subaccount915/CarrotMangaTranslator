@@ -303,3 +303,61 @@ function makeEvent(overrides: Partial<JobEvent> = {}): JobEvent {
     ...overrides,
   };
 }
+
+it("delivers page-bound erasure thumbnails to the renderer without logging their pixels", () => {
+  const jobs = new ActiveJobStore();
+  jobs.start({
+    id: "job-1",
+    kind: "inpainting",
+    abortController: new AbortController(),
+  });
+  const preview = {
+    pageName: "001.jpg",
+    cachedResult: {
+      id: "11111111-1111-4111-8111-111111111111",
+      chapterId: "22222222-2222-4222-8222-222222222222",
+      pageId: "33333333-3333-4333-8333-333333333333",
+    },
+    initialResult: {
+      id: "44444444-4444-4444-8444-444444444444",
+      chapterId: "22222222-2222-4222-8222-222222222222",
+      pageId: "33333333-3333-4333-8333-333333333333",
+    },
+    pageWidth: 1125,
+    pageHeight: 1600,
+    kind: "mask-cell" as const,
+    workArea: { x: 16, y: 1124, w: 380, h: 465 },
+    focus: { x: 336, y: 1252, w: 16, h: 16 },
+    context: { x: 304, y: 1220, w: 80, h: 80 },
+    sourceUrl: "data:image/png;base64,iVBORw0KGgo=",
+    registeredUrl: "data:image/png;base64,iVBORw0KGgo=",
+  };
+  const send = vi.fn();
+  const event = makeEvent({
+    kind: "inpainting",
+    status: "failed",
+    codexBoundaryPreview: preview,
+  });
+  const emitter = createJobEventEmitter({
+    writeLog,
+    validateEvent: (value) => {
+      JobEventSchema.parse(value);
+    },
+  });
+  emitter(jobs, { webContents: { send } }, event);
+  expect(send).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ codexBoundaryPreview: preview }),
+  );
+  expect(JSON.stringify(writeLog.mock.calls)).not.toContain("data:image");
+  for (const invalid of [
+    { ...preview, focus: { ...preview.focus, y: 0 } },
+    { ...preview, pageHeight: 1400 },
+    { ...preview, sourceUrl: "file:///page.png" },
+  ]) {
+    expect(
+      JobEventSchema.safeParse({ ...event, codexBoundaryPreview: invalid })
+        .success,
+    ).toBe(false);
+  }
+});

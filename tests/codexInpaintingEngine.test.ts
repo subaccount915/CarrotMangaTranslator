@@ -231,13 +231,24 @@ it.each(["complete", "cancel", "invalid"])(
       40,
       mask,
       [{ x: 0, y: 0, w: 260, h: 40 }],
-      { codexMaskMode: "region", featherPx: 0, signal: controller.signal },
+      {
+        codexMaskMode: "region",
+        featherPx: 0,
+        signal: controller.signal,
+        compositeMasks: [
+          {
+            bounds: { x: 40, y: 10, w: 120, h: 20 },
+            data: new Uint8Array(120 * 20).fill(1),
+          },
+        ],
+      },
     );
     if (outcome === "complete") {
       await operation;
       expect(turn).toHaveBeenCalledOnce();
       expect(bitmap[(20 * 260 + 80) * 4]).toBe(255);
       expect(bitmap[(20 * 260 + 100) * 4]).toBe(0);
+      expect(bitmap[(20 * 260 + 180) * 4]).toBe(0);
     } else {
       await expect(operation).rejects.toThrow();
       expect(bitmap.equals(original)).toBe(true);
@@ -245,6 +256,80 @@ it.each(["complete", "cancel", "invalid"])(
     }
   },
 );
+it("provides native page context for a moderately tall selection and preserves its boundary", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "codex-region-context-"));
+  dirs.push(directory);
+  const crop = { x: 115, y: 100, w: 169, h: 360 };
+  const pageWidth = 400,
+    pageHeight = 560;
+  const page = new Raster(
+    Buffer.alloc(pageWidth * pageHeight * 4, 255),
+    pageWidth,
+    pageHeight,
+  );
+  const sourcePath = join(directory, "page.png");
+  await writeFile(sourcePath, page.toPNG());
+  const bitmap = Buffer.alloc(crop.w * crop.h * 4, 255);
+  for (let y = 100; y < 250; y++)
+    for (let x = 70; x < 90; x++)
+      bitmap.fill(0, (y * crop.w + x) * 4, (y * crop.w + x) * 4 + 3);
+  const before = Buffer.from(bitmap);
+  const mask = new Uint8Array(crop.w * crop.h).fill(1);
+  const turn = vi.fn<CodexAppServerClient["runEphemeralTurn"]>(
+    async (request) => {
+      const images = request.input.filter((item) => item.type === "image");
+      const source = PNG.sync.read(
+        Buffer.from(images[0].url.split(",")[1], "base64"),
+      );
+      const permission = PNG.sync.read(
+        Buffer.from(images[1].url.split(",")[1], "base64"),
+      );
+      expect(source.width).toBeGreaterThan(crop.w);
+      expect(source.height).toBeGreaterThan(crop.h);
+      expect(permission.data[0]).toBe(0);
+      for (let at = 0; at < source.width * source.height; at++)
+        if (permission.data[at * 4]) source.data.fill(255, at * 4, at * 4 + 3);
+      return {
+        threadId: "test",
+        turnId: "test",
+        itemId: "test",
+        text: JSON.stringify({
+          result: PNG.sync.write(source).toString("base64"),
+        }),
+      };
+    },
+  );
+  const engine = createCodexInpaintingEngine(
+    { runEphemeralTurn: turn },
+    directory,
+    new AbortController().signal,
+    async () => {},
+    undefined,
+    {
+      sourcePage: {
+        ...makePage(),
+        imagePath: sourcePath,
+        width: pageWidth,
+        height: pageHeight,
+      },
+      cropRect: crop,
+    },
+  );
+  await engine.inpaint(
+    bitmap,
+    crop.w,
+    crop.h,
+    mask,
+    [{ x: 0, y: 0, w: crop.w, h: crop.h }],
+    { codexMaskMode: "region", featherPx: 0 },
+  );
+  expect(turn).toHaveBeenCalledOnce();
+  expect(bitmap[(150 * crop.w + 80) * 4]).toBe(255);
+  expect(bitmap.subarray(0, crop.w * 4)).toEqual(
+    before.subarray(0, crop.w * 4),
+  );
+  expect(await readFile(sourcePath)).toEqual(page.toPNG());
+});
 it.each(["complete", "cancel", "failure"])(
   "handles a wide painted selection atomically (%s), with one call per planned tile",
   async (outcome) => {
@@ -339,7 +424,7 @@ it.each([
 ] as const)(
   "enforces image model %s and independent effort %s",
   async (imageModel, imageEffort) => {
-    const fixture = await setup();
+    const fixture = await setup({ width: 1024, height: 1536 });
     const dispose = vi.fn(async () => {});
     // App Server is the external image-generation boundary; raster composition remains real.
     const connection: Pick<
@@ -413,7 +498,7 @@ it.each([
   },
 );
 
-it("generates one expanded crop and preserves pixels beyond the owned core and feather", async () => {
+it("generates one expanded crop and preserves pixels outside the painted core", async () => {
   const fixture = await setup();
   await fixture.engine.inpaint(
     fixture.bitmap,
@@ -427,7 +512,7 @@ it("generates one expanded crop and preserves pixels beyond the owned core and f
   expect(fixture.bitmap[(75 * 192 + 85) * 4]).toBe(255);
   for (let y = 0; y < 160; y++)
     for (let x = 0; x < 192; x++) {
-      if (x >= 67 && x < 108 && y >= 52 && y < 98) continue;
+      if (x >= 75 && x < 100 && y >= 60 && y < 90) continue;
       const offset = (y * 192 + x) * 4;
       expect(fixture.bitmap.subarray(offset, offset + 4)).toEqual(
         fixture.before.subarray(offset, offset + 4),
@@ -463,7 +548,7 @@ it("keeps a protected mask hole intact and never retries an invalid generated re
   expect(fixture.bitmap).toEqual(beforeFailure);
 });
 
-async function setup() {
+async function setup(canvas = { width: 121, height: 126 }) {
   const directory = await mkdtemp(join(tmpdir(), "codex-inpaint-"));
   dirs.push(directory);
   const bitmap = Buffer.alloc(192 * 160 * 4, 255);
@@ -485,8 +570,10 @@ async function setup() {
       const permission = PNG.sync.read(
         Buffer.from(images[1].url.split(",")[1], "base64"),
       );
-      expect(source.width).toBe(121);
-      expect(source.height).toBe(126);
+      expect([source.width, source.height]).toEqual([
+        canvas.width,
+        canvas.height,
+      ]);
       for (let i = 0; i < source.width * source.height; i++)
         if (permission.data[i * 4]) source.data.fill(255, i * 4, i * 4 + 4);
       return {
@@ -514,6 +601,123 @@ async function setup() {
     ),
   };
 }
+
+it("intersects an owned paint window with the original authorized halo", async () => {
+  const fixture = await setup();
+  await fixture.engine.inpaint(
+    fixture.bitmap,
+    192,
+    160,
+    fixture.mask,
+    [fixture.window],
+    {
+      featherPx: 8,
+      windowMasks: [
+        {
+          bounds: { x: 27, y: 12, w: 121, h: 126 },
+          data: new Uint8Array(121 * 126).fill(1),
+        },
+      ],
+    },
+  );
+  const file = (await readdir(fixture.directory)).find((name) =>
+    name.startsWith("permission-"),
+  );
+  if (!file) throw new Error("Missing permission mask");
+  const permission = PNG.sync.read(
+    await readFile(join(fixture.directory, file)),
+  );
+  const pixel = (x: number, y: number) =>
+    permission.data[((y - 12) * permission.width + x - 27) * 4];
+  expect(pixel(75, 60)).toBe(255);
+  expect(pixel(70, 60)).toBe(255);
+  expect(pixel(69, 54)).toBe(0);
+  expect(pixel(35, 20)).toBe(0);
+  expect(
+    fixture.bitmap.subarray((20 * 192 + 35) * 4, (20 * 192 + 35) * 4 + 4),
+  ).toEqual(
+    fixture.before.subarray((20 * 192 + 35) * 4, (20 * 192 + 35) * 4 + 4),
+  );
+});
+
+it.each(["complete", "failure"] as const)(
+  "keeps separated painted requests isolated and atomic (%s)",
+  async (outcome) => {
+    const directory = await mkdtemp(join(tmpdir(), "codex-separated-paint-"));
+    dirs.push(directory);
+    const width = 600,
+      height = 200;
+    const bitmap = Buffer.alloc(width * height * 4, 255);
+    const mask = new Uint8Array(width * height);
+    const boxes = [70, 260, 460].map((x) => ({ x, y: 80, w: 12, h: 12 }));
+    for (const box of boxes)
+      for (let y = box.y; y < box.y + box.h; y++)
+        for (let x = box.x; x < box.x + box.w; x++) {
+          mask[y * width + x] = 1;
+          bitmap.fill(0, (y * width + x) * 4, (y * width + x) * 4 + 3);
+        }
+    const before = Buffer.from(bitmap);
+    let calls = 0;
+    const turn: CodexAppServerClient["runEphemeralTurn"] = async (request) => {
+      calls++;
+      if (outcome === "failure" && calls === 2)
+        throw new Error("provider failed");
+      const images = request.input.filter((item) => item.type === "image");
+      const crop = PNG.sync.read(
+        Buffer.from(images[0].url.split(",")[1], "base64"),
+      );
+      const permission = PNG.sync.read(
+        Buffer.from(images[1].url.split(",")[1], "base64"),
+      );
+      let selected = 0;
+      for (let pixel = 0; pixel < crop.width * crop.height; pixel++) {
+        if (!permission.data[pixel * 4]) continue;
+        selected++;
+        crop.data.fill(255, pixel * 4, pixel * 4 + 4);
+      }
+      expect(selected).toBe(144);
+      return {
+        threadId: "test",
+        turnId: String(calls),
+        itemId: String(calls),
+        text: JSON.stringify({
+          result: PNG.sync.write(crop).toString("base64"),
+        }),
+      };
+    };
+    const engine = createCodexInpaintingEngine(
+      { runEphemeralTurn: turn },
+      directory,
+      new AbortController().signal,
+      async () => {},
+    );
+    const windows = boxes.map((box) => ({
+      x: box.x - 70,
+      y: 30,
+      w: 152,
+      h: 120,
+    }));
+    const operation = engine.inpaint(bitmap, width, height, mask, windows, {
+      featherPx: 0,
+      windowMasks: boxes.map((bounds) => ({
+        bounds,
+        data: new Uint8Array(144).fill(1),
+      })),
+    });
+    if (outcome === "failure") {
+      await expect(operation).rejects.toThrow("provider failed");
+      expect(calls).toBe(2);
+      expect(bitmap).toEqual(before);
+      return;
+    }
+    await operation;
+    expect(calls).toBe(3);
+    const expected = Buffer.from(before);
+    for (let pixel = 0; pixel < mask.length; pixel++)
+      if (mask[pixel]) expected.fill(255, pixel * 4, pixel * 4 + 4);
+    expect(bitmap).toEqual(expected);
+  },
+);
 
 it("protects reviewed exclusions across owned windows and feathered pixels", async () => {
   const fixture = await setup();
@@ -684,13 +888,22 @@ class Raster {
   }
 }
 
+function runRegion({
+  engine,
+  bitmap,
+  mask,
+  window,
+}: Awaited<ReturnType<typeof setup>>) {
+  return engine.inpaint(bitmap, 192, 160, mask, [window], {
+    codexMaskMode: "region",
+  });
+}
+
 it.each([false, true])(
-  "validates geometry after resizing a different ImageGen aspect ratio (%s)",
+  "validates region geometry after resizing a different ImageGen aspect ratio (%s)",
   async (badContext) => {
     const exact = await setup();
-    await exact.engine.inpaint(exact.bitmap, 192, 160, exact.mask, [
-      exact.window,
-    ]);
+    await runRegion(exact);
     const changed = await setup();
     const generate = changed.turn.getMockImplementation();
     if (!generate) throw new Error("Missing image boundary");
@@ -711,13 +924,7 @@ it.each([false, true])(
         text: JSON.stringify({ result: resized.toPNG().toString("base64") }),
       };
     });
-    const operation = changed.engine.inpaint(
-      changed.bitmap,
-      192,
-      160,
-      changed.mask,
-      [changed.window],
-    );
+    const operation = runRegion(changed);
     if (badContext) {
       await expect(operation).rejects.toThrow("원본 경계");
       expect(changed.bitmap).toEqual(changed.before);
@@ -737,9 +944,7 @@ it.each([false, true])(
       expect(audit.registration.accepted).toBe(false);
       expect(audit.aspectMismatch).toBe(true);
       changed.turn.mockImplementation(generate);
-      await changed.engine.inpaint(changed.bitmap, 192, 160, changed.mask, [
-        changed.window,
-      ]);
+      await runRegion(changed);
       expect(await readFile(join(changed.directory, firstSource))).toEqual(
         sourceBytes,
       );
@@ -753,6 +958,74 @@ it.each([false, true])(
       expect(changed.bitmap).toEqual(exact.bitmap);
       expect(changed.bitmap).not.toEqual(changed.before);
     }
+  },
+);
+
+it.each([
+  ["vertical", 0],
+  ["vertical", 0.5],
+  ["vertical", 1],
+  ["horizontal", 0],
+  ["horizontal", 0.5],
+  ["horizontal", 1],
+] as const)(
+  "recovers a uniformly scaled region image with a %s expanded canvas at position %s",
+  async (axis, position) => {
+    const exact = await setup();
+    await runRegion(exact);
+    const expanded = await setup();
+    const generate = expanded.turn.getMockImplementation();
+    if (!generate) throw new Error("Missing image boundary");
+    expanded.turn.mockImplementation(async (request) => {
+      const response = await generate(request);
+      const unscaled = PNG.sync.read(
+        Buffer.from(JSON.parse(response.text).result, "base64"),
+      );
+      const png = PNG.sync.read(
+        new Raster(unscaled.data, unscaled.width, unscaled.height)
+          .resize({ width: unscaled.width * 2, height: unscaled.height * 2 })
+          .toPNG(),
+      );
+      const extra = 80;
+      const offset = extra * position;
+      const canvas = new PNG({
+        width: png.width + (axis === "horizontal" ? extra : 0),
+        height: png.height + (axis === "vertical" ? extra : 0),
+      });
+      canvas.data.fill(255);
+      const x = axis === "horizontal" ? offset : 0;
+      const y = axis === "vertical" ? offset : 0;
+      for (let row = 0; row < png.height; row++)
+        png.data.copy(
+          canvas.data,
+          ((row + y) * canvas.width + x) * 4,
+          row * png.width * 4,
+          (row + 1) * png.width * 4,
+        );
+      return {
+        ...response,
+        text: JSON.stringify({
+          result: PNG.sync.write(canvas).toString("base64"),
+        }),
+      };
+    });
+    await runRegion(expanded);
+    expect(expanded.turn).toHaveBeenCalledOnce();
+    expect(expanded.bitmap).toEqual(exact.bitmap);
+    const diagnostic = (await readdir(expanded.directory)).find((name) =>
+      name.startsWith("splice-"),
+    );
+    if (!diagnostic) throw new Error("Missing splice evidence");
+    const audit = JSON.parse(
+      await readFile(join(expanded.directory, diagnostic), "utf8"),
+    );
+    expect(audit.aspectMismatch).toBe(true);
+    expect(audit.canvasFit).toBe(
+      axis === "vertical"
+        ? `crop:0,${40 * position}`
+        : `crop:${40 * position},0`,
+    );
+    expect(audit.registration.accepted).toBe(true);
   },
 );
 
@@ -802,8 +1075,7 @@ it.each([false, true, "partial-change"] as const)(
       [fixture.window],
       { codexMaskMode: "region" },
     );
-    if (mismatched) await expect(operation).rejects.toThrow("구도·경계");
-    else await expect(operation).resolves.toBeUndefined();
+    await expect(operation).rejects.toThrow("구도·경계");
     if (mismatched === "partial-change") {
       const file = (await readdir(fixture.directory)).find((name) =>
         name.startsWith("splice-"),
@@ -813,6 +1085,8 @@ it.each([false, true, "partial-change"] as const)(
         await readFile(join(fixture.directory, file), "utf8"),
       );
       expect(audit.changedPixels).toBeGreaterThan(0);
+      expect(audit.aspectMismatch).toBe(false);
+      expect(audit.registration.accepted).toBe(false);
     }
     expect(fixture.turn).toHaveBeenCalledOnce();
     expect(fixture.bitmap.equals(fixture.before)).toBe(true);

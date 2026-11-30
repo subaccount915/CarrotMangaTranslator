@@ -15,6 +15,7 @@ describe("workspace inpainting pointer state", () => {
     expect(isRetouchDrawTool("brush")).toBe(true);
     expect(isRetouchDrawTool("eraser")).toBe(true);
     expect(isRetouchDrawTool("mask")).toBe(true);
+    expect(isRetouchDrawTool("mask-eraser")).toBe(true);
     expect(isRetouchDrawTool("picker")).toBe(false);
     expect(isRetouchDrawTool("none")).toBe(false);
   });
@@ -23,6 +24,7 @@ describe("workspace inpainting pointer state", () => {
     expect(isRetouchShapeTool("rectangle")).toBe(true);
     expect(isRetouchShapeTool("ellipse")).toBe(true);
     expect(isRetouchShapeTool("eraser-rectangle")).toBe(true);
+    expect(isRetouchShapeTool("mask-eraser-rectangle")).toBe(true);
     expect(isRetouchShapeTool("brush")).toBe(false);
     expect(isRetouchDrawTool("rectangle")).toBe(false);
   });
@@ -59,7 +61,7 @@ describe("workspace inpainting pointer state", () => {
     const next = appendMaskStroke(current, "page", [{ x: 300, y: 400 }], 12);
 
     expect(next.page).toHaveLength(200);
-    expect(next.page[0]?.points[0]).toEqual({ x: 1, y: 1 });
+    expect(next.page[0]?.points?.[0]).toEqual({ x: 1, y: 1 });
     expect(next.page[199]).toEqual({
       points: [{ x: 300, y: 400 }],
       radiusPx: 12,
@@ -77,6 +79,15 @@ describe("workspace inpainting pointer state", () => {
     expect(adjustMaskStrokeRadii(strokes, -4)).toEqual([
       { points: [{ x: 1, y: 2 }], radiusPx: 4 },
     ]);
+  });
+
+  it("records mask subtraction and adjusts its radius in the opposite direction", () => {
+    const next = appendMaskStroke({}, "page", [{ x: 20, y: 30 }], 8, true);
+    expect(next.page).toEqual([
+      { points: [{ x: 20, y: 30 }], radiusPx: 8, subtract: true },
+    ]);
+    expect(adjustMaskStrokeRadii(next.page, 2)[0].radiusPx).toBe(6);
+    expect(adjustMaskStrokeRadii(next.page, -2)[0].radiusPx).toBe(10);
   });
 
   it("constrains shifted strokes and resolves horizontal radius drags", () => {

@@ -364,7 +364,7 @@ describe("actual background pixel acknowledgement", () => {
 
 describe("staged and technically rejected background evidence", () => {
   it.each([0, 255])(
-    "preserves raw evidence with opacity %s and reuses usable pixels only for an explicit geometry correction",
+    "preserves raw evidence but rejects unregistered output with opacity %s",
     async (opacity) => {
       const h = harness();
       files.set("background.png", Buffer.from(fixtureBytes("source.png")));
@@ -411,19 +411,17 @@ describe("staged and technically rejected background evidence", () => {
         undefined,
         cache,
       );
-      expect(result.issues).toHaveLength(opacity ? 0 : 1);
+      expect(result.issues).toHaveLength(1);
       expect(result.backgroundCandidates).toHaveLength(1);
       if (!generated || !result.backgroundCandidates)
         throw new Error("Missing generated evidence");
       expect(result.backgroundCandidates[0].sha256).toBe(
         createHash("sha256").update(generated).digest("hex"),
       );
-      if (!opacity)
-        expect(PNG.sync.read(fixtureBytes("background.png")).data).toEqual(
-          PNG.sync.read(before).data,
-        );
-      else {
-        expect(PNG.sync.read(fixtureBytes("background.png")).data[0]).toBe(255);
+      expect(PNG.sync.read(fixtureBytes("background.png")).data).toEqual(
+        PNG.sync.read(before).data,
+      );
+      if (opacity) {
         h.reading.regions[0].erasePolygons = [
           [
             { x: 0, y: 0 },
@@ -450,7 +448,7 @@ describe("staged and technically rejected background evidence", () => {
         );
         if (!metadata) throw new Error("Missing splice metadata");
         expect(JSON.parse(metadata[1].toString())).toMatchObject({
-          status: "staged-for-visual-background-review",
+          status: "rejected-registration",
           registration: { accepted: false },
         });
         expect(

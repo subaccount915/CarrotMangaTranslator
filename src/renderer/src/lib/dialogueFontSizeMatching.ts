@@ -24,6 +24,7 @@ function median(values: number[]): number {
 function eligible(block: TranslationBlock): boolean {
   return (
     isAutomaticFontSize(block) &&
+    block.sourceFontSizeLimitEnabled !== false &&
     block.textRole === "ordinary" &&
     block.fontRole === "dialogue" &&
     Number(block.sourceFontSizeConfidence) >= 0.5 &&

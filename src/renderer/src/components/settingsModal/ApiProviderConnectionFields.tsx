@@ -30,6 +30,8 @@ import { Input, Textarea } from "../ui/Field";
 
 const PROVIDER_LABEL_KEYS: Record<ApiProviderPresetId, string> = {
   custom: "settings.api.providers.custom",
+  "qwen-local": "settings.options.providers.qwen.label",
+  dlx: "settings.options.providers.dlx.label",
   "nvidia-nim": "settings.api.providers.nvidiaNim",
   "google-ai-studio": "settings.api.providers.googleAiStudio",
   "google-vertex": "settings.api.providers.googleVertex",

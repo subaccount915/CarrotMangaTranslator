@@ -141,6 +141,8 @@ function buildNextJobState({
     ),
     failureGuidance:
       event.failureGuidance ?? (sameJob ? current.failureGuidance : undefined),
+    codexBoundaryPreview:
+      event.status === "failed" ? event.codexBoundaryPreview : undefined,
     codexProgress: preserveCurrentStatus
       ? current.codexProgress
       : event.codexProgress,

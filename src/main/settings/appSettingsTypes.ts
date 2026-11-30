@@ -161,6 +161,7 @@ export type TranslationOptions = {
   apiConversationId?: string;
   apiUserAgent?: string;
   apiProfileId?: string;
+  apiProviderKind?: import("../../shared/apiProviderPresets").ApiProviderPresetId;
   ocrDevice: OcrDevice;
   /** Canonical OCR engine identity. App-created translation options always set it. */
   ocrPipeline: OcrPipeline;

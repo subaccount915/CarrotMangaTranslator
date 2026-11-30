@@ -2,7 +2,7 @@ import React from "react";
 import { handleMenuKeyboardNavigation } from "./ui/menuKeyboard";
 import { usePopupController } from "./ui/usePopupController";
 
-export type StageToolbarGroupId = "paint" | "restore";
+export type StageToolbarGroupId = "paint" | "restore" | "mask-eraser";
 
 const POINTER_LEAVE_CLOSE_DELAY_MS = 160;
 

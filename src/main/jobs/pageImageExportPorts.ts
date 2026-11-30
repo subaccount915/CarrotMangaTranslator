@@ -1,4 +1,8 @@
 import { shell } from "electron";
+import type {
+  ExportFolderConflict,
+  ExportFolderDecision,
+} from "./pageImageExportFolderPlan";
 import { mkdir, rm, stat } from "node:fs/promises";
 import type { ChapterSnapshot, LibraryIndex } from "../../shared/libraryTypes";
 import { listLibrary, openChapter } from "../library/libraryReadFacade";
@@ -28,6 +32,10 @@ export type PageImageExportRuntimePort = {
   writePng: (path: string, content: Buffer) => Promise<void>;
   writeImage?: (path: string, content: Buffer) => Promise<void>;
   fileExists?: (path: string) => Promise<boolean>;
+  resolveFolderConflict?: (
+    conflict: ExportFolderConflict,
+  ) => Promise<ExportFolderDecision>;
+  resolveFileConflict?: (path: string) => Promise<string | null>;
   writePsd?: (path: string, content: Buffer) => Promise<void>;
   openDirectory: (path: string) => Promise<string>;
   createTimestamp: () => string;

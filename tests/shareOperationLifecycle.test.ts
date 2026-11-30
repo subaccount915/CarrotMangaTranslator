@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,10 @@ import {
   type ImportShareIpcService,
 } from "../src/main/ipc/importShareIpc";
 import { ActiveJobStore } from "../src/main/jobs/activeJob";
-import type { WorkShareImportPreview } from "../src/shared/shareTypes";
+import type {
+  WorkShareBatchPreview,
+  WorkShareImportPreview,
+} from "../src/shared/shareTypes";
 
 type IpcHandler = (
   event: {
@@ -226,6 +229,56 @@ describe("work share managed operation lifecycle", () => {
     await expect(importing).rejects.toMatchObject({ name: "AbortError" });
     await expect(waiting).resolves.toMatchObject({ kind: "work-share-import" });
     expect(context.operations.current).toBeNull();
+  });
+  it("previews a selected folder and imports only the chosen package through trusted IPC", async () => {
+    const dataRoot = await makeTempDir();
+    const folder = join(dataRoot, "packages");
+    await mkdir(join(folder, "nested"), { recursive: true });
+    await writeFile(join(folder, "first.mgtshare"), "first");
+    await writeFile(join(folder, "nested", "second.mgtshare"), "second");
+    const context = createContext(dataRoot);
+    const service = makeService();
+    registerImportShareIpc(context, service);
+    electronBoundary.showOpenDialog.mockResolvedValue({
+      canceled: false,
+      filePaths: [folder],
+    });
+    service.previewWorkShareImport.mockResolvedValue({
+      workTitle: "Incoming Work",
+      chapters: [
+        {
+          packageChapterId: PACKAGE_CHAPTER_ID,
+          title: "Chapter 1",
+          pageCount: 2,
+        },
+      ],
+    });
+    service.importWorkShare.mockResolvedValue({
+      workId: WORK_ID,
+      chapterIds: [IMPORTED_CHAPTER_ID],
+    });
+    const preview = (await getHandler("share:preview-folder")(
+      trustedEvent(),
+    )) as WorkShareBatchPreview;
+    expect(preview.items).toHaveLength(2);
+    const selected = preview.items.find(
+      (item) => item.source === "nested/second.mgtshare",
+    );
+    if (!selected) throw new Error("missing selected package");
+    const response = await getHandler("share:import-batch-item")(
+      trustedEvent(),
+      preview.batchId,
+      selected.itemId,
+    );
+    expect(response).toMatchObject({ workId: WORK_ID });
+    expect(service.importWorkShare).toHaveBeenCalledOnce();
+    expect(service.importWorkShare).toHaveBeenCalledWith(
+      expect.objectContaining({
+        packagePath: join(folder, "nested", "second.mgtshare"),
+        target: { mode: "new", title: "Incoming Work" },
+      }),
+      expect.any(AbortSignal),
+    );
   });
 });
 

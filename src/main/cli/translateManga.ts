@@ -86,7 +86,9 @@ async function translateManga(
   );
   try {
     const chapter = await materializeMangaInput(
-      draft,
+      options.firstPageOnly
+        ? { ...draft, pages: draft.pages.slice(0, 1) }
+        : draft,
       paths.libraryDir,
       signal,
     );
@@ -191,6 +193,9 @@ function writeRunReport(
     engine,
     ocr,
     inpaint,
+    maskDetector: options.maskDetector,
+    ...(options.reuseReview ? { reusedReview: options.reuseReview } : {}),
+    ...(options.firstPageOnly ? { firstPageOnly: true } : {}),
     source,
     target,
     format: "lossless-webp",

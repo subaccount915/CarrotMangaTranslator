@@ -1,3 +1,4 @@
+import type { TextBoxFitReason } from "../lib/fitBlockToText";
 import type React from "react";
 import type { BlockFormatGroupId } from "../../../shared/blockFormat";
 import type {
@@ -58,6 +59,7 @@ export type EditorPanelProps = {
     name: string,
   ) => boolean | Promise<boolean>;
   onApplyBlockBackgroundOpacity?: (scope: BlockBackgroundApplyScope) => void;
+  onFitTextBox?: () => TextBoxFitReason | null;
   onAdjustFontSize: (adjustment: -1 | 1) => void;
   onUpdate: (patch: Partial<TranslationBlock>) => void;
   onPreviewTextSelection?: (selection: PanelTextSelection) => void;

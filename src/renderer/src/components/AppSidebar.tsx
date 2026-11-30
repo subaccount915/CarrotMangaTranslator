@@ -1,3 +1,4 @@
+import { SidebarAddMenu } from "./SidebarAddMenu";
 import { CompactPageNavigation } from "./CompactPageNavigation";
 import type { LibraryContextActions } from "../hooks/libraryActionTypes";
 import React from "react";
@@ -6,7 +7,6 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconMessageCircle,
-  IconPlus,
   IconSettings,
 } from "@tabler/icons-react";
 import type {
@@ -37,6 +37,7 @@ import {
 type AppSidebarProps = {
   chatOpen?: boolean;
   commandLabels?: AppCommandLabels;
+  clearLibraryWorks?: { run: () => Promise<void>; blocked: boolean };
   currentChapter: ChapterSnapshot | null;
   selectedPageId: string | null;
   library: LibraryIndex;
@@ -58,6 +59,7 @@ type AppSidebarProps = {
   onOpenLibraryFolder: () => void;
   onOpenShareExport: () => void;
   onOpenShareImport: () => void;
+  onOpenShareBatchImport?: () => void;
   onOpenChapter: (chapterId: string) => void;
   contextActions?: LibraryContextActions;
   /** Explicit all-works result folder repair, shared with the palette. */
@@ -143,6 +145,7 @@ function LibrarySidebarContent({
       <SidebarToolbar
         chatAvailable={!props.currentChapter && !props.chatOpen}
         commandLabels={props.commandLabels}
+        clearLibraryWorks={props.clearLibraryWorks}
         jobActive={props.jobActive}
         library={props.library}
         onOpenBatchImport={props.onOpenBatchImport}
@@ -151,6 +154,7 @@ function LibrarySidebarContent({
         onOpenChat={props.onOpenChat}
         onOpenShareExport={props.onOpenShareExport}
         onOpenShareImport={props.onOpenShareImport}
+        onOpenShareBatchImport={props.onOpenShareBatchImport}
         onOpenTranslationSource={props.onOpenTranslationSource}
         organizeAllResults={props.organizeAllResults}
         settingsBusy={props.settingsBusy}
@@ -257,6 +261,7 @@ type SidebarToolbarProps = Pick<
   AppSidebarProps,
   | "jobActive"
   | "commandLabels"
+  | "clearLibraryWorks"
   | "library"
   | "onOpenBatchImport"
   | "onOpenLibraryFolder"
@@ -264,6 +269,7 @@ type SidebarToolbarProps = Pick<
   | "onOpenChat"
   | "onOpenShareExport"
   | "onOpenShareImport"
+  | "onOpenShareBatchImport"
   | "onOpenTranslationSource"
   | "organizeAllResults"
   | "settingsBusy"
@@ -276,6 +282,7 @@ type SidebarToolbarProps = Pick<
 function SidebarToolbar({
   chatAvailable,
   commandLabels,
+  clearLibraryWorks,
   jobActive,
   library,
   onOpenBatchImport,
@@ -284,6 +291,7 @@ function SidebarToolbar({
   onOpenChat,
   onOpenShareExport,
   onOpenShareImport,
+  onOpenShareBatchImport,
   onOpenTranslationSource,
   organizeAllResults,
   settingsBusy,
@@ -296,20 +304,13 @@ function SidebarToolbar({
   const chatLabel = label("open-chat", t("chat.open"));
   return (
     <section className="toolbar">
-      <ActionMenu
-        label={t("sidebar.addSource")}
-        triggerIcon={<IconPlus size={16} aria-hidden="true" />}
-        disabled={jobActive}
-        items={[
-          {
-            label: label("open-translate-source", t("sidebar.translate")),
-            run: onOpenTranslationSource,
-          },
-          {
-            label: label("open-batch", t("sidebar.batchTranslate")),
-            run: onOpenBatchImport,
-          },
-        ]}
+      <SidebarAddMenu
+        commandLabels={commandLabels}
+        jobActive={jobActive}
+        onOpenTranslationSource={onOpenTranslationSource}
+        onOpenBatchImport={onOpenBatchImport}
+        onOpenShareImport={onOpenShareImport}
+        onOpenShareBatchImport={onOpenShareBatchImport}
       />
       <div className="toolbar-icons">
         {chatAvailable && onOpenChat ? (
@@ -326,6 +327,7 @@ function SidebarToolbar({
         </IconButton>
         <SidebarMoreMenu
           commandLabels={commandLabels}
+          clearLibraryWorks={clearLibraryWorks}
           jobActive={jobActive}
           library={library}
           onOpenLibraryFolder={onOpenLibraryFolder}
@@ -341,6 +343,7 @@ function SidebarToolbar({
 /** Occasional file actions: library folder and work export/import. */
 function SidebarMoreMenu({
   commandLabels,
+  clearLibraryWorks,
   jobActive,
   library,
   onOpenLibraryFolder,
@@ -350,6 +353,7 @@ function SidebarMoreMenu({
 }: Pick<
   SidebarToolbarProps,
   | "commandLabels"
+  | "clearLibraryWorks"
   | "jobActive"
   | "library"
   | "onOpenLibraryFolder"
@@ -387,6 +391,16 @@ function SidebarMoreMenu({
                 label: organizeAllResults.label,
                 run: organizeAllResults.run,
                 disabled: organizeAllResults.busy,
+              },
+            ]
+          : []),
+        ...(clearLibraryWorks
+          ? [
+              {
+                label: t("sidebar.clearWorks"),
+                run: () => void clearLibraryWorks.run(),
+                disabled: jobActive || clearLibraryWorks.blocked,
+                destructive: true,
               },
             ]
           : []),

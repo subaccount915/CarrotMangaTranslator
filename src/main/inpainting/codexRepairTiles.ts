@@ -2,6 +2,7 @@ import { dilateBinaryMaskDisk } from "./patternMaskMorphology";
 import type { InpaintingEngine } from "./inpaintingEngine";
 import type { CodexErasureTarget } from "../application/codexTypesettingContracts";
 import { bboxOverlapRatio } from "../../shared/geometry";
+import { maskBoundsInRect } from "./imageRaster";
 import {
   alignRectToMultiple,
   expandRect,
@@ -11,12 +12,22 @@ import {
   type PixelRect,
 } from "./maskGeometry";
 
+import { fitsCodexPaintCanvas } from "../pipeline/codexPaintCanvas";
+
+export function codexMaskValue(
+  mask: Uint8Array | undefined,
+  at: number,
+): number {
+  return mask?.[at] ?? 0;
+}
+
 /** Split elongated native context before generation to avoid reframed tall crops. */
 export function planCodexRepairTiles(
   window: PixelRect,
   width: number,
   height: number,
   mask: Uint8Array,
+  mode?: "region" | "paint",
 ): ContextTile[] {
   const crop = expandRect(
     window,
@@ -24,6 +35,10 @@ export function planCodexRepairTiles(
     height,
     Math.max(48, Math.ceil(Math.max(window.w, window.h) * 0.35)),
   );
+  if (mode === "paint" && !fitsCodexPaintCanvas(crop.w, crop.h))
+    return resolveContextTiles(crop, width, height, 1024, 64, 1).filter(
+      ({ writeBounds }) => rectHasMask(mask, width, writeBounds),
+    );
   const short = Math.min(crop.w, crop.h);
   if (Math.max(crop.w, crop.h) <= short * 2)
     return [{ cropBounds: crop, writeBounds: crop }];
@@ -55,6 +70,52 @@ export function planCodexRepairTiles(
         ),
       };
     });
+}
+
+/** On a rejected large painted area, retry at most two disjoint write regions. */
+export function planCodexRegistrationRetry(
+  tile: ContextTile,
+  width: number,
+  height: number,
+  mask: Uint8Array,
+): ContextTile[] {
+  const bounds = maskBoundsInRect(mask, width, tile.writeBounds);
+  if (!bounds || Math.max(bounds.w, bounds.h) < 256) return [];
+  const horizontal = bounds.w >= bounds.h;
+  const firstSize = Math.floor((horizontal ? bounds.w : bounds.h) / 2);
+  const writes = horizontal
+    ? [
+        { ...bounds, w: firstSize },
+        { ...bounds, x: bounds.x + firstSize, w: bounds.w - firstSize },
+      ]
+    : [
+        { ...bounds, h: firstSize },
+        { ...bounds, y: bounds.y + firstSize, h: bounds.h - firstSize },
+      ];
+  if (writes.some((write) => !rectHasMask(mask, width, write))) return [];
+  const tiles = writes.map((writeBounds) => {
+    const context = Math.max(
+      48,
+      Math.ceil(Math.max(writeBounds.w, writeBounds.h) * 0.15),
+    );
+    let cropBounds = expandRect(writeBounds, width, height, context);
+    const long = Math.max(cropBounds.w, cropBounds.h);
+    if (long > Math.min(cropBounds.w, cropBounds.h) * 2)
+      cropBounds = alignRectToMultiple(
+        cropBounds,
+        width,
+        height,
+        Math.ceil(long / 2),
+      );
+    return { cropBounds, writeBounds };
+  });
+  return tiles.every(
+    ({ cropBounds }) =>
+      fitsCodexPaintCanvas(cropBounds.w, cropBounds.h) &&
+      cropBounds.w * cropBounds.h < tile.cropBounds.w * tile.cropBounds.h * 0.9,
+  )
+    ? tiles
+    : [];
 }
 
 export function prepareCodexRepairMask(

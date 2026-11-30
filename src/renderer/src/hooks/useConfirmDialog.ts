@@ -5,11 +5,11 @@ export type ConfirmDialogState = {
   message: string;
   detail?: string;
   option?: {
-    label: string;
+    label?: string;
     confirmLabel?: string;
     destructive?: boolean;
-    checked: boolean;
-    onChange: (checked: boolean) => void;
+    checked?: boolean;
+    onChange?: (checked: boolean) => void;
   };
 };
 

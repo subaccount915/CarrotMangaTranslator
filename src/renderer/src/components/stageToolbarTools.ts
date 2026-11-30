@@ -11,9 +11,14 @@ import {
   IconOval,
   IconPointer2,
   IconRectangle,
+  IconTextScan2,
   IconSquarePlus,
   type TablerIcon,
 } from "@tabler/icons-react";
+import {
+  IconMaskEraser,
+  IconMaskRectangleEraser,
+} from "./StageMaskEraserIcons";
 import type { RetouchTool, WorkspaceTool } from "../lib/stageTool";
 import type { StageToolbarToolEntry } from "./StageToolbarChrome";
 import type { StageToolbarGroupId } from "./useStageToolbarFlyout";
@@ -33,6 +38,9 @@ const TOOL_ENTRIES: StageToolbarToolEntry[] = [
   toolEntry("hand", IconHandStop),
   toolEntry("bubble", IconMessageCircle),
   toolEntry("mask", IconLassoPolygon),
+  toolEntry("mask-rectangle", IconTextScan2),
+  toolEntry("mask-eraser", IconMaskEraser),
+  toolEntry("mask-eraser-rectangle", IconMaskRectangleEraser),
   toolEntry("brush", IconBrush),
   toolEntry("rectangle", IconRectangle),
   toolEntry("ellipse", IconOval),
@@ -52,9 +60,14 @@ export const STAGE_DIRECT_TOOLS = resolveTools(["select", "block", "hand"]);
 export const STAGE_BUBBLE_TOOL = resolveTools([
   "bubble",
 ])[0] as StageToolbarToolEntry;
-export const STAGE_MASK_TOOL = resolveTools([
-  "mask",
-])[0] as StageToolbarToolEntry;
+export const STAGE_MASK_TOOLS = resolveTools(["mask", "mask-rectangle"]);
+export const STAGE_MASK_ERASER_GROUP: StageToolbarToolGroup = {
+  defaultTool: "mask-eraser",
+  fallbackIcon: IconMaskEraser,
+  id: "mask-eraser",
+  labelKey: "stageToolbar.groups.maskEraser.label",
+  tools: resolveTools(["mask-eraser", "mask-eraser-rectangle"]),
+};
 export const STAGE_TOOL_GROUPS: StageToolbarToolGroup[] = [
   {
     defaultTool: "brush",

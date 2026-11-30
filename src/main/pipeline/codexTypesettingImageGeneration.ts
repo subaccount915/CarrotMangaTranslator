@@ -208,8 +208,7 @@ async function applyGeneratedBackground(
     crop.permission,
   );
   const hash = createHash("sha256").update(output).digest("hex");
-  const usable =
-    registration.samples >= 32 && registration.supported && registration.opaque;
+  const usable = registration.accepted;
   const planHash = createHash("sha256")
     .update(crop.blendMask)
     .digest("hex")
@@ -231,15 +230,14 @@ async function applyGeneratedBackground(
         registration,
         status: usable
           ? "staged-for-visual-background-review"
-          : "rejected-technical-coverage",
+          : "rejected-registration",
         blend: { mode: "dilated-source-contour-outer-feather", planHash },
       },
       null,
       2,
     ),
   );
-  // Numeric difference remains diagnostic. Only the actual background inspection
-  // can accept this staged splice; coverage/opacity failures cannot be overridden.
+  // A staged splice must pass geometric registration before visual review.
   if (!usable) throw new Error(registration.reason);
   compositeRegisteredPatch(
     base,

@@ -1,3 +1,4 @@
+import { publishInpaintingRetouch } from "../inpainting/publishInpaintingRetouch";
 import {
   ApplyInpaintingHistoryTransactionRequestSchema,
   InpaintingColorSampleRequestSchema,
@@ -20,6 +21,7 @@ import type {
   StartInpaintingResult,
 } from "../../shared/inpaintingTypes";
 import { sampleImageColor } from "../inpainting";
+import { selectInpaintingTextMask } from "../inpainting/inpaintingTextSelection";
 import { disposeCachedInpaintingEngines } from "../inpainting/inpaintingEnginePool";
 import type { InpaintingRevisionStore } from "../inpainting/inpaintingRevisionStore";
 import { prepareInpaintingRevertRevision } from "../inpainting/inpaintingRevisionPreparation";
@@ -30,6 +32,7 @@ import {
   setPageInpaintingResult,
   updatePagesAfterInpainting,
 } from "../library";
+import { registerCodexErasureResultsIpc } from "./codexErasureResultsIpc";
 import type { IpcContext } from "./context";
 import { tMain } from "./localization";
 import { trustedHandleContract } from "./trustedIpc";
@@ -50,6 +53,7 @@ function requireRevisionStore(context: IpcContext): InpaintingRevisionStore {
 }
 
 export function registerInpaintingIpc(context: IpcContext): void {
+  registerCodexErasureResultsIpc(context, requireRevisionStore(context));
   registerInpaintingJobIpc(context);
   registerInpaintingRetouchIpc(context);
   registerSampledCancel(context);
@@ -123,57 +127,12 @@ function registerInpaintingRetouchIpc(context: IpcContext): void {
             event.sender.id,
             context.decodeImage,
           );
-          const transactionId = revisionStore.beginTransaction();
-          const changeAdded = revisionStore.addChange(transactionId, {
-            chapterId: request.chapterId,
-            pageId: request.pageId,
-            beforeRevision: createPageRevision(page),
-            afterRevision: createPageRevision(nextPage),
-            beforePath: page.inpaintedImagePath,
-            afterPath: nextPage.inpaintedImagePath,
-            beforeMaskPath: page.inpaintMaskPath,
-            afterMaskPath: nextPage.inpaintMaskPath,
-            beforeMaskProvenance: page.maskProvenance,
-            afterMaskProvenance: nextPage.maskProvenance,
-            beforeTranslationCompletion: page.translationCompletion,
-            afterTranslationCompletion: nextPage.translationCompletion,
-          });
-          if (!changeAdded) {
-            revisionStore.discardIfEmpty(transactionId);
-          }
-          let saved: Awaited<ReturnType<typeof updatePagesAfterInpainting>>;
-          try {
-            saved = await updatePagesAfterInpainting(
-              request.chapterId,
-              [nextPage],
-              {
-                expectedTargets: [
-                  {
-                    chapterId: request.chapterId,
-                    pageId: request.pageId,
-                    revision: request.expectedRevision,
-                  },
-                ],
-                retainedInpaintedArtifactPaths:
-                  revisionStore.getRetainedArtifactPaths(
-                    request.chapterId,
-                    request.retainedInpaintedArtifactPaths,
-                  ),
-              },
-            );
-          } catch (error) {
-            if (changeAdded) {
-              await revisionStore.releaseTransactions([transactionId]);
-            }
-            throw error;
-          }
-          return {
-            chapter: saved,
-            pageId: request.pageId,
-            historyTransaction: changeAdded
-              ? revisionStore.getReference(transactionId)
-              : undefined,
-          };
+          return publishInpaintingRetouch(
+            revisionStore,
+            request,
+            page,
+            nextPage,
+          );
         },
       );
     },
@@ -336,6 +295,15 @@ function registerInpaintingHistoryIpc(context: IpcContext): void {
 }
 
 function registerInpaintingUtilityIpc(context: IpcContext): void {
+  trustedHandleContract(
+    context,
+    inpaintingIpcContracts.selectInpaintingTextMask,
+    async (_event, request) =>
+      selectInpaintingTextMask(
+        { ...request, imagePath: assertLibraryImagePath(request.imagePath) },
+        context.decodeImage,
+      ),
+  );
   trustedHandleContract(
     context,
     inpaintingIpcContracts.sampleInpaintingColor,

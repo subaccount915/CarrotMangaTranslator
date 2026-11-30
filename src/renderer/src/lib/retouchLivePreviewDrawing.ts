@@ -233,7 +233,12 @@ export function clearPreviewCanvas(stage: HTMLElement): void {
   const canvas = findCanvas(stage);
   if (!canvas) return;
   const context = getCanvasContext(canvas);
-  context?.clearRect(0, 0, canvas.width, canvas.height);
+  if (context) {
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.restore();
+  }
   canvas.hidden = true;
 }
 

@@ -66,6 +66,7 @@ export function createMcpDesktopRuntime(
   const dispose = service.dispose.bind(service);
   return Object.assign(service, {
     connectChat: host.connect.bind(host),
+    openLoopback: host.openLoopback.bind(host),
     dispose: async () => {
       try {
         await dispose();

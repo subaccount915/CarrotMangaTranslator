@@ -24,7 +24,15 @@
     "openLogs": "開啟記錄資料夾",
     "exit": "結束"
   },
+  "shareBatch": {
+    "scanLimit": "資料夾搜尋範圍過大。",
+    "packageLimit": "工作檔案過多，請分開選取資料夾。",
+    "expired": "工作清單已過期，請重新選取資料夾。",
+    "busy": "正在匯入此工作。",
+    "changed": "工作檔案已變更，請重新選取資料夾。"
+  },
   "dialogs": {
+    "openShareFolder": "選擇包含工作檔案的資料夾",
     "openImages": "開啟圖片",
     "openImageFolder": "開啟圖片資料夾",
     "openArchive": "開啟壓縮檔",
@@ -363,6 +371,23 @@
     }
   },
   "export": {
+    "folderConflict": {
+      "fileTitle": "儲存同名檔案",
+      "fileHelp": "在系統儲存對話框中取代現有檔案或指定其他名稱。取消會停止輸出。",
+      "invalidFile": "請在同一資料夾中指定有效名稱並保留原始副檔名。",
+      "title": "資料夾名稱衝突",
+      "message": "資料夾「{{name}}」已存在。",
+      "existingDetail": "繼續後，可在系統儲存對話框中逐一處理同名既有檔案，其他檔案會保留。",
+      "plannedDetail": "本次輸出的資料夾名稱重複。既有檔案使用系統儲存對話框處理，本次輸出的同名檔案會保留。",
+      "rename": "重新命名",
+      "merge": "繼續",
+      "cancel": "取消輸出",
+      "renameTitle": "指定新資料夾名稱",
+      "renameHelp": "請在顯示的位置輸入新名稱。資料夾會在原輸出位置建立。",
+      "useName": "使用此名稱",
+      "invalidName": "請在顯示的位置輸入不超過80個字元的有效資料夾名稱。",
+      "ok": "確定"
+    },
     "noPages": "沒有可匯出的頁面。",
     "cancelled": "頁面匯出已取消。",
     "failed": "頁面匯出失敗",

@@ -1,4 +1,8 @@
 import { dialog } from "electron";
+import {
+  askExportFileConflict,
+  askExportFolderConflict,
+} from "./pageImageExportFolderDialog";
 import { pageImageExportIpcContracts } from "../../shared/ipcContracts";
 import {
   PageImageExportPreflightRequestSchema,
@@ -103,12 +107,23 @@ function registerPsdExport(
 function createProductionExecution(
   context: IpcContext,
 ): PageImageExportExecutionPort {
+  const dependencies = {
+    ...productionPageImageExportDependencies,
+    runtime: {
+      ...productionPageImageExportDependencies.runtime,
+      resolveFolderConflict: (
+        conflict: import("../jobs/pageImageExportFolderPlan").ExportFolderConflict,
+      ) => askExportFolderConflict(context.getMainWindow(), conflict),
+      resolveFileConflict: (path: string) =>
+        askExportFileConflict(context.getMainWindow(), path),
+    },
+  };
   return {
     assertIdle: () => assertNoActivePageImageExportJob(context),
     exportImages: (request, outputParentDir) =>
-      exportPageImages(context, request, outputParentDir),
+      exportPageImages(context, request, outputParentDir, dependencies),
     exportPsd: (request, outputParentDir) =>
-      exportPagePsd(context, request, outputParentDir),
+      exportPagePsd(context, request, outputParentDir, dependencies),
     preflight: (request) =>
       preflightPageImageExport(
         request,

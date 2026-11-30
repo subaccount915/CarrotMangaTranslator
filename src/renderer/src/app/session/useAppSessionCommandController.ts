@@ -21,6 +21,7 @@ type UseAppSessionCommandControllerArgs = {
   openErrorReport: () => void;
   openSettings: () => Promise<void> | void;
   openShareImportPreview: () => Promise<void>;
+  openShareBatchImport?: () => Promise<void>;
   runAnalysis: (runMode: "pending" | "all") => void;
   runCurrentPageInpainting: () => void;
   setShareExportOpen: Dispatch<SetStateAction<boolean>>;
@@ -54,6 +55,7 @@ export function useAppSessionCommandController({
   openErrorReport,
   openSettings,
   openShareImportPreview,
+  openShareBatchImport,
   runAnalysis,
   runCurrentPageInpainting,
   setShareExportOpen,
@@ -91,6 +93,7 @@ export function useAppSessionCommandController({
     openShareExport: () => setShareExportOpen(true),
     openExportOptions,
     openShareImportPreview,
+    openShareBatchImport,
     openShortcutHelp: () => setShortcutHelpOpen(true),
     openTextView,
     openPageEditor,

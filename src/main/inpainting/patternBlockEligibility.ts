@@ -93,7 +93,7 @@ export function shouldUseOriginalPatternImage(
 }
 
 /** Detector ownership is approximate; a selected balloon must not cut peer ink. */
-function protectUnselectedPatternText(
+export function protectUnselectedPatternText(
   mask: InpaintingWindowMask,
   options: {
     page: MangaPage;

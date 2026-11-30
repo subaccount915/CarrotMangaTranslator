@@ -27,6 +27,8 @@ export type StatusCenterHistoryEntry = {
   sourceKind?: ImportSourceKind;
   /** Session-only copy. It is deliberately omitted from persisted data. */
   progressText?: string;
+  /** Session-only visual preview. Never serialized to the history store. */
+  codexBoundaryPreview?: import("../../../shared/inpaintingTypes").CodexBoundaryPreview;
 };
 
 export function loadStatusCenterHistory(): StatusCenterHistoryEntry[] {

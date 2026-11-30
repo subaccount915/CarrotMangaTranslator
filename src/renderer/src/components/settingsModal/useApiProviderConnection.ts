@@ -91,9 +91,14 @@ export function useApiProviderConnection(props: ApiProviderConnectionProps) {
     vertexLocation,
   );
 
-  const isDiscoverable = provider !== "custom";
+  const isDiscoverable = !["custom", "qwen-local", "dlx"].includes(provider);
   const loadModels = async (): Promise<void> => {
-    if (provider === "custom") return;
+    if (
+      provider === "custom" ||
+      provider === "qwen-local" ||
+      provider === "dlx"
+    )
+      return;
     await modelDiscovery.load(
       provider,
       props.apiKey,
@@ -225,7 +230,8 @@ async function openProviderPage(
   provider: ApiProviderPresetId,
   reportError: (error: unknown) => void,
 ): Promise<void> {
-  if (provider === "custom") return;
+  if (provider === "custom" || provider === "qwen-local" || provider === "dlx")
+    return;
   try {
     await settingsGateway.openApiProviderPage(provider);
   } catch (error) {

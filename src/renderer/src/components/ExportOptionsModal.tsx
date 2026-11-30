@@ -18,6 +18,7 @@ import type {
 } from "../hooks/useExportPageImagesAction";
 import { exportGateway } from "../api/exportGateway";
 import { ExportPagePicker } from "./ExportPagePicker";
+import { ExportOtherWorks } from "./ExportOtherWorks";
 import {
   ExportOptionsFooter,
   ExportRenderOptions,
@@ -89,23 +90,44 @@ function ExportOptionsModalContent({
     persist: onPersistPreferences,
   });
   const chapterOrder = React.useMemo(
-    () => work?.chapterOrder ?? [chapter.id],
-    [chapter.id, work],
+    () => [
+      ...(work?.chapterOrder ?? [chapter.id]),
+      ...library.works
+        .filter((item) => item.id !== chapter.workId)
+        .flatMap((item) => item.chapterOrder),
+    ],
+    [chapter.id, chapter.workId, library.works, work],
   );
   const exportSelection = React.useMemo(
     () => buildExportSelection(chapterOrder, selection),
     [chapterOrder, selection],
   );
+  const additionalWorkIds = React.useMemo(
+    () =>
+      library.works
+        .filter(
+          (item) =>
+            item.id !== chapter.workId &&
+            item.chapters.some((entry) => selection.has(entry.id)),
+        )
+        .map((item) => item.id),
+    [chapter.workId, library.works, selection],
+  );
+  const effectiveOptions = React.useMemo(
+    () =>
+      additionalWorkIds.length ? { ...options, additionalWorkIds } : options,
+    [additionalWorkIds, options],
+  );
   const preflight = useExportPreflight(
     work?.id ?? null,
     exportSelection,
     kind,
-    options,
+    effectiveOptions,
   );
   const start = useExportStart({
     expectedTargets: preflight.result?.targets,
     exportSelection,
-    options,
+    options: effectiveOptions,
     onClose,
     onStart,
   });
@@ -144,6 +166,7 @@ function ExportOptionsModalContent({
         currentPageId={currentPageId}
         isStarting={start.isStarting}
         kind={kind}
+        library={library}
         onNavigateToIssue={onNavigateToIssue}
         options={options}
         preflight={preflight}
@@ -171,6 +194,7 @@ function ExportOptionsContent({
   currentPageId,
   isStarting,
   kind,
+  library,
   onNavigateToIssue,
   options,
   preflight,
@@ -183,6 +207,7 @@ function ExportOptionsContent({
   currentPageId: string;
   isStarting: boolean;
   kind: ExportModalKind;
+  library: LibraryIndex;
   onNavigateToIssue?: ExportOptionsModalProps["onNavigateToIssue"];
   options: ManualRasterExportOptions | ManualPsdExportOptions;
   preflight: ExportPreflightState;
@@ -207,6 +232,12 @@ function ExportOptionsContent({
         work={work}
         currentChapter={chapter}
         currentPageId={currentPageId}
+        selection={selection}
+        onChange={setSelection}
+      />
+      <ExportOtherWorks
+        library={library}
+        currentWorkId={chapter.workId}
         selection={selection}
         onChange={setSelection}
       />
@@ -304,6 +335,9 @@ function useExportPreflight(
             workId,
             selections,
             outputFormat: "psd" as const,
+            ...(options.additionalWorkIds?.length
+              ? { additionalWorkIds: options.additionalWorkIds }
+              : {}),
             ...(options.omitText ? { omitText: true } : {}),
           }
         : {

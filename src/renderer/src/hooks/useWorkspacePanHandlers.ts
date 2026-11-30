@@ -14,6 +14,7 @@ import {
 type UseWorkspacePanHandlersOptions = {
   active?: boolean;
   stageRef: RefObject<HTMLDivElement | null>;
+  resetKey?: string;
   workspacePanelRef: RefObject<HTMLElement | null>;
 };
 
@@ -31,6 +32,7 @@ type PanState = {
 /** Drag-to-pan for the workspace scroll container, used by the hand tool. */
 export function useWorkspacePanHandlers({
   active = true,
+  resetKey,
   stageRef,
   workspacePanelRef,
 }: UseWorkspacePanHandlersOptions): {
@@ -45,7 +47,7 @@ export function useWorkspacePanHandlers({
     (event: PointerEvent) => {
       const panel = workspacePanelRef.current;
       const stage = stageRef.current;
-      if (!panel || !stage || event.button !== 0) {
+      if (!panel || !stage || (event.button !== 0 && event.button !== 2)) {
         return false;
       }
       panRef.current = {
@@ -58,6 +60,7 @@ export function useWorkspacePanHandlers({
         startScrollLeft: panel.scrollLeft,
         startScrollTop: panel.scrollTop,
       };
+      event.preventDefault();
       stage.style.cursor = "grabbing";
       capturePointerSafely(stage, event.pointerId);
       return true;
@@ -72,6 +75,7 @@ export function useWorkspacePanHandlers({
       if (!pan || !panel) {
         return false;
       }
+      if (pan.pointerId !== event.pointerId) return true;
       pan.latestClientX = event.clientX;
       pan.latestClientY = event.clientY;
       if (pan.frameId === null) {
@@ -93,6 +97,7 @@ export function useWorkspacePanHandlers({
     (event: PointerEvent) => {
       const pan = panRef.current;
       if (!pan) return false;
+      if (pan.pointerId !== event.pointerId) return true;
       pan.latestClientX = event.clientX;
       pan.latestClientY = event.clientY;
       return finishPan();
@@ -102,7 +107,10 @@ export function useWorkspacePanHandlers({
 
   useLayoutEffect(() => {
     if (!active) finishPan();
-  }, [active, finishPan]);
+    return () => {
+      finishPan();
+    };
+  }, [active, finishPan, resetKey]);
 
   return { onPanPointerMove, onPanPointerUp, startPan };
 }

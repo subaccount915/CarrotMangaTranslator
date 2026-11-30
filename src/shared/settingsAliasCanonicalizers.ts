@@ -9,6 +9,13 @@ import type {
   OcrQualityMode,
 } from "./settingsTypes";
 
+import {
+  LOCAL_EXTRA_INPAINTING_MODELS,
+  BALLONS_INPAINTING_MODELS,
+  QWEN_INPAINTING_MODEL,
+  QWEN_ABLITERATED_INPAINTING_MODEL,
+} from "./inpaintingSettingsTypes";
+
 type SettingsAliasSurface = "ipc" | "runtime-stored";
 
 const GEMMA_VRAM_MODE_ALIASES = createAliasMap<GemmaVramMode>([
@@ -56,6 +63,10 @@ const INPAINTING_MODEL_ALIASES = createAliasMap<InpaintingModel>([
   ["flux-klein", ["flux", "flux-klein", "klein", "default"]],
   ["lama-manga", ["koharu", "lama", "lama-manga", "lama_manga"]],
   ["aot-inpainting", ["aot", "aot-inpainting", "aot_inpainting"]],
+  [QWEN_INPAINTING_MODEL, [QWEN_INPAINTING_MODEL]],
+  [QWEN_ABLITERATED_INPAINTING_MODEL, [QWEN_ABLITERATED_INPAINTING_MODEL]],
+  ...LOCAL_EXTRA_INPAINTING_MODELS.map((model) => [model, [model]] as const),
+  ...BALLONS_INPAINTING_MODELS.map((model) => [model, [model]] as const),
 ]);
 
 const KOHARU_BACKEND_ALIASES = createAliasMap<KoharuInpaintingBackend>([

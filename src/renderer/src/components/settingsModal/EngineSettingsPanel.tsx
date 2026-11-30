@@ -13,6 +13,7 @@ import type { EngineSettingsPanelProps } from "./EngineSettingsPanelTypes";
 import { GemmaSettingsFields } from "./GemmaSettingsFields";
 import { TranslationLanguageFields } from "./TranslationLanguageFields";
 import { SettingsSection } from "./SettingsSection";
+import { Input } from "../ui/Field";
 
 export function EngineSettingsPanel(
   props: EngineSettingsPanelProps,
@@ -38,7 +39,17 @@ function ProviderAndLimitsSections(
   const activeProvider = MODEL_PROVIDER_OPTIONS.find(
     (option) => option.id === props.modelProvider,
   );
-  const title = activeProvider ? t(activeProvider.labelKey) : null;
+  const isDlx =
+    props.modelProvider === "openai-api" && props.apiProvider === "dlx";
+  const isQwen =
+    props.modelProvider === "openai-api" && props.apiProvider === "qwen-local";
+  const title = isDlx
+    ? t("settings.options.providers.dlx.label")
+    : isQwen
+      ? t("settings.options.providers.qwen.label")
+      : activeProvider
+        ? t(activeProvider.labelKey)
+        : null;
 
   if (props.modelProvider === "openai-codex") {
     return <CodexProviderAndLimits {...props} title={title} />;
@@ -48,9 +59,11 @@ function ProviderAndLimitsSections(
       <SettingsSection className="settings-provider-section" title={title}>
         <NonCodexProviderSettingsFields {...props} />
       </SettingsSection>
-      <SettingsSection title={t("settings.engine.limits.title")}>
-        <GenerationLimitsFields {...props} />
-      </SettingsSection>
+      {!isDlx ? (
+        <SettingsSection title={t("settings.engine.limits.title")}>
+          <GenerationLimitsFields {...props} />
+        </SettingsSection>
+      ) : null}
     </>
   );
 }
@@ -92,6 +105,10 @@ function CodexProviderAndLimits(
 function NonCodexProviderSettingsFields(
   props: EngineSettingsPanelProps,
 ): React.JSX.Element {
+  const { t } = useTranslation("components");
+  if (props.modelProvider === "openai-api" && props.apiProvider === "dlx") {
+    return <DlxSettingsFields {...props} />;
+  }
   if (props.modelProvider === "claude-code")
     return (
       <ClaudeSettingsFields
@@ -105,5 +122,40 @@ function NonCodexProviderSettingsFields(
   if (props.modelProvider === "gemma") {
     return <GemmaSettingsFields {...props} />;
   }
+  if (
+    props.modelProvider === "openai-api" &&
+    props.apiProvider === "qwen-local"
+  ) {
+    return (
+      <>
+        <p className="settings-note">
+          {t("settings.options.providers.qwen.description")}
+        </p>
+        <ApiSettingsFields {...props} />
+      </>
+    );
+  }
   return <ApiSettingsFields {...props} />;
+}
+
+function DlxSettingsFields(props: EngineSettingsPanelProps): React.JSX.Element {
+  const { t } = useTranslation("components");
+  return (
+    <div className="settings-subsection-stack">
+      <label>
+        {t("settings.api.baseUrl")}
+        <Input
+          value={props.apiBaseUrl}
+          disabled={props.controlsBusy}
+          onChange={(event) => {
+            props.clearTestState();
+            props.setApiBaseUrl(event.target.value);
+          }}
+        />
+      </label>
+      <p className="settings-note">
+        {t("settings.options.providers.dlx.description")}
+      </p>
+    </div>
+  );
 }

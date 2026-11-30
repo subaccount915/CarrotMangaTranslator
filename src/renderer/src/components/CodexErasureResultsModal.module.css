@@ -1,0 +1,35 @@
+.settings,
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border-soft);
+}
+.versions > [role="radiogroup"],
+.settings > [role="radiogroup"] {
+  max-width: 100%;
+}
+.versions > [data-ui-select],
+.settings > [data-ui-select] {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.extent {
+  color: var(--text-dim);
+  font-size: var(--font-sm);
+}
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) var(--sp-3);
+}
+.viewer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}

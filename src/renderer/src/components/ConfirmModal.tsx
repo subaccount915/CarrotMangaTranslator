@@ -20,11 +20,11 @@ export function ConfirmModal({
   message: string;
   detail?: string;
   option?: {
-    label: string;
+    label?: string;
     confirmLabel?: string;
     destructive?: boolean;
-    checked: boolean;
-    onChange: (checked: boolean) => void;
+    checked?: boolean;
+    onChange?: (checked: boolean) => void;
   };
   confirmLabel?: string;
   confirmVariant?: ButtonProps["variant"];
@@ -58,14 +58,14 @@ export function ConfirmModal({
       <div className={styles.body}>
         <strong className={styles.message}>{message}</strong>
         {detail ? <p className={styles.detail}>{detail}</p> : null}
-        {option ? (
+        {option?.label ? (
           <CheckboxField
             className={styles.option}
             label={option.label}
             checked={checked}
             onCheckedChange={(value) => {
               setChecked(value);
-              option.onChange(value);
+              option.onChange?.(value);
             }}
           />
         ) : null}

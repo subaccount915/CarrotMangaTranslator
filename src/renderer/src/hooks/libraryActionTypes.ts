@@ -25,6 +25,7 @@ export type UseLibraryActionsOptions = {
   hasPendingInpaintingMask?: boolean;
   patternMaskStrokesByPage?: Record<string, InpaintingMaskStroke[]>;
   library: LibraryIndex;
+  libraryClearBlocked?: boolean;
   onChapterOpened?: () => void;
   pushStatus: (line: string) => void;
   resetSaveBaseline: (chapter?: ChapterSnapshot | null) => void;
@@ -88,6 +89,7 @@ export type UseLibraryActionsResult = LibraryChapterSelectionActions &
       pageId: string,
       regionId: string,
     ) => Promise<void>;
+    clearLibraryWorks: { run: () => Promise<void>; blocked: boolean };
     removePage: (pageId: string) => Promise<void>;
   };
 

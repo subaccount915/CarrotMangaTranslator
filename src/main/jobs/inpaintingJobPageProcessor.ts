@@ -252,6 +252,7 @@ async function prepareAndInpaintPage({
     : await preparePatternMaskPage({ page, signal, state, target });
   const rawResult = target.drawnPatternMode
     ? await runtime.inpaintDrawnPage(page, {
+        onCodexImage: target.onCodexImage,
         signal,
         decodeFallback: context.decodeImage,
         inpaintingEngine: state.inpaintingEngineLease?.engine,

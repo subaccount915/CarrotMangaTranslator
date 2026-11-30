@@ -1,4 +1,20 @@
 {
+  "codexBoundary": {
+    "open": "문제 위치 보기",
+    "title": "Codex 지우기 실패 위치",
+    "pageLocation": "페이지 내 위치",
+    "pageSize": "페이지 크기 {{w}} × {{h}} px",
+    "workArea": "작업 영역",
+    "rect": "왼쪽 위 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "source": "원본 경계",
+    "returned": "정렬된 Codex 결과",
+    "imageFailed": "이미지를 불러오지 못했습니다.",
+    "kinds": {
+      "mask-cell": "마스크 경계",
+      "side": "주변 경계",
+      "erase": "지우기 영역"
+    }
+  },
   "common": {
     "pageCount": "{{count}}페이지",
     "pageCount_one": "{{count}}페이지",
@@ -159,6 +175,10 @@
     }
   },
   "commands": {
+    "importShareBatch": {
+      "label": "작업 파일 일괄 가져오기",
+      "keywords": "작업 일괄 폴더 가져오기 공유"
+    },
     "translate": {
       "label": "일반 번역",
       "hint": "옵션·범위·일괄",
@@ -427,6 +447,11 @@
     }
   },
   "inpainting": {
+    "textMask": {
+      "limit": "마스크 편집 횟수가 한도에 도달했습니다. 마스크를 적용하거나 초기화한 뒤 다시 편집해 주세요.",
+      "empty": "선택한 영역에서 글자 획을 찾지 못했습니다.",
+      "failed": "사각형 글자 마스크를 만들지 못했습니다."
+    },
     "common": {
       "saveFailedTitle": "저장 실패",
       "jobFailedTitle": "작업 실패"
@@ -658,6 +683,8 @@
     "addedWithSkipped": "{{count}}개 추가 · 중복 {{skipped}}개 건너뜀"
   },
   "share": {
+    "batchFolderReadFailed": "폴더를 읽지 못했습니다. 접근 권한과 작업 파일 수(최대 500개)를 확인해 주세요.",
+    "batchImportSuccess": "{{count}}개 작품을 가져왔습니다.",
     "exportSuccess": "{{title}} 공유 파일을 저장했습니다. {{chapters}}개 화, {{pages}}페이지",
     "exportFailed": "공유 파일을 저장하지 못했습니다.",
     "readFailed": "공유 파일을 읽지 못했습니다.",

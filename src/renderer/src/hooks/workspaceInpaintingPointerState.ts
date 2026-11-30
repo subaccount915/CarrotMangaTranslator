@@ -4,8 +4,26 @@ import type { InpaintingTool } from "../inpainting/inpaintingTypes";
 import type { PointerRect } from "./workspacePointerGeometry";
 
 export type ImagePoint = { x: number; y: number };
-export type RetouchDrawTool = "brush" | "eraser" | "mask" | "clone" | "heal";
-export type RetouchShapeTool = "rectangle" | "ellipse" | "eraser-rectangle";
+export type RetouchDrawTool =
+  "brush" | "eraser" | "mask" | "mask-eraser" | "clone" | "heal";
+export type RetouchShapeTool =
+  | "rectangle"
+  | "ellipse"
+  | "eraser-rectangle"
+  | "mask-rectangle"
+  | "mask-eraser-rectangle";
+
+export function isMaskBrushTool(tool: InpaintingTool): boolean {
+  return tool === "mask" || tool === "mask-eraser";
+}
+
+export function isMaskEditingTool(tool: InpaintingTool): boolean {
+  return isMaskBrushTool(tool) || tool === "mask-eraser-rectangle";
+}
+
+export function isMaskEraserTool(tool: InpaintingTool): boolean {
+  return tool === "mask-eraser" || tool === "mask-eraser-rectangle";
+}
 
 export function isRetouchDrawTool(
   tool: InpaintingTool,
@@ -15,7 +33,8 @@ export function isRetouchDrawTool(
     tool === "heal" ||
     tool === "brush" ||
     tool === "eraser" ||
-    tool === "mask"
+    tool === "mask" ||
+    tool === "mask-eraser"
   );
 }
 
@@ -23,7 +42,11 @@ export function isRetouchShapeTool(
   tool: InpaintingTool,
 ): tool is RetouchShapeTool {
   return (
-    tool === "rectangle" || tool === "ellipse" || tool === "eraser-rectangle"
+    tool === "rectangle" ||
+    tool === "ellipse" ||
+    tool === "eraser-rectangle" ||
+    tool === "mask-eraser-rectangle" ||
+    tool === "mask-rectangle"
   );
 }
 
@@ -52,10 +75,14 @@ export function appendMaskStroke(
   pageId: string,
   points: ImagePoint[],
   radiusPx: number,
+  subtract = false,
 ): Record<string, InpaintingMaskStroke[]> {
   return {
     ...current,
-    [pageId]: [...(current[pageId] ?? []), { points, radiusPx }].slice(-200),
+    [pageId]: [
+      ...(current[pageId] ?? []),
+      { points, radiusPx, ...(subtract ? { subtract: true } : {}) },
+    ].slice(-200),
   };
 }
 
@@ -65,11 +92,18 @@ export function adjustMaskStrokeRadii(
 ): InpaintingMaskStroke[] {
   if (!Number.isFinite(deltaPx) || deltaPx === 0) return [...strokes];
   return strokes
-    .map((stroke) => ({
-      ...stroke,
-      radiusPx: Math.max(0, stroke.radiusPx + deltaPx),
-    }))
-    .filter((stroke) => stroke.radiusPx > 0);
+    .map((stroke) =>
+      stroke.runs
+        ? stroke
+        : {
+            ...stroke,
+            radiusPx: Math.max(
+              0,
+              stroke.radiusPx + (stroke.subtract ? -deltaPx : deltaPx),
+            ),
+          },
+    )
+    .filter((stroke) => stroke.runs || stroke.radiusPx > 0);
 }
 
 export function constrainStrokeToLine(

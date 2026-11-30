@@ -1,6 +1,8 @@
 import type { ExtraOcrPipeline, OcrPipeline } from "./settingsTypes";
 
 export const EXTRA_OCR_PIPELINES = [
+  "manga_ocr_nar_small",
+  "baberu_ocr",
   "manga_ocr",
   "mit48px",
   "mit48px_ctc",
@@ -28,6 +30,8 @@ function extraOcrProfile(displayName: string) {
 
 const OCR_ENGINE_PROFILES = {
   chatgpt: extraOcrProfile("ChatGPT OCR"),
+  manga_ocr_nar_small: extraOcrProfile("Manga OCR NAR-Small"),
+  baberu_ocr: extraOcrProfile("Baberu OCR 1.2"),
   manga_ocr: extraOcrProfile("Manga OCR"),
   mit48px: extraOcrProfile("MIT 48px"),
   mit48px_ctc: extraOcrProfile("MIT 48px CTC"),

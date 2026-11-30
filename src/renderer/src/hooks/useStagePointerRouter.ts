@@ -4,7 +4,7 @@ import {
   type PointerEvent,
   type SetStateAction,
 } from "react";
-import type { StageTool } from "../lib/stageTool";
+import { isRetouchTool, type StageTool } from "../lib/stageTool";
 import type { useWorkspaceBlockCreateHandlers } from "./useWorkspaceBlockCreateHandlers";
 import type { useWorkspaceBlockDragHandlers } from "./useWorkspaceBlockDragHandlers";
 import type { useWorkspaceBubbleLayoutHandlers } from "./useWorkspaceBubbleLayoutHandlers";
@@ -63,7 +63,8 @@ function useStagePointerDownRouter({
 }: StagePointerRouterDeps): (event: PointerEvent) => void {
   return useCallback(
     (event: PointerEvent) => {
-      if (stageTool === "hand") {
+      if (shouldStartPan(stageTool, event)) {
+        inpaintingHandlers.onPointerLeave();
         panHandlers.startPan(event);
         return;
       }
@@ -98,6 +99,18 @@ function useStagePointerDownRouter({
   );
 }
 
+function shouldStartPan(stageTool: StageTool, event: PointerEvent): boolean {
+  return (
+    stageTool === "hand" ||
+    (isRetouchTool(stageTool) &&
+      event.button === 2 &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey)
+  );
+}
+
 function useStagePointerMoveRouter({
   blockCreateHandlers,
   blockDrag,
@@ -110,12 +123,12 @@ function useStagePointerMoveRouter({
   return useCallback(
     (event: PointerEvent) => {
       if (
+        panHandlers.onPanPointerMove(event) ||
         inpaintingHandlers.onPointerMove(event) ||
         regionSelectionHandlers.onRegionPointerMove(event) ||
         bubbleLayoutHandlers.onBubbleLayoutPointerMove(event) ||
         blockCreateHandlers.onBlockCreatePointerMove(event) ||
-        marqueeSelectionHandlers.onMarqueePointerMove(event) ||
-        panHandlers.onPanPointerMove(event)
+        marqueeSelectionHandlers.onMarqueePointerMove(event)
       ) {
         return;
       }
@@ -145,12 +158,12 @@ function useStagePointerUpRouter({
   return useCallback(
     (event: PointerEvent) => {
       if (
+        panHandlers.onPanPointerUp(event) ||
         inpaintingHandlers.onPointerUp(event) ||
         regionSelectionHandlers.onRegionPointerUp(event) ||
         bubbleLayoutHandlers.onBubbleLayoutPointerUp(event) ||
         blockCreateHandlers.onBlockCreatePointerUp(event) ||
-        marqueeSelectionHandlers.onMarqueePointerUp(event) ||
-        panHandlers.onPanPointerUp(event)
+        marqueeSelectionHandlers.onMarqueePointerUp(event)
       ) {
         return;
       }

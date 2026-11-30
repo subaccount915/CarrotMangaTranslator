@@ -41,6 +41,12 @@ codex mcp login carrot
 
 브라우저가 열리면 당근 설정에 표시된 숫자 코드와 요청 권한을 비교하고 **당근에서 승인**합니다. 같은 PC의 Codex 앱·CLI는 MCP 설정을 공유합니다. 연결 후 새 작업을 열고 당근 도구가 보이는지 확인하세요. [공식 MCP 안내](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 
+### 같은 컴퓨터의 localhost 직접 연결
+
+직접 연결은 앱과 Codex가 같은 컴퓨터에 있을 때 사용할 수 있다. 앱 시작 환경에 `CARROT_MCP_ENABLED=1`과 무작위 base64url `CARROT_MCP_TOKEN`을 설정하고 Codex에서 같은 토큰으로 `http://127.0.0.1:38475/mcp`에 인증한다. 기본 포트는 `CARROT_MCP_PORT`로 변경할 수 있다.
+
+`CARROT_MCP_ALLOW_EDITING=1`은 편집, `CARROT_MCP_ALLOW_IMAGES=1`은 이미지 미리보기, `CARROT_MCP_ALLOW_PROCESSING=1`은 편집과 함께 앱 내부 처리 도구를 허용한다. 편집을 켤 때 공개 원점과 OAuth 환경 설정은 비워 둔다. 기존 페이지 revision 검사, 앱의 편집 충돌 확인 및 이미지 검토 정책이 적용된다.
+
 ### ChatGPT
 
 ![당근 도움말의 ChatGPT 플러그인 등록 화면](images/readme-current/mcp-chatgpt.png)

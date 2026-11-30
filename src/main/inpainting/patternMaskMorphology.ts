@@ -4,7 +4,11 @@ import {
   restoreAlignedEllipsisDots,
 } from "./patternEllipsisComponents";
 
-type BinaryMask = { count: number; mask: Uint8Array };
+type BinaryMask = {
+  count: number;
+  mask: Uint8Array;
+  ellipsis?: Uint8Array;
+};
 
 export function finalizeDetectedTextMask({
   initial,
@@ -58,7 +62,25 @@ export function finalizeDetectedTextMask({
   if (connected.count === 0 || count / Math.max(1, pixelCount) > 0.52) {
     return null;
   }
-  return { mask: protectedMask, count };
+  const ellipsis = connected.ellipsis
+    ? intersectWithProtectedMask(
+        dilateBinaryMaskDisk(
+          connected.ellipsis,
+          rect.w,
+          rect.h,
+          dilationRadius,
+        ),
+        protectedMask,
+      )
+    : undefined;
+  return { mask: protectedMask, count, ellipsis };
+}
+
+function intersectWithProtectedMask(
+  ink: Uint8Array,
+  protectedMask: Uint8Array,
+) {
+  return ink.map((pixel, index) => pixel & protectedMask[index]);
 }
 
 export function localLuminanceEdge(
@@ -183,10 +205,23 @@ function removeTinyMaskComponents(
     }
     keptCount += component.length;
   }
-  return {
-    mask: output,
-    count: keptCount + restoreAlignedEllipsisDots(output, dots),
-  };
+  return addRecoveredEllipsis(output, keptCount, dots);
+}
+
+function addRecoveredEllipsis(
+  output: Uint8Array,
+  keptCount: number,
+  dots: NonNullable<ReturnType<typeof resolveEllipsisDot>>[],
+): BinaryMask {
+  const aligned = dots.length >= 3 ? new Uint8Array(output.length) : undefined;
+  if (!aligned || !restoreAlignedEllipsisDots(aligned, dots))
+    return { mask: output, count: keptCount };
+  for (let index = 0; index < aligned.length; index += 1) {
+    if (!aligned[index] || output[index]) continue;
+    output[index] = 1;
+    keptCount += 1;
+  }
+  return { mask: output, count: keptCount, ellipsis: aligned };
 }
 
 function componentBelongsToFocus(

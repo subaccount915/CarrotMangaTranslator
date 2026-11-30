@@ -65,6 +65,7 @@ export type JobState = {
   pageElapsedMs?: number;
   jobElapsedMs?: number;
   failureGuidance?: JobFailureGuidance;
+  codexBoundaryPreview?: import("./inpaintingTypes").CodexBoundaryPreview;
   research?: ResearchJobProgress;
   codexProgress?: CodexTypesettingProgress;
   codexPreviewHistory?: CodexPagePreview[];

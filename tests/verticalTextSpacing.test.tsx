@@ -14,7 +14,7 @@ import {
   VERTICAL_WAVE_GLYPH_TRANSFORM,
 } from "../src/renderer/src/lib/verticalTextSpacing";
 describe("vertical text spacing", () => {
-  it("draws separate centered dots in the vertical cells", () => {
+  it("renders consecutive vertical dots as a compact run while preserving the source", () => {
     const { container } = render(
       <TextWithVerticalSpacing
         direction="vertical"
@@ -22,25 +22,31 @@ describe("vertical text spacing", () => {
         spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
       />,
     );
-    expect(segmentVerticalTextGraphemes("가...．")).toEqual([
-      "가",
-      ".",
-      ".",
-      ".",
-      "．",
-    ]);
-    const dots = [
-      ...container.querySelectorAll('[data-vertical-presentation="dot"]'),
-    ];
-    expect(dots.map((dot) => dot.getAttribute("aria-label"))).toEqual([
-      ".",
-      ".",
-      ".",
-      "．",
-    ]);
+    expect(segmentVerticalTextGraphemes("가...．")).toEqual(["가", "...．"]);
+    const dots = container.querySelector(
+      '[data-vertical-presentation="ellipsis"]',
+    );
+    expect(dots?.getAttribute("aria-label")).toBe("...．");
+    expect(dots?.querySelector("path")?.getAttribute("d")).toBe(
+      "M50 24h0.01M50 50h0.01M50 76h0.01M50 102h0.01",
+    );
     expect(
-      dots.map((dot) => dot.querySelector("path")?.getAttribute("d")),
-    ).toEqual(Array(4).fill("M50 50h0.01"));
+      parseFloat(dots?.parentElement?.style.inlineSize ?? "0"),
+    ).toBeCloseTo(25.2);
+  });
+
+  it("keeps an isolated period in a full cell and horizontal dots unchanged", () => {
+    const { container, rerender } = render(
+      <TextWithVerticalSpacing
+        direction="vertical"
+        text="가.나"
+        spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
+      />,
+    );
+    const dot = container.querySelector('[data-vertical-presentation="dot"]');
+    expect(dot?.parentElement?.style.inlineSize).toBe("24px");
+    rerender(<TextWithVerticalSpacing direction="horizontal" text="가...나" />);
+    expect(container.textContent).toBe("가...나");
   });
 
   it("keeps source text while assigning half and full em advances", () => {
@@ -136,6 +142,64 @@ describe("vertical text spacing", () => {
     ).toBeNull();
   });
 
+  it("rotates brackets in vertical text without changing the stored characters", () => {
+    const source = "가(나)［다］{라}「마」";
+    const { container, rerender } = render(
+      <TextWithVerticalSpacing
+        direction="vertical"
+        text={source}
+        spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
+      />,
+    );
+    const brackets = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[data-vertical-symbol="bracket"]',
+      ),
+    ];
+    expect(brackets.map((node) => node.dataset.verticalSource)).toEqual([
+      "(",
+      ")",
+      "［",
+      "］",
+      "{",
+      "}",
+    ]);
+    const cornerBrackets = [
+      ...container.querySelectorAll<HTMLElement>("[data-vertical-cell]"),
+    ].filter((node) => node.textContent === "「" || node.textContent === "」");
+    expect(cornerBrackets.map((node) => node.textContent)).toEqual([
+      "「",
+      "」",
+    ]);
+    expect(
+      cornerBrackets.every(
+        (node) => !node.querySelector("[data-vertical-symbol]"),
+      ),
+    ).toBe(true);
+    expect(
+      brackets.every(
+        (node) =>
+          node.style.transform === "rotate(90deg)" &&
+          node.style.writingMode === "horizontal-tb",
+      ),
+    ).toBe(true);
+    expect(container.textContent).toBe(source);
+    expect(segmentVerticalTextGraphemes("가(나)다")).toEqual([
+      "가",
+      "(",
+      "나",
+      ")",
+      "다",
+    ]);
+    expect(resolveVerticalGraphemeAdvancePx("(", 20, 24, 0)).toBe(24);
+
+    rerender(<TextWithVerticalSpacing direction="horizontal" text={source} />);
+    expect(container.textContent).toBe(source);
+    expect(
+      container.querySelector('[data-vertical-symbol="bracket"]'),
+    ).toBeNull();
+  });
+
   it("keeps consecutive dashes in one centered vertical run", () => {
     const { container } = render(
       <TextWithVerticalSpacing direction="vertical" text="가——나" />,
@@ -158,6 +222,92 @@ describe("vertical text spacing", () => {
       "—",
       "나",
     ]);
+  });
+
+  it("rotates horizontal line symbols in vertical text while preserving source and spacing", () => {
+    const source = "가나-다–라−마－바";
+    const { container, rerender } = render(
+      <TextWithVerticalSpacing
+        direction="vertical"
+        text={source}
+        spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
+      />,
+    );
+    const symbols = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[data-vertical-symbol="sideways-line"]',
+      ),
+    ];
+    expect(symbols.map((node) => node.dataset.verticalSource)).toEqual([
+      "-",
+      "–",
+      "−",
+      "－",
+    ]);
+    expect(
+      symbols.every(
+        (node) =>
+          node.style.writingMode === "horizontal-tb" &&
+          node.style.transform === "rotate(90deg)",
+      ),
+    ).toBe(true);
+    expect(container.textContent).toBe(source);
+    expect(segmentVerticalTextGraphemes("가~나-다")).toEqual([
+      "가",
+      "~",
+      "나",
+      "-",
+      "다",
+    ]);
+    expect(resolveVerticalGraphemeAdvancePx("-", 20, 24, 0)).toBe(24);
+    rerender(<TextWithVerticalSpacing direction="horizontal" text={source} />);
+    expect(container.textContent).toBe(source);
+    expect(
+      container.querySelector('[data-vertical-symbol="sideways-line"]'),
+    ).toBeNull();
+  });
+
+  it("connects consecutive ASCII tildes using the existing vertical wave glyph", () => {
+    const text = "가~~나";
+    const { container, rerender } = render(
+      <TextWithVerticalSpacing
+        direction="vertical"
+        text={text}
+        spacing={{ fontSizePx: 20, lineHeight: 1.2, letterSpacingEm: 0 }}
+      />,
+    );
+    const waves = [
+      ...container.querySelectorAll<HTMLElement>(
+        '[data-vertical-presentation="wave"]',
+      ),
+    ];
+    expect(waves.map((wave) => wave.dataset.verticalSource)).toEqual([
+      "~",
+      "~",
+    ]);
+    expect(waves.map((wave) => wave.getAttribute("aria-label"))).toEqual([
+      "~",
+      "~",
+    ]);
+    expect(
+      waves.every(
+        (wave) =>
+          wave.querySelector("path")?.getAttribute("d") ===
+          VERTICAL_WAVE_GLYPH_PATH,
+      ),
+    ).toBe(true);
+    const cells = [
+      ...container.querySelectorAll<HTMLElement>("[data-vertical-cell]"),
+    ];
+    expect(cells.map((cell) => parseFloat(cell.style.inlineSize))).toEqual([
+      24, 20, 20, 24,
+    ]);
+    expect(segmentVerticalTextGraphemes(text)).toEqual(["가", "~", "~", "나"]);
+    rerender(<TextWithVerticalSpacing direction="horizontal" text={text} />);
+    expect(container.textContent).toBe(text);
+    expect(
+      container.querySelector('[data-vertical-presentation="wave"]'),
+    ).toBeNull();
   });
 
   it("makes a centered dash thicker for a bold text run", () => {

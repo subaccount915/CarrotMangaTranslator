@@ -12,6 +12,7 @@ import {
   type ManualPsdExportOptions,
   type ManualRasterExportOptions,
 } from "./useExportPageImagesAction";
+import { useApplyCodexErasureResult } from "./useApplyCodexErasureResult";
 import { useRevertInpaintingAction } from "./useRevertInpaintingAction";
 import {
   useRunBubbleLayoutAction,
@@ -23,6 +24,7 @@ import type { AutoInpaintingChapterSelection } from "../lib/autoInpaintingSelect
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type InpaintingActions = {
+  applyCodexErasureResult: ReturnType<typeof useApplyCodexErasureResult>;
   actionBusy: boolean;
   exportPageImages: (
     selections: PageImageExportChapterSelection[],
@@ -67,11 +69,13 @@ export function useInpaintingActions(
     runInpaintingSelection: useRunInpaintingSelectionAction(aiOptions),
   };
   const exclusive = useExclusiveImageActions(rawActions);
+  const applyCodexErasureResult = useApplyCodexErasureResult(baseOptions);
   const exportPageImages = useExportPageImagesAction(options);
   const exportPagePsd = useExportPagePsdAction(options);
 
   return {
     ...exclusive,
+    applyCodexErasureResult,
     actionBusy: exclusive.actionBusy,
     exportPageImages,
     exportPagePsd,

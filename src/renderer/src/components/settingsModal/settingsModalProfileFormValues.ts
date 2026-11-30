@@ -186,11 +186,15 @@ export function createDefaultApiProfileFormValues(
   provider: ApiProviderPresetId,
 ): ApiProfileFormValues {
   const model =
-    provider === "google-ai-studio"
-      ? "gemini-3.5-flash-lite"
-      : provider === "opencode-go"
-        ? "deepseek-v4.1-flash"
-        : DEFAULT_API_MODEL;
+    provider === "qwen-local"
+      ? "huihui-qwen3.8-27b-abliterated"
+      : provider === "dlx"
+        ? "dlx"
+        : provider === "google-ai-studio"
+          ? "gemini-3.5-flash-lite"
+          : provider === "opencode-go"
+            ? "deepseek-v4.1-flash"
+            : DEFAULT_API_MODEL;
   return {
     apiBaseUrl:
       resolveApiProviderBaseUrl({ provider }) ??
@@ -209,9 +213,11 @@ export function createDefaultApiProfileFormValues(
     apiTopK: formatNullableNumberInput(DEFAULT_API_TOP_K),
     apiReasoningEffort: DEFAULT_API_REASONING_EFFORT ?? "",
     apiExtraBodyJson:
-      provider === "opencode-go"
-        ? '{"response_format":{"type":"json_object"}}'
-        : DEFAULT_API_EXTRA_BODY_JSON,
+      provider === "qwen-local"
+        ? '{"chat_template_kwargs":{"enable_thinking":false}}'
+        : provider === "opencode-go"
+          ? '{"response_format":{"type":"json_object"}}'
+          : DEFAULT_API_EXTRA_BODY_JSON,
     apiCustomHeadersJson: DEFAULT_API_CUSTOM_HEADERS_JSON,
     apiSessionHeaderEnabled: provider === "opencode-go",
     apiSessionHeaderName:

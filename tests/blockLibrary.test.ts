@@ -30,6 +30,13 @@ afterEach(async () => {
 });
 
 describe("block library template contract", () => {
+  it("preserves the source size limit choice in reusable blocks", () => {
+    const source = { ...makePageBlock(), sourceFontSizeLimitEnabled: false };
+    const input = createBlockLibrarySaveInput(source, { width: 1200, height: 1800 });
+    expect(input.block.sourceFontSizeLimitEnabled).toBe(false);
+    const entry = { ...makeEntry(), block: input.block };
+    expect(instantiateBlockLibraryEntry(entry, "restored").sourceFontSizeLimitEnabled).toBe(false);
+  });
   it("keeps reusable appearance while structurally dropping page-only data", () => {
     const input = createBlockLibrarySaveInput(makePageBlock(), {
       width: 1200,

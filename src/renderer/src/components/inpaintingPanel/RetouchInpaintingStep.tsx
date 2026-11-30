@@ -39,7 +39,12 @@ type RetouchInpaintingStepProps = {
 export function RetouchInpaintingStep(
   props: RetouchInpaintingStepProps,
 ): React.JSX.Element {
-  const maskActive = props.tool === "mask" || props.maskStrokeCount > 0;
+  const maskActive =
+    props.tool === "mask" ||
+    props.tool === "mask-rectangle" ||
+    props.tool === "mask-eraser" ||
+    props.tool === "mask-eraser-rectangle" ||
+    props.maskStrokeCount > 0;
 
   return (
     <div className="inpaint-step-body">
@@ -83,7 +88,11 @@ function RetouchToolSettings({
   const { t } = useTranslation("components");
   const sampledTool = tool === "clone" || tool === "heal" ? tool : null;
   const sizeControl =
-    tool === "brush" || tool === "eraser" || tool === "mask" || sampledTool ? (
+    tool === "brush" ||
+    tool === "eraser" ||
+    tool === "mask" ||
+    tool === "mask-eraser" ||
+    sampledTool ? (
       <label className="brush-size-control">
         <span className="brush-size-label">{t("format.size")}</span>
         <RangeInput

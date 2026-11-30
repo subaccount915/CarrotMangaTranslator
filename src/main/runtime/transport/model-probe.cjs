@@ -36,6 +36,7 @@ const { buildChatRequestBody } = require("./request-bodies.cjs");
 const { createLinkedDeadlineController } = require("./http-deadline.cjs");
 
 const { withApiConversation } = require("./api-conversation.cjs");
+const { translateDlxTexts } = require("./dlx-translation.cjs");
 
 const VISION_PROBE_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -54,6 +55,17 @@ async function testModelReply(server, options) {
   );
   const boundedOptions = { ...options, abortSignal: deadline.signal };
   try {
+    if (
+      boundedOptions.modelProvider === "openai-api" &&
+      boundedOptions.apiProviderKind === "dlx"
+    ) {
+      const [outputText] = await translateDlxTexts(server, ["こんにちは。"], {
+        ...boundedOptions,
+        sourceLanguage: "ja",
+        targetLanguage: "ko",
+      });
+      return { outputText, launchTarget: inspectModelLaunch(boundedOptions) };
+    }
     if (usesResponsesTransport(boundedOptions)) {
       return await testCodexResponsesReply(server, boundedOptions);
     }

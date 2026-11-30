@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   movePageGroup,
@@ -12,7 +13,7 @@ import {
   pageNameParts,
   pageOutputNameError,
 } from "../src/shared/pageOrganization";
-import { buildPageImageExportRelativePath } from "../src/main/jobs/pageImageExportNaming";
+import { buildPageImageExportRelativePath } from "./helpers/pageExportPathFixture";
 
 const order = ["a", "b", "c", "d", "e"];
 const context = { work: "작품", chapter: "1화" };
@@ -192,13 +193,15 @@ describe("page editor operations", () => {
       pageName: "1.png",
       outputFormat: "psd" as const,
     };
-    expect(buildPageImageExportRelativePath(options)).toBe("001-화\\003-1.psd");
+    expect(buildPageImageExportRelativePath(options)).toBe(
+      join("화", "003-1.psd"),
+    );
     expect(
       buildPageImageExportRelativePath({
         ...options,
         outputBaseName: "표지.수정",
       }),
-    ).toBe("001-화\\표지.수정.psd");
+    ).toBe(join("화", "표지.수정.psd"));
     for (const name of ["", "a/b", "CON", "name.", " x", "😀".repeat(61)])
       expect(pageOutputNameError(name)).not.toBeNull();
     expect(pageOutputNameError("고양이_猫😀")).toBeNull();

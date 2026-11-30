@@ -13,6 +13,7 @@ import type {
   FluxMode,
   GemmaVramMode,
   InpaintingModel,
+  InpaintingMaskDetector,
   LlamaRuntimeProfile,
   ModelProvider,
   ModelSource,
@@ -134,6 +135,7 @@ export type SettingsFormValues = {
   ocrGpuBackend: OcrGpuBackend;
   ocrQualityMode: OcrQualityMode;
   inpaintingModel: InpaintingModel;
+  maskDetector?: InpaintingMaskDetector;
   fluxBackend: FluxBackend;
   fluxMode: FluxMode;
   allowUnsafeLowMemoryFlux: boolean;
@@ -295,6 +297,7 @@ function resolveHardwareFormValues(
   | "ocrGpuBackend"
   | "ocrQualityMode"
   | "inpaintingModel"
+  | "maskDetector"
   | "fluxBackend"
   | "fluxMode"
   | "allowUnsafeLowMemoryFlux"
@@ -308,6 +311,7 @@ function resolveHardwareFormValues(
     ocrGpuBackend: settings.ocr.gpuBackend ?? "cuda",
     ocrQualityMode: settings.ocr.qualityMode ?? "economy",
     inpaintingModel: inpainting.model ?? "flux-klein",
+    maskDetector: inpainting.maskDetector ?? "carrot",
     fluxBackend: inpainting.fluxBackend ?? "cuda-native",
     fluxMode:
       inpainting.fluxMode ??

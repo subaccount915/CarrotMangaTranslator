@@ -3,6 +3,7 @@ import { IconCircleCheck, IconDownload, IconEye } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { JobState } from "../../../shared/jobTypes";
 import type { ProgressSnapshot } from "../lib/jobProgress";
+import { BoundaryPreviewAction } from "./BoundaryPreviewAction";
 import { formatBytes } from "../lib/jobProgressFormatting";
 import { JobProgressReadout } from "./JobProgressReadout";
 import { Button } from "./ui/Button";
@@ -23,11 +24,16 @@ export function RunJobFeedback({
 }): React.JSX.Element | null {
   if (jobState.status === "failed") {
     return (
-      <InlineMessage
-        title={jobState.progressText}
-        detail={jobState.detail?.trim() || undefined}
-        variant="danger"
-      />
+      <>
+        <InlineMessage
+          title={jobState.progressText}
+          detail={jobState.detail?.trim() || undefined}
+          variant="danger"
+        />
+        {jobState.codexBoundaryPreview && (
+          <BoundaryPreviewAction preview={jobState.codexBoundaryPreview} />
+        )}
+      </>
     );
   }
   if (jobState.status === "partial") {

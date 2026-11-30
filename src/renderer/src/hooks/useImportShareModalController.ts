@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ImportPreviewSession } from "../../../shared/importTypes";
 import type { ChapterSnapshot } from "../../../shared/libraryTypes";
 import type {
+  WorkShareBatchPreview,
   WorkShareExportRequest,
   WorkShareImportPreview,
 } from "../../../shared/shareTypes";
@@ -69,6 +70,8 @@ function useImportModalState() {
 }
 
 function useShareModalState() {
+  const [shareBatchPreview, setShareBatchPreview] =
+    useState<WorkShareBatchPreview | null>(null);
   const [shareExportOpen, setShareExportOpen] = useState(false);
   const [shareExportDraft, setShareExportDraft] =
     useState<WorkShareExportRequest | null>(null);
@@ -79,6 +82,9 @@ function useShareModalState() {
     useState<ShareImportModalSubmit | null>(null);
   const [shareImportBusy, setShareImportBusy] = useState(false);
   return {
+    shareBatchPreview,
+    shareAnyImportPreview: shareBatchPreview ?? shareImportPreview,
+    setShareBatchPreview,
     shareExportOpen,
     setShareExportOpen,
     shareExportDraft,

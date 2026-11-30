@@ -6,12 +6,22 @@ import type { InpaintingModel } from "../../../../shared/settingsTypes";
 import { INPAINTING_MODEL_OPTIONS } from "../settingsOptions";
 import { CheckboxField } from "../ui/CheckboxField";
 import { Button } from "../ui/Button";
+import { Select } from "../ui/Select";
+import {
+  INPAINTING_MASK_DETECTORS,
+  normalizeInpaintingMaskDetector,
+  isQwenInpaintingModel,
+  resolveInpaintingMaskDetector,
+  type InpaintingMaskDetector,
+} from "../../../../shared/inpaintingSettingsTypes";
 
 export type InpaintingModelSettingsProps = {
   allowUnsafeLowMemoryFlux: boolean;
   clearTestState: () => void;
   controlsBusy: boolean;
   inpaintingModel: InpaintingModel;
+  maskDetector?: InpaintingMaskDetector;
+  setMaskDetector?: (mode: InpaintingMaskDetector) => void;
   setAllowUnsafeLowMemoryFlux: React.Dispatch<React.SetStateAction<boolean>>;
   setInpaintingModel: React.Dispatch<React.SetStateAction<InpaintingModel>>;
   unifiedMemoryMb: number | null;
@@ -34,7 +44,38 @@ export function InpaintingModelSettings(
           <InpaintingModelButton key={option.id} option={option} {...props} />
         ))}
       </div>
+      {props.setMaskDetector ? <MaskDetectorSettings {...props} /> : null}
       <FluxMemoryWarning {...props} />
+    </div>
+  );
+}
+
+function MaskDetectorSettings({
+  inpaintingModel,
+  maskDetector,
+  setMaskDetector,
+  controlsBusy,
+  clearTestState,
+}: InpaintingModelSettingsProps): React.JSX.Element {
+  const { t } = useTranslation("components");
+  const label = t("settings.image.maskDetector");
+  return (
+    <div className="settings-field-stack">
+      <span>{label}</span>
+      <Select
+        ariaLabel={label}
+        value={resolveInpaintingMaskDetector(inpaintingModel, maskDetector)}
+        disabled={controlsBusy || isQwenInpaintingModel(inpaintingModel)}
+        options={INPAINTING_MASK_DETECTORS.map((value) => ({
+          value,
+          label: t(`settings.image.maskDetectorModes.${value}.label`),
+          tooltip: t(`settings.image.maskDetectorModes.${value}.description`),
+        }))}
+        onValueChange={(value) => {
+          clearTestState();
+          setMaskDetector?.(normalizeInpaintingMaskDetector(value));
+        }}
+      />
     </div>
   );
 }
@@ -58,7 +99,12 @@ function InpaintingModelButton({
       <Button
         type="button"
         className={`settings-preset-button ${inpaintingModel === option.id ? "active" : ""}`}
-        disabled={controlsBusy}
+        disabled={
+          controlsBusy ||
+          ((isQwenInpaintingModel(option.id) ||
+            option.id === "flux3-image-klein") &&
+            !usesAppleHardware)
+        }
         aria-pressed={inpaintingModel === option.id}
         onClick={() => {
           if (

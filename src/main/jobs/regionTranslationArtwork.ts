@@ -193,6 +193,7 @@ async function eraseRegionWithConfiguredEngine(
       model,
       fluxBackend: inpainting.fluxBackend,
       fluxMode: inpainting.fluxMode,
+      maskDetector: inpainting.maskDetector,
       koharuBackend: inpainting.koharuBackend,
       computeGpuIndex: settings.hardware?.computeGpuIndex,
       allowUnsafeLowMemoryFlux: inpainting.allowUnsafeLowMemoryFlux ?? false,

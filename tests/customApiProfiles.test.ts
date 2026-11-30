@@ -199,6 +199,18 @@ describe("custom API profile contracts", () => {
     );
   });
 
+  it("distinguishes a custom profile named dlx from the DLX provider", () => {
+    const settings = fixture();
+    settings.api.activeCustomProfileId = "dlx";
+    const options = resolveApiTranslationOptions({}, settings);
+    expect(options.apiProfileId).toBe("dlx");
+    expect(options.apiProviderKind).toBe("custom");
+    settings.api.provider = "dlx";
+    expect(resolveApiTranslationOptions({}, settings).apiProviderKind).toBe(
+      "dlx",
+    );
+  });
+
   it("refuses to silently drop an invalid inactive profile on save", () => {
     const settings = fixture();
     const values = createSettingsFormValues(settings);

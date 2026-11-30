@@ -1,4 +1,37 @@
 {
+  "codexErasureResults": {
+    "redactionPreview": "Transmission redaction preview",
+    "restored": "Restore hidden areas",
+    "unrestored": "View before restoration",
+    "restoreToApply": "Select “Restore hidden areas” to apply.",
+    "processed": "App-corrected",
+    "scope": "Apply to",
+    "insideMask": "Inside mask",
+    "fullImage": "Entire Codex output",
+    "firstOutput": "First request output",
+    "viewFirst": "View first request output",
+    "splitOutput": "Split retry",
+    "applyFull": "Apply entire output",
+    "returnedArea": "Returned area ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "failedPreview": "Preview failed result",
+    "forceConfirm": "Apply inside mask anyway",
+    "forceReview": "Preview forced application",
+    "openTargetChapter": "Open target chapter",
+    "open": "Codex erasure results",
+    "empty": "No Codex erasure results have been saved for this chapter.",
+    "loading": "Loading saved image…",
+    "loadFailed": "Could not load the saved result.",
+    "reload": "Reload",
+    "select": "Select a saved result",
+    "version": "Image to apply",
+    "returned": "Codex output",
+    "withEdits": "Include previous image edits",
+    "cancel": "Cancel",
+    "confirm": "Replace with this image",
+    "applyFailed": "Could not apply the image.",
+    "busy": "Open this chapter after the current operation finishes and try again.",
+    "applied": "Replaced with Codex erasure result"
+  },
   "common": {
     "add": "Add",
     "all": "All",
@@ -61,13 +94,30 @@
       "recent": "Recently updated"
     }
   },
+  "shareBatch": {
+    "title": "Import works in bulk",
+    "hint": "Find work files and import selected works. Each file creates a new work.",
+    "empty": "No work files found. Check the selected folder for .mgtshare files.",
+    "selected": "{{selected}} / {{total}} selected",
+    "import": "Import",
+    "chapterCount": "{{count}} chapters",
+    "unavailable": "Unreadable or empty",
+    "done": "Imported",
+    "failed": "Import stopped. Completed works were added. Retry or select the folder again."
+  },
   "sidebar": {
+    "importWorkBatch": "Import works in bulk",
     "exitInpainting": "Exit inpainting",
     "noCurrentChapter": "No chapter open",
     "translate": "Add new source",
     "batchTranslate": "Add multiple chapters",
     "addSource": "Add source",
     "more": "More",
+    "clearWorks": "Clear all works",
+    "clearWorksMessage": "Clear {{count}} works from the current list?",
+    "clearWorksDetail": "Library work files, images, and translations will be kept in a recovery folder. External originals, linked folders, exports, settings, and existing backups are unchanged.",
+    "clearWorksDone": "Work list cleared. Recovery folder: {{path}}",
+    "clearWorksFailed": "Could not clear the work list.",
     "libraryFolder": "Library folder",
     "share": "Export work",
     "importWork": "Import work",
@@ -319,6 +369,8 @@
     "decreaseValue": "Decrease {{label}}",
     "increaseValue": "Increase {{label}}",
     "autoFitTitle": "Automatically fit text to the text box",
+    "sourceSizeLimit": "Limit to source text size",
+    "sourceSizeLimitHelp": "Use the measured source text size as the upper limit for automatic fitting.",
     "auto": "Auto",
     "rotation": "Rotation",
     "textOpacity": "Text opacity",
@@ -402,6 +454,16 @@
     }
   },
   "transform": {
+    "fitTextBox": "Fit block to text",
+    "fitTextBoxHelp": "Shrink the block while preserving text size and placement. Auto sizing is turned off and leading and trailing blank lines in the translation are removed.",
+    "fitTextBoxRequested": "Block fitting requested.",
+    "fitTextBoxFailed": "The block could not be fitted because an error occurred.",
+    "fitTextBoxError": {
+      "bubble-layout": "The block was not resized to preserve its balloon layout.",
+      "empty": "There is no text to fit.",
+      "unsupported": "Curved, perspective, warped, image lettering, or some inline effects cannot be preserved safely.",
+      "no-safe-fit": "The block cannot be tightened safely without changing its text layout."
+    },
     "title": "Transform",
     "resetAll": "Reset all",
     "active": "Active",
@@ -705,6 +767,8 @@
     }
   },
   "exportOptions": {
+    "otherWorks": "Chapters from other works ({{count}})",
+    "otherWorkChapter": "{{title}} · {{count}} pages",
     "title": "Export results",
     "titlePsd": "Export PSD",
     "prompt": "Choose the pages to export.",
@@ -1244,6 +1308,9 @@
         "label": "Text shape",
         "title": "Perspective, curved text, and bubble area tools"
       },
+      "maskEraser": {
+        "label": "Mask eraser"
+      },
       "paint": {
         "label": "Paint tools",
         "title": "Brush and shape tools"
@@ -1281,6 +1348,18 @@
       "bubble": {
         "label": "Bubble region",
         "title": "Draw the selected block's bubble region — place points, then press Enter"
+      },
+      "mask-eraser": {
+        "label": "Mask eraser",
+        "title": "Remove only the mask where you drag."
+      },
+      "mask-eraser-rectangle": {
+        "label": "Mask rectangle eraser",
+        "title": "Remove the mask inside a dragged rectangle."
+      },
+      "mask-rectangle": {
+        "label": "Rectangle text mask",
+        "title": "Drag a rectangle to add the text strokes inside it to the mask."
       },
       "mask": {
         "label": "Mask",
@@ -1703,6 +1782,24 @@
       "warningInsufficient": "When output headroom is below {{minimum}}, story memory is omitted first, followed by the glossary and character memory if needed. Even after omitting {{omitted}}, the estimated headroom is only {{effective}}, so the response may be cut off.",
       "warningAdjusted": "When output headroom is below {{minimum}}, story memory is omitted first, followed by the glossary and character memory if needed. Omitting {{omitted}} raises the estimated headroom to {{effective}}."
     },
+    "applyExisting": {
+      "open": "Apply term to existing translations",
+      "title": "Apply term to existing translations",
+      "description": "Replace an existing spelling throughout this work with the selected glossary translation. Review candidates before applying. Chapters are saved separately and the current undo history is cleared.",
+      "entry": "Glossary term",
+      "old": "Existing translation",
+      "oldHint": "For example, Sho. Other words containing the same characters may also match.",
+      "scan": "Search entire work",
+      "working": "Working…",
+      "scanError": "Could not load candidates. {{detail}}",
+      "partial": "Applied {{count}}; {{conflicts}} conflicts. Stopped at {{chapter}}. Search again to review.",
+      "done": "Applied {{count}}; skipped {{conflicts}} conflicts.",
+      "apply": "Apply {{count}} selected",
+      "results": "Candidates",
+      "review": "{{count}} selected. Only candidates with a matching source name or glossary link are preselected. Review the other candidates too.",
+      "source": "Source",
+      "none": "No matching translations."
+    },
     "glossary": {
       "empty": "No terminology is registered. Start with Current chapter analysis, Entire work, or Add row.",
       "omissionHint": "Leave an active entry's translation blank to omit its source term and aliases from translation input and output.",
@@ -1847,6 +1944,9 @@
       "eraser": "Restore",
       "eraser-rectangle": "Rectangle restore",
       "mask": "Mask brush",
+      "mask-rectangle": "Rectangle text mask",
+      "mask-eraser": "Mask eraser",
+      "mask-eraser-rectangle": "Mask rectangle eraser",
       "none": "Select a tool",
       "picker": "Color picker",
       "clone": "Clone stamp",
@@ -1876,7 +1976,7 @@
       "brushColor": "Brush color",
       "eraseDrawn": "Paint to erase",
       "eraseDrawnArea": "Erase painted area",
-      "drawnAreas": "Painted areas: {{count}}",
+      "drawnAreas": "Mask edits: {{count}}",
       "maskRadius": "Mask adjustment radius",
       "shrinkMask": "Shrink",
       "expandMask": "Expand",
@@ -2121,6 +2221,14 @@
         }
       },
       "providers": {
+        "qwen": {
+          "label": "Qwen local",
+          "description": "A local Qwen vision translation server must be running."
+        },
+        "dlx": {
+          "label": "DLX",
+          "description": "Translate OCR text; image reading is not supported. Text is sent to an external translation service."
+        },
         "gemma": {
           "label": "Local Gemma",
           "description": "Run a Gemma model directly on this PC."
@@ -2250,6 +2358,14 @@
         }
       },
       "inpaintingModels": {
+        "qwen": {
+          "label": "Qwen 2511 · Standard",
+          "description": "Uses Qwen-Image-Edit-2511 with the hybrid Carrot and Ballons CTD mask on a local Apple Silicon MLX runtime."
+        },
+        "qwenAbliterated": {
+          "label": "Qwen 2511 · Uncensored",
+          "description": "Uses the uncensored Qwen 2511 language encoder on the local Apple Silicon MLX runtime."
+        },
         "aot": {
           "label": "AOT minimum",
           "description": "The lightest Koharu AOT inpainting model."
@@ -2261,6 +2377,30 @@
         "flux": {
           "label": "Flux full",
           "description": "The default quality-first Flux inpainting model."
+        },
+        "lamaLarge": {
+          "label": "Ballons LaMa Large",
+          "description": "Uses the BallonsTranslator LaMa checkpoint trained at 512px and its region-based processing."
+        },
+        "lamaMpe": {
+          "label": "Ballons LaMa MPE",
+          "description": "The BallonsTranslator LaMa model with mask positional encoding."
+        },
+        "miGan": {
+          "label": "MI-GAN",
+          "description": "Fast masked image reconstruction with a local MI-GAN ONNX model."
+        },
+        "zits": {
+          "label": "ZITS",
+          "description": "Structural line restoration using local ZITS checkpoints and IOPaint."
+        },
+        "flux3": {
+          "label": "FLUX.3 Image Klein",
+          "description": "Local Apple Silicon reference editing with FLUX.3 Image Klein. Only masked pixels are applied."
+        },
+        "patchmatch": {
+          "label": "Ballons PatchMatch",
+          "description": "CPU inpainting that reconstructs an area from nearby patches."
         }
       }
     },
@@ -2523,6 +2663,14 @@
           "label": "HunyuanOCR 1.5",
           "description": "Multilingual OCR of one fixed region at a time. F16 by default; Q4 optional."
         },
+        "manga_ocr_nar_small": {
+          "label": "Manga OCR NAR-Small",
+          "description": "Japanese text crops using local Core ML on Apple Silicon macOS 15+, or ONNX CPU. Noncommercial weights."
+        },
+        "baberu_ocr": {
+          "label": "Baberu OCR 1.2",
+          "description": "Japanese, Chinese and English text crops using a local Baberu 1.2 ONNX CPU runtime."
+        },
         "manga_ocr": {
           "label": "Manga OCR",
           "description": "Read fixed text regions with Manga OCR for Japanese manga."
@@ -2783,6 +2931,21 @@
       "unchanged": "No settings changed"
     },
     "image": {
+      "maskDetector": "Automatic mask detection",
+      "maskDetectorModes": {
+        "carrot": {
+          "label": "Carrot",
+          "description": "Use the existing Carrot glyph detector."
+        },
+        "ballons-ctd": {
+          "label": "Ballons CTD",
+          "description": "Use the CTD mask inside the saved OCR regions."
+        },
+        "hybrid": {
+          "label": "Hybrid (CTD + Carrot)",
+          "description": "Prefer CTD when it covers the saved region’s detected strokes well, and otherwise use the Carrot mask."
+        }
+      },
       "localErasure": "Default erasure",
       "codex": "Codex image tools",
       "description": "Erase text and generate sound effects independently of the translation engine. Astra is strongly recommended.",

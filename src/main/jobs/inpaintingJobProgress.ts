@@ -207,6 +207,7 @@ export function emitInpaintingFailed(
   emit: EmitJobEvent,
   lastEvent: JobEvent | undefined,
   message: string,
+  preview?: JobEvent["codexBoundaryPreview"],
 ): void {
   emit({
     id,
@@ -219,5 +220,6 @@ export function emitInpaintingFailed(
     pageIndex: lastEvent?.pageIndex,
     pageTotal: lastEvent?.pageTotal,
     detail: message,
+    ...(preview && { codexBoundaryPreview: preview }),
   });
 }

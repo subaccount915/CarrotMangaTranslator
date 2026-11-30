@@ -1,3 +1,4 @@
+import { normalizeInpaintingMaskDetector } from "../../shared/inpaintingSettingsTypes";
 import { normalizeHunyuanSettings } from "../../shared/hunyuanOcr";
 import {
   normalizeClaudePreferences,
@@ -179,6 +180,9 @@ function normalizeInpaintingSettings(
   const fallback = defaults.inpainting ?? {};
   return {
     model: resolveStoredInpaintingModel(inpainting, defaults),
+    maskDetector: normalizeInpaintingMaskDetector(
+      stored.maskDetector ?? fallback.maskDetector,
+    ),
     fluxBackend: resolveStoredFluxBackend(inpainting, defaults),
     fluxMode:
       stored.fluxMode === "light" || stored.fluxMode === "normal"

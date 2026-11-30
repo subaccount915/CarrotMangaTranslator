@@ -31,6 +31,7 @@ const PanelFormatPatchSchema = TranslationBlockObjectSchema.pick({
   fontSizePx: true,
   autoFitText: true,
   fontSizeIntent: true,
+  sourceFontSizeLimitEnabled: true,
   bold: true,
   fontWeight: true,
   italic: true,

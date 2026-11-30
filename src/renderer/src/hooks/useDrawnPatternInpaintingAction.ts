@@ -247,6 +247,10 @@ function reportDrawnInpaintingResult(
     pushStatus(message);
   } else if (result.status === "failed") {
     if (result.error) console.error(result.error);
+    if (result.hasCodexBoundaryPreview) {
+      if (result.error) pushStatus(result.error);
+      return;
+    }
     failInpaintingJob(
       setJobState,
       pushStatus,

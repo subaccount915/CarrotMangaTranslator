@@ -1,3 +1,4 @@
+import { buildWorkShareBatchCommand } from "../lib/workShareBatchCommand";
 import { createAppUpdateCommands } from "../lib/appUpdateCommands";
 import { buildOutputCommands } from "../lib/appOutputCommands";
 import { buildWorkContextCommand } from "../lib/workContextCommand";
@@ -38,6 +39,7 @@ type UseAppCommandsOptions = {
   cancelJob: () => void;
   openImportPreview: (mode: "zip-folder") => Promise<void>;
   openShareImportPreview: () => Promise<void>;
+  openShareBatchImport?: () => Promise<void>;
   openSettings: () => Promise<void> | void;
   openLibraryFolder: () => void;
   openLogFolder: () => void;
@@ -77,6 +79,7 @@ export function useAppCommands(
         openShareExport: options.openShareExport,
         openExportOptions: options.openExportOptions,
         openShareImportPreview: options.openShareImportPreview,
+        openShareBatchImport: options.openShareBatchImport,
         openShortcutHelp: options.openShortcutHelp,
         openTextView: options.openTextView,
         openTranslateOptions: options.openTranslateOptions,
@@ -110,6 +113,7 @@ export function useAppCommands(
       options.openShareExport,
       options.openExportOptions,
       options.openShareImportPreview,
+      options.openShareBatchImport,
       options.openShortcutHelp,
       options.openTextView,
       options.openTranslateOptions,
@@ -150,6 +154,7 @@ function buildAppCommandRegistry(
     ...buildChapterCommands(options),
     ...buildOutputCommands(options),
     ...buildGlobalCommands(options),
+    ...buildWorkShareBatchCommand(options.t, options.openShareBatchImport),
     ...buildRedactionPreparationCommands(
       options.currentChapter,
       false,

@@ -51,6 +51,7 @@ export function EditorPanelBody(
           mode={props.transformMode}
           pageSize={props.pageSize ?? null}
           templateMode={props.templateMode ?? false}
+          onFitTextBox={props.onFitTextBox}
           onSelectMode={props.onSelectTransformMode ?? NOOP_ACTION}
           onUpdate={props.onUpdate}
         />

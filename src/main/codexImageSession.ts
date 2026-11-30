@@ -5,7 +5,10 @@ import type { AppPaths } from "./appPaths";
 import type { AppSettings } from "../shared/settingsTypes";
 import { CODEX_TYPESETTING_MODEL } from "../shared/codexTypesettingDefaults";
 import { CodexAppServerClient } from "./codexAppServerClient";
-import { isCodexImageModel } from "../shared/codexSettings";
+import {
+  isCodexImageModel,
+  type CodexImageGenerationModel,
+} from "../shared/codexSettings";
 
 /** Image jobs have their own model and effort, independent of text translation. */
 export async function startCodexImageSession(
@@ -19,7 +22,13 @@ export async function startCodexImageSession(
   directory: string,
   signal: AbortSignal,
   capability: "image-generation" | "isolated" = "image-generation",
-) {
+): Promise<
+  Pick<CodexAppServerClient, "runEphemeralTurn"> & {
+    imageModel: string;
+    imageGenerationModel?: CodexImageGenerationModel;
+    dispose: () => Promise<void>;
+  }
+> {
   await requireImageRedactionReview(paths.dataRoot);
   const connection = await CodexAppServerClient.start({
     paths: { ...paths, codexWorkspaceDir: directory },
@@ -48,6 +57,7 @@ export async function startCodexImageSession(
     const lifetime = new AbortController();
     return {
       imageModel,
+      imageGenerationModel,
       runEphemeralTurn: async (
         request: Parameters<CodexAppServerClient["runEphemeralTurn"]>[0],
       ) => {

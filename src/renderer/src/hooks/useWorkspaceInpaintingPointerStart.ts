@@ -12,6 +12,7 @@ import {
 } from "../lib/retouchLiveOverlay";
 import {
   isRetouchDrawTool,
+  isMaskEditingTool,
   isRetouchShapeTool,
   type ImagePoint,
   type RetouchDrawTool,
@@ -45,7 +46,7 @@ export function useInpaintingPointerDown(
       if (
         (options.jobActive ||
           pendingPageEdits.isHandingOff(options.selectedPage?.id)) &&
-        options.inpaintingTool !== "mask" &&
+        !isMaskEditingTool(options.inpaintingTool) &&
         options.inpaintingTool !== "picker" &&
         !isAlternateColorSample(options.inpaintingTool, event.altKey)
       )

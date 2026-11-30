@@ -1,0 +1,87 @@
+.location {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.map {
+  width: clamp(5rem, 20%, 8rem);
+  height: 8rem;
+  flex-shrink: 0;
+}
+.page {
+  fill: var(--bg-raised);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.workArea {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-dasharray: 4 2;
+}
+.marker {
+  fill: none;
+  stroke: var(--accent-hi);
+  stroke-dasharray: 3 3;
+}
+.focus {
+  fill: var(--accent-soft);
+  stroke: var(--accent-hi);
+  stroke-width: 3;
+}
+.details {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+.details strong {
+  color: var(--text);
+}
+.details strong:not(:first-child) {
+  margin-top: var(--sp-2);
+}
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  align-items: start;
+}
+.crop {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.crop figcaption {
+  font-weight: 600;
+}
+.imageFrame {
+  position: relative;
+  width: 100%;
+  justify-self: start;
+  overflow: hidden;
+  background: var(--bg-raised);
+}
+.imageFrame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+}
+.imageFrame svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+.outline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}

@@ -7,15 +7,15 @@ import { removeArtifactAfterFailure } from "../artifactCleanup";
 import { logInpaintingRuntimeInfo } from "./inpaintingRuntimeLogger";
 import { loadPageImage, resolveInpaintedImagePath } from "./imageIO";
 import { measureWindowMaskedRegionChange } from "./fluxChangeStats";
+import { restoreFluxFlatBackground as restoreFlatBackground } from "./fluxFlatBackground";
+import { BALLONS_INPAINTING_MODELS } from "../../shared/inpaintingSettingsTypes";
 import {
   resolveEligiblePatternBlocks,
   shouldUseOriginalPatternImage,
 } from "./patternBlockEligibility";
 import { runPatternInpaintingEngine } from "./patternEngineRunner";
-import {
-  buildPatternPageMask,
-  type PatternMaskContext,
-} from "./patternPageMask";
+import type { PatternMaskContext } from "./patternPageMask";
+import { createPatternMaskContext } from "./patternPageMaskInput";
 import {
   attachRequiredPatternSourceDiagnostics,
   cleanupStrictDiagnosticOutput,
@@ -46,26 +46,17 @@ export async function inpaintPatternPage(
     options.sourceEvidenceMode === "required",
     options.preserveExistingInpainting === true,
   );
-  const size = { width: working.width, height: working.height };
   const bitmap = Buffer.from(working.bitmap);
-
-  const maskContext = createPatternMaskContext(page, bitmap, size, options);
-  if (maskContext.blocksErased === 0) return { page, blocksErased: 0 };
-  await runPatternInpaintingEngine({
-    ...options,
-    ...size,
-    sourceImagePath: page.imagePath,
-    inputImagePath: working.assetPath,
-    bitmap,
-    engine: options.inpaintingEngine,
-    maskContext,
-  });
+  const maskContext = await createPatternMaskContext(page, working, options);
+  if (maskContext.validationBlockIds.length === 0)
+    return { page, blocksErased: 0 };
+  await runPageInpainting(page, working, bitmap, maskContext, options);
   const changes = resolvePatternPixelChanges(
     working.bitmap,
     bitmap,
     maskContext,
     options.inpaintingEngine,
-    size.width,
+    working.width,
   );
   if (changes.erasedBlockIds.length === 0) {
     const unchangedResult: PatternPageInpaintingResult = {
@@ -89,8 +80,8 @@ export async function inpaintPatternPage(
     maskContext.pageMask = buildMaskFromBitmapDifference(
       working.bitmap,
       bitmap,
-      size.width,
-      size.height,
+      working.width,
+      working.height,
     );
   const { completedResult, output } = await persistPatternResult({
     bitmap,
@@ -98,7 +89,7 @@ export async function inpaintPatternPage(
     maskContext,
     options,
     page,
-    size,
+    size: working,
   });
   if (options.sourceEvidenceMode !== "required") return completedResult;
   return attachRequiredSourceDiagnostics(completedResult, {
@@ -109,6 +100,54 @@ export async function inpaintPatternPage(
     page,
     patternBlockIds,
     working,
+  });
+}
+
+async function runPageInpainting(
+  page: MangaPage,
+  working: PatternWorkingBitmap,
+  bitmap: Buffer,
+  maskContext: PatternMaskContext,
+  options: PatternPageInpaintingOptions,
+): Promise<void> {
+  await runPatternInpaintingEngine({
+    ...options,
+    width: working.width,
+    height: working.height,
+    sourceImagePath: page.imagePath,
+    inputImagePath: working.assetPath,
+    bitmap,
+    engine: options.inpaintingEngine,
+    maskContext,
+  });
+  restoreHybridBallonsPaper(
+    options.inpaintingEngine,
+    working,
+    bitmap,
+    maskContext.pageMask,
+  );
+}
+
+function restoreHybridBallonsPaper(
+  engine: InpaintingEngine | undefined,
+  source: PatternWorkingBitmap,
+  generated: Buffer,
+  data: Uint8Array,
+): void {
+  if (
+    engine?.automaticMask?.mode !== "hybrid" ||
+    !BALLONS_INPAINTING_MODELS.some((model) => model === engine.model)
+  )
+    return;
+  const { width, height, bitmap } = source;
+  const bounds = { x: 0, y: 0, w: width, h: height };
+  restoreFlatBackground({
+    source: bitmap,
+    generated,
+    width,
+    height,
+    crop: bounds,
+    constraint: { bounds, data },
   });
 }
 
@@ -169,36 +208,6 @@ function resolvePatternBlockIds(
     options.excludedBlockIds,
     options.blockIds,
   ).map((block) => block.id);
-}
-
-function createPatternMaskContext(
-  page: MangaPage,
-  bitmap: Buffer,
-  size: { height: number; width: number },
-  options: PatternPageInpaintingOptions,
-): PatternMaskContext {
-  return buildPatternPageMask({
-    blockId: options.blockId,
-    blockIds: options.blockIds,
-    page,
-    bitmap,
-    collectSourceGlyphEvidence: false,
-    width: size.width,
-    height: size.height,
-    mode:
-      options.inpaintingEngine?.model === "codex"
-        ? "codex-region"
-        : options.inpaintingEngine?.model === "flux-klein" ||
-            options.typographySegmentation
-          ? "flux-region"
-          : "glyph",
-    bubbleLayoutConstraintBlockIds: options.bubbleLayoutConstraintBlockIds,
-    excludedBlockIds: options.excludedBlockIds,
-    sharedInpaintGroupIdsByBlock: options.sharedInpaintGroupIdsByBlock,
-    typographySegmentation: options.typographySegmentation,
-    sourceEraseConstraintsByBlock: options.sourceEraseConstraintsByBlock,
-    signal: options.signal,
-  });
 }
 
 type PatternWorkingBitmap = {

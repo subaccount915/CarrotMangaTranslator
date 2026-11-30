@@ -46,6 +46,7 @@ type StatusPopoverProps = {
   onClear: () => void;
   onCompletionSoundChange: (preferences: CompletionSoundPreferences) => void;
   onClose: () => void;
+  onOpenCodexResults?: () => void;
   onOpenExport?: () => void;
   onOpenErrorReport?: () => void;
   onRetryPage?: (pageId: string) => void;
@@ -73,6 +74,7 @@ export function StatusPopover({
   onClear,
   onCompletionSoundChange,
   onClose,
+  onOpenCodexResults,
   onOpenExport,
   onOpenErrorReport,
   onRetryPage,
@@ -107,6 +109,7 @@ export function StatusPopover({
         onClose={onClose}
         onOpenErrorReport={onOpenErrorReport}
       />
+      <OpenCodexResultsButton onOpen={onOpenCodexResults} />
       <AppUpdateStatus />
       <ConcurrentTaskStatus
         taskController={taskController}
@@ -127,6 +130,15 @@ export function StatusPopover({
       />
     </section>
   );
+}
+
+function OpenCodexResultsButton({ onOpen }: { onOpen?: () => void }) {
+  const { t } = useTranslation("components");
+  return onOpen ? (
+    <Button size="sm" onClick={onOpen}>
+      {t("codexErasureResults.open")}
+    </Button>
+  ) : null;
 }
 
 function isDedicatedResearchProgress(jobState: JobState): boolean {

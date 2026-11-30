@@ -1,4 +1,4 @@
-import type { InpaintingMaskStroke } from "../../shared/inpaintingTypes";
+import type { InpaintingRetouchGeometry } from "../../shared/inpaintingTypes";
 import {
   buildRetouchCoverage,
   visitRetouchCoverage,
@@ -18,7 +18,10 @@ export function rasterSampledRetouch(
   source: Uint8Array,
   width: number,
   height: number,
-  stroke: InpaintingMaskStroke,
+  stroke: Pick<
+    Extract<InpaintingRetouchGeometry, { kind: "stroke" }>,
+    "points" | "radiusPx"
+  >,
   settings: SampledRetouchSettings,
   mode: "clone" | "heal",
   check: () => void = () => {},

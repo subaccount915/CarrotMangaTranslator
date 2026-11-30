@@ -37,6 +37,112 @@ afterEach(() => {
 });
 
 describe("workspace retouch pointer performance", () => {
+  it("clears the live mask immediately when a stroke is committed", () => {
+    const frames = installAnimationFrameController();
+    const api = renderRetouchHarness("mask");
+    const stage = screen.getByTestId("retouch-stage");
+    const canvas = document.createElement("canvas");
+    canvas.dataset.retouchLiveCanvas = "";
+    canvas.hidden = true;
+    const context = {
+      arc: vi.fn(),
+      beginPath: vi.fn(),
+      clearRect: vi.fn(),
+      fill: vi.fn(),
+      lineTo: vi.fn(),
+      moveTo: vi.fn(),
+      restore: vi.fn(),
+      save: vi.fn(),
+      setTransform: vi.fn(),
+      stroke: vi.fn(),
+    };
+    Object.defineProperty(canvas, "getContext", { value: () => context });
+    stage.append(canvas);
+    fireEvent.pointerDown(stage, { clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(stage, { clientX: 40, clientY: 40, pointerId: 1 });
+    frames.flush();
+    expect(canvas.hidden).toBe(false);
+    fireEvent.pointerUp(stage, { clientX: 40, clientY: 40, pointerId: 1 });
+    expect(api.current.getMasks()["page-1"]).toHaveLength(1);
+    expect(canvas.hidden).toBe(true);
+    expect(context.clearRect).toHaveBeenCalled();
+  });
+  it("does not change the mask when a rectangle gesture is cancelled", () => {
+    installAnimationFrameController();
+    const api = renderRetouchHarness("mask-eraser-rectangle");
+    const stage = screen.getByTestId("retouch-stage");
+    fireEvent.pointerDown(stage, { clientX: 10, clientY: 12, pointerId: 1 });
+    fireEvent.pointerMove(stage, { clientX: 20, clientY: 24, pointerId: 1 });
+    fireEvent.pointerCancel(stage, { clientX: 20, clientY: 24, pointerId: 1 });
+    expect(api.current.getMasks()["page-1"]).toHaveLength(1);
+    expect(api.current.applyRetouchOperation).not.toHaveBeenCalled();
+  });
+  it.each([false, true])(
+    "subtracts the dragged rectangle from the mask without retouching the image (reverse: %s)",
+    (reverse) => {
+      installAnimationFrameController();
+      const api = renderRetouchHarness("mask-eraser-rectangle");
+      const stage = screen.getByTestId("retouch-stage");
+      const start = reverse
+        ? { clientX: 20, clientY: 24 }
+        : { clientX: 10, clientY: 12 };
+      const end = reverse
+        ? { clientX: 10, clientY: 12 }
+        : { clientX: 20, clientY: 24 };
+      fireEvent.pointerDown(stage, { ...start, pointerId: 1 });
+      fireEvent.pointerMove(stage, { ...end, pointerId: 1 });
+      fireEvent.pointerUp(stage, { ...end, pointerId: 1 });
+      const strokes = api.current.getMasks()["page-1"];
+      expect(strokes).toHaveLength(2);
+      expect(strokes[1]).toEqual({
+        subtract: true,
+        runs: Array.from({ length: 120 }, (_, i) => [120 + i, 100, 200]),
+      });
+      expect(api.current.applyRetouchOperation).not.toHaveBeenCalled();
+    },
+  );
+  it("records a mask eraser stroke without changing the image", () => {
+    installAnimationFrameController();
+    const api = renderRetouchHarness("mask-eraser");
+    const stage = screen.getByTestId("retouch-stage");
+    fireEvent.pointerDown(stage, { clientX: 10, clientY: 10, pointerId: 3 });
+    fireEvent.pointerMove(stage, { clientX: 40, clientY: 60, pointerId: 3 });
+    fireEvent.pointerUp(stage, { clientX: 40, clientY: 60, pointerId: 3 });
+    expect(api.current.getMasks()["page-1"]).toEqual([
+      { points: [{ x: 100, y: 100 }], radiusPx: 50 },
+      {
+        points: [
+          { x: 100, y: 100 },
+          { x: 400, y: 600 },
+        ],
+        radiusPx: 28,
+        subtract: true,
+      },
+    ]);
+    expect(api.current.applyRetouchOperation).not.toHaveBeenCalled();
+  });
+  it("adds the detected rows after dragging a rectangle without retouching the image", async () => {
+    installAnimationFrameController();
+    const select = vi.fn().mockResolvedValue([[130, 110, 115]]);
+    vi.stubGlobal("mangaApi", { selectInpaintingTextMask: select });
+    const api = renderRetouchHarness("mask-rectangle");
+    const stage = screen.getByTestId("retouch-stage");
+    await act(async () => {
+      fireEvent.pointerDown(stage, { clientX: 10, clientY: 12, pointerId: 1 });
+      fireEvent.pointerMove(stage, { clientX: 18, clientY: 21, pointerId: 1 });
+      fireEvent.pointerUp(stage, { clientX: 20, clientY: 24, pointerId: 1 });
+    });
+    expect(select).toHaveBeenCalledWith({
+      imagePath: "page-1.png",
+      start: { x: 100, y: 120 },
+      end: { x: 200, y: 240 },
+    });
+    expect(api.current.getMasks()["page-1"]).toEqual([
+      { runs: [[130, 110, 115]] },
+    ]);
+    expect(api.current.applyRetouchOperation).not.toHaveBeenCalled();
+  });
+
   it("preserves Alt color sampling on the paint brush, including provider failure", async () => {
     installAnimationFrameController();
     const sample = vi
@@ -365,7 +471,9 @@ function RetouchHarness({
   const [, setPaintColor] = useState("#ffffff");
   const [, setSelectedBlockId] = useState<string | null>(null);
   const [masks, setMasks] = useState<Record<string, InpaintingMaskStroke[]>>(
-    {},
+    tool === "mask-eraser" || tool === "mask-eraser-rectangle"
+      ? { "page-1": [{ points: [{ x: 100, y: 100 }], radiusPx: 50 }] }
+      : {},
   );
   const page = useMemo(makePage, []);
   const appendRetouchPoint = useMemo(() => vi.fn(), []);

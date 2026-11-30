@@ -12,6 +12,7 @@ import {
   updateRetouchShape,
 } from "../src/renderer/src/lib/retouchLiveOverlay";
 import type { RetouchCanvasContext } from "../src/renderer/src/lib/retouchCanvasContext";
+import { clearPreviewCanvas } from "../src/renderer/src/lib/retouchLivePreviewDrawing";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -19,6 +20,85 @@ afterEach(() => {
 });
 
 describe("retouch live overlay", () => {
+  it.each([0.4, 1, 2])(
+    "clears the entire backing canvas at pixel ratio %s",
+    (ratio) => {
+      const context = makeCanvasContext();
+      const { canvas, stage } = makeStage(context);
+      canvas.width = 2000;
+      canvas.height = 2000;
+      const pixels = [
+        { x: 100, y: 100 },
+        { x: 1800, y: 1800 },
+      ];
+      let scale = ratio;
+      let savedScale = ratio;
+      context.save.mockImplementation(() => {
+        savedScale = scale;
+      });
+      context.restore.mockImplementation(() => {
+        scale = savedScale;
+      });
+      context.setTransform.mockImplementation((x) => {
+        scale = x;
+      });
+      context.clearRect.mockImplementation((x, y, width, height) => {
+        for (let index = pixels.length - 1; index >= 0; index--) {
+          const pixel = pixels[index];
+          if (
+            pixel.x >= x * scale &&
+            pixel.x < (x + width) * scale &&
+            pixel.y >= y * scale &&
+            pixel.y < (y + height) * scale
+          )
+            pixels.splice(index, 1);
+        }
+      });
+      clearPreviewCanvas(stage);
+      expect(pixels).toEqual([]);
+      expect(scale).toBe(ratio);
+      expect(canvas.hidden).toBe(true);
+    },
+  );
+  it("removes the committed mask during an eraser drag and clears the preview", () => {
+    const frames = installAnimationFrameController();
+    const context = makeCanvasContext();
+    const { stage, canvas } = makeStage(context);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("data-retouch-live-mask-eraser", "");
+    stage.append(path);
+    const geometry = {
+      imageWidth: 1000,
+      imageHeight: 1000,
+      displayWidth: 100,
+      displayHeight: 100,
+    };
+    beginRetouchStroke(stage, { x: 100, y: 100 }, geometry, {
+      color: "blue",
+      mode: "mask-eraser",
+      radiusPx: 20,
+    });
+    appendRetouchStrokePoint(stage, { x: 200, y: 300 }, geometry);
+    frames.flush();
+    expect(path.getAttribute("d")).toContain("L 200 300");
+    expect(path.getAttribute("stroke-width")).toBe("40");
+    expect(context.stroke).not.toHaveBeenCalled();
+    expect(context.fill).not.toHaveBeenCalled();
+    expect(canvas.hidden).toBe(true);
+    replaceRetouchStrokePreview(
+      stage,
+      [
+        { x: 400, y: 400 },
+        { x: 500, y: 500 },
+      ],
+      geometry,
+    );
+    frames.flush();
+    expect(path.getAttribute("d")).toContain("L 500 500");
+    expect(path.getAttribute("d")).not.toContain("200 300");
+    clearRetouchLiveOverlay(stage);
+    expect(path.getAttribute("d")).toBe("");
+  });
   it("finishes the sampled endpoint after the last animation frame consumed its points", () => {
     const frames = installAnimationFrameController();
     const context = makeCanvasContext();

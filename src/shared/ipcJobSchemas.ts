@@ -17,6 +17,7 @@ import {
 } from "./jobContracts";
 import {
   MAX_MASK_STROKES,
+  MAX_MASK_RUNS,
   MAX_ID_LIST_LENGTH,
   MAX_BLOCKS_PER_PAGE,
   MAX_RETAINED_INPAINTING_ARTIFACTS,
@@ -62,6 +63,51 @@ const PageJobTargetSnapshotSchema = z
   })
   .strict();
 
+export const codexErasureRect = z
+  .object({
+    x: z.int().nonnegative(),
+    y: z.int().nonnegative(),
+    w: z.int().positive(),
+    h: z.int().positive(),
+  })
+  .strict();
+// The engine encodes two local PNG thumbnails at up to 192 × 192 each.
+const boundaryImageUrl = z
+  .string()
+  .max(256 * 1024)
+  .startsWith("data:image/png;base64,");
+const boundaryResultTarget = z
+  .object({ id: uuid, chapterId: uuid, pageId: uuid })
+  .strict();
+const codexBoundaryPreview = z
+  .object({
+    cachedResult: boundaryResultTarget.optional(),
+    initialResult: boundaryResultTarget.optional(),
+    sourceUrl: boundaryImageUrl,
+    registeredUrl: boundaryImageUrl,
+    workArea: codexErasureRect,
+    focus: codexErasureRect,
+    context: codexErasureRect,
+    kind: z.enum(["mask-cell", "side", "erase"]),
+    pageWidth: z.int().positive(),
+    pageHeight: z.int().positive(),
+    pageName: z.string().max(4096).optional(),
+  })
+  .strict()
+  .refine(
+    ({ focus, context, workArea, pageWidth, pageHeight }) =>
+      workArea.x + workArea.w <= pageWidth &&
+      workArea.y + workArea.h <= pageHeight &&
+      context.x >= workArea.x &&
+      context.y >= workArea.y &&
+      context.x + context.w <= workArea.x + workArea.w &&
+      context.y + context.h <= workArea.y + workArea.h &&
+      focus.x >= context.x &&
+      focus.y >= context.y &&
+      focus.x + focus.w <= context.x + context.w &&
+      focus.y + focus.h <= context.y + context.h,
+  );
+
 export const JobEventSchema = z
   .object({
     regionRequestId: z.string().uuid().optional(),
@@ -104,6 +150,7 @@ export const JobEventSchema = z
       ])
       .optional(),
     codexProgress: codexProgressSchema.optional(),
+    codexBoundaryPreview: codexBoundaryPreview.optional(),
     research: z
       .object({
         stage: ResearchJobStageSchema,
@@ -217,10 +264,31 @@ export const StartAnalysisRequestSchema = z
 const InpaintingPointSchema = z
   .object({ x: finiteNumber, y: finiteNumber })
   .strict();
-const InpaintingMaskStrokeSchema = z
+const maskRunCoordinate = z.number().int().min(0).max(100_000);
+export const InpaintingMaskRunsSchema = z
+  .array(z.tuple([maskRunCoordinate, maskRunCoordinate, maskRunCoordinate]))
+  .max(MAX_MASK_RUNS)
+  .refine((runs) => runs.every(([, start, end]) => start < end));
+const InpaintingMaskStrokeSchema = z.union([
+  z
+    .object({
+      points: z.array(InpaintingPointSchema).min(1).max(MAX_STROKE_POINTS),
+      radiusPx: finiteNumber.min(1).max(512),
+      subtract: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      runs: InpaintingMaskRunsSchema.min(1),
+      subtract: z.boolean().optional(),
+    })
+    .strict(),
+]);
+export const InpaintingTextMaskRequestSchema = z
   .object({
-    points: z.array(InpaintingPointSchema).min(1).max(MAX_STROKE_POINTS),
-    radiusPx: finiteNumber.min(1).max(512),
+    imagePath: z.string().min(1).max(4096),
+    start: InpaintingPointSchema,
+    end: InpaintingPointSchema,
   })
   .strict();
 export const InpaintingRetouchGeometrySchema = z.discriminatedUnion("kind", [
@@ -464,6 +532,7 @@ const PageImageExportChapterSelectionSchema = z.discriminatedUnion("mode", [
 export const PageImageExportRequestSchema = z
   .object({
     workId: uuid,
+    additionalWorkIds: z.array(uuid).max(MAX_PAGE_EXPORT_PAGES).optional(),
     selections: z
       .array(PageImageExportChapterSelectionSchema)
       .min(1)
@@ -486,6 +555,7 @@ export const PageImageExportRequestSchema = z
 export const PagePsdExportRequestSchema = z
   .object({
     workId: uuid,
+    additionalWorkIds: z.array(uuid).max(MAX_PAGE_EXPORT_PAGES).optional(),
     selections: z
       .array(PageImageExportChapterSelectionSchema)
       .min(1)

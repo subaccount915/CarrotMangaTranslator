@@ -1,4 +1,20 @@
 {
+  "codexBoundary": {
+    "open": "查看問題位置",
+    "title": "Codex 擦除失敗位置",
+    "pageLocation": "頁面中的位置",
+    "pageSize": "頁面大小 {{w}} × {{h}} px",
+    "workArea": "工作區域",
+    "rect": "左上角 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "source": "原圖邊界",
+    "returned": "對齊後的 Codex 結果",
+    "imageFailed": "無法載入此影像。",
+    "kinds": {
+      "mask-cell": "遮罩邊界",
+      "side": "周圍邊界",
+      "erase": "擦除範圍"
+    }
+  },
   "common": {
     "pageCount": "{{count}}頁",
     "pageCount_one": "{{count}}頁",
@@ -159,6 +175,10 @@
     }
   },
   "commands": {
+    "importShareBatch": {
+      "label": "批次匯入工作",
+      "keywords": "批次 匯入 分享 資料夾"
+    },
     "translate": {
       "label": "一般翻譯",
       "hint": "選項 · 範圍 · 批次",
@@ -427,6 +447,11 @@
     }
   },
   "inpainting": {
+    "textMask": {
+      "limit": "遮罩編輯已達上限。請先套用或清除遮罩再繼續編輯。",
+      "empty": "所選區域內找不到文字筆畫。",
+      "failed": "無法建立矩形文字遮罩。"
+    },
     "common": {
       "saveFailedTitle": "儲存失敗",
       "jobFailedTitle": "工作失敗"
@@ -658,6 +683,8 @@
     "addedWithSkipped": "已新增 {{count}} 項 · 略過 {{skipped}} 項重複內容"
   },
   "share": {
+    "batchFolderReadFailed": "無法讀取資料夾，請檢查存取權限及檔案數量（最多 500 個）。",
+    "batchImportSuccess": "已匯入 {{count}} 部作品。",
     "exportSuccess": "已儲存「{{title}}」的共享檔案：{{chapters}}章，{{pages}}頁",
     "exportFailed": "無法儲存共享檔案。",
     "readFailed": "無法讀取共享檔案。",

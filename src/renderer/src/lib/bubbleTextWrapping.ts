@@ -70,6 +70,7 @@ export function measureStyledWrappedTextInSlots(
     lineHeightPx,
     letterSpacingPx,
     wordBreak,
+    true,
   );
 }
 
@@ -113,6 +114,7 @@ function measureWrappedTextInSlots(
   lineHeightPx: number,
   letterSpacingPx: number,
   wordBreak: TextWordBreak,
+  horizontal = false,
 ): SlottedWrappedTextMeasurement {
   const paragraphs = splitParagraphs(graphemes);
   const lines: BlockTextLine[] = [];
@@ -125,6 +127,7 @@ function measureWrappedTextInSlots(
       slots.slice(lines.length),
       letterSpacingPx,
       resolveTextWordBreak(wordBreak),
+      horizontal,
     );
     if (
       !paragraph.graphemes.length &&
@@ -170,6 +173,7 @@ function wrapParagraphInSlots(
   slots: readonly TextLineSlot[],
   letterSpacingPx: number,
   wordBreak: TextWordBreak,
+  horizontal: boolean,
 ): {
   lines: BlockTextLine[];
   fits: boolean;
@@ -190,7 +194,11 @@ function wrapParagraphInSlots(
   const units =
     wordBreak === "break-all"
       ? graphemes.map((grapheme) => [grapheme])
-      : buildNaturalUnits(graphemes, !keepsWordsTogether(wordBreak));
+      : buildNaturalUnits(
+          graphemes,
+          !keepsWordsTogether(wordBreak),
+          horizontal && wordBreak === "keep-all-overflow",
+        );
   return new SlotParagraphWriter(
     slots,
     letterSpacingPx,

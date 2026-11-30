@@ -6,6 +6,8 @@ import type { MangaPage } from "../../shared/libraryTypes";
 import { prepareOcrHintsForPages } from "./ocrHints";
 import type { OcrBboxResult, PipelineRegionContext } from "./types";
 import type { TranslationRuntimePort } from "./translationRuntimePort";
+import { isRegionOcrPipeline } from "../../shared/ocrEngines";
+import { recognizeSelectedRegion } from "./regionOcrSelection";
 
 type PageSize = {
   width: number;
@@ -42,7 +44,12 @@ export async function prepareRegionContextOcrHints({
   runPaths,
   signal,
 }: {
-  runtime: TranslationRuntimePort;
+  runtime: Pick<
+    TranslationRuntimePort,
+    | "collectPreparedHayaiHints"
+    | "collectOcrHintsBatch"
+    | "annotateOcrGroupingEvidenceBatch"
+  >;
   baseOptions: TranslationOptions;
   emit: (event: JobEvent) => void;
   jobId: string;
@@ -51,6 +58,27 @@ export async function prepareRegionContextOcrHints({
   runPaths: ChapterRunPaths;
   signal: AbortSignal;
 }): Promise<Map<string, OcrBboxResult>> {
+  if (
+    baseOptions.modelProvider === "openai-api" &&
+    baseOptions.apiProviderKind === "dlx" &&
+    baseOptions.ocrPipeline !== "chatgpt" &&
+    isRegionOcrPipeline(baseOptions.ocrPipeline)
+  ) {
+    const entries: Array<[string, OcrBboxResult]> = [];
+    for (const page of pages) {
+      entries.push([
+        page.id,
+        await recognizeSelectedRegion({
+          runtime,
+          baseOptions,
+          page,
+          runPaths,
+          signal,
+        }),
+      ]);
+    }
+    return new Map(entries);
+  }
   const sourceResults = await prepareOcrHintsForPages({
     runtime,
     baseOptions,

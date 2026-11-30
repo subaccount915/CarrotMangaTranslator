@@ -11,6 +11,8 @@ export type PageImageExportChapterSelection =
 
 export type PageImageExportRequest = {
   workId: string;
+  /** Other library works containing explicitly selected chapters. */
+  additionalWorkIds?: string[];
   selections: PageImageExportChapterSelection[];
   expectedTargets?: PageJobTargetSnapshot[];
   /** Export only the cleaned inpainted image and omit translated text blocks. */

@@ -40,7 +40,10 @@ export type ImageStageProps = {
       | "ellipse"
       | "eraser"
       | "eraser-rectangle"
-      | "mask";
+      | "mask"
+      | "mask-rectangle"
+      | "mask-eraser"
+      | "mask-eraser-rectangle";
     color: string;
   } | null;
   retouchOriginalImageDataUrl?: string;
@@ -74,5 +77,10 @@ export type ImageStageProps = {
 };
 
 export type RetouchStageModel = {
-  maskStrokePaths: Array<{ path: string; width: number }>;
+  maskStrokePaths: Array<{
+    path: string;
+    width: number;
+    pixelAligned?: boolean;
+    subtract?: boolean;
+  }>;
 };

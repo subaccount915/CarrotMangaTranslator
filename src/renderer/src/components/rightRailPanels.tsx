@@ -32,6 +32,7 @@ export type UnifiedRightRailProps = {
   blockReadingSize?: number;
   onBlockReadingSizeChange?: (size: number) => void;
   aiUnavailable?: boolean;
+  onApplyCodexErasureResult?: import("../hooks/useInpaintingActions").InpaintingActions["applyCodexErasureResult"];
   codexErasureAvailable?: boolean;
   codexErasureBusy?: boolean;
   brushColor: string;

@@ -275,6 +275,8 @@ function buildHardwarePanelProps({
     graphicsGpuPreference: form.values.graphicsGpuPreference,
     allowUnsafeLowMemoryFlux: form.values.allowUnsafeLowMemoryFlux,
     inpaintingModel: form.values.inpaintingModel,
+    maskDetector: form.values.maskDetector,
+    setMaskDetector: form.setters.setMaskDetector,
     isFluxBackendOptionDisabled: runtime.isFluxBackendOptionDisabled,
     ocrDevice: form.values.ocrDevice,
     ocrPipeline: form.values.ocrPipeline,

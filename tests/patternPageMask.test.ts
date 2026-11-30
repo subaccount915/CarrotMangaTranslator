@@ -13,6 +13,90 @@ import type { MangaPage } from "../src/shared/libraryTypes";
 import type { TranslationBlock } from "../src/shared/textTypes";
 
 describe("pattern page text masks", () => {
+  it("uses a detected text mask as the Codex write boundary inside a larger model region", () => {
+    const width = 100;
+    const height = 100;
+    const block = createBlock("target", 200, { y: 200, w: 500, h: 500 });
+    const page = createPage(width, height, [block]);
+    const bitmap = Buffer.alloc(width * height * 4, 255);
+    fillRect(bitmap, width, { x: 35, y: 30, w: 8, h: 25 }, 0);
+    const context = buildPatternPageMask({
+      page,
+      bitmap,
+      width,
+      height,
+      mode: "codex-region",
+    });
+    const writeMask = expandWindowMaskToPage(
+      context.inpaintCompositeMasks[0],
+      width,
+      height,
+    );
+    expect(context.pageMask[35 * width + 60]).toBe(1);
+    expect(writeMask[35 * width + 60]).toBe(0);
+    expect(writeMask[40 * width + 38]).toBe(1);
+  });
+
+  it("refuses Codex region erasure when no text mask can be detected", () => {
+    const width = 100;
+    const height = 100;
+    const block = createBlock("target", 200, { y: 200, w: 500, h: 500 });
+    expect(() =>
+      buildPatternPageMask({
+        page: createPage(width, height, [block]),
+        bitmap: Buffer.alloc(width * height * 4, 255),
+        width,
+        height,
+        mode: "codex-region",
+      }),
+    ).toThrow("글자 영역을 안전하게 분리하지 못해");
+  });
+
+  it("refuses a large detected mask that covers most of an artwork region", () => {
+    const width = 400;
+    const height = 400;
+    const block = createBlock("target", 100, { y: 100, w: 800, h: 800 });
+    const bitmap = Buffer.alloc(width * height * 4, 255);
+    for (let x = 60; x < 340; x += 35)
+      fillRect(bitmap, width, { x, y: 60, w: 24, h: 280 }, 0);
+    expect(() =>
+      buildPatternPageMask({
+        page: createPage(width, height, [block]),
+        bitmap,
+        width,
+        height,
+        mode: "codex-region",
+      }),
+    ).toThrow("주변 그림이 넓게 겹쳐");
+  });
+
+  it("clips CTD to selected OCR boxes and reports a missing mask as an incomplete target", () => {
+    const width = 100;
+    const height = 100;
+    const block = createBlock("target", 200, { y: 200, w: 400, h: 400 });
+    const page = createPage(width, height, [block]);
+    const bitmap = Buffer.alloc(width * height * 4, 255);
+    const data = new Uint8Array(width * height);
+    data[15 * width + 30] = 1;
+    const options = {
+      page,
+      bitmap,
+      width,
+      height,
+      automaticMask: { data, mode: "ballons-ctd" as const },
+    };
+    const missing = buildPatternPageMask(options);
+    expect(missing.validationBlockIds).toEqual(["target"]);
+    expect(missing.inpaintWindows).toHaveLength(0);
+    expect(missing.pageMask.includes(1)).toBe(false);
+
+    data[30 * width + 30] = 1;
+    const detected = buildPatternPageMask(options);
+    expect(detected.pageMask[30 * width + 30]).toBe(1);
+    expect(detected.pageMask[15 * width + 30]).toBe(0);
+    expect(detected.inpaintCompositeFeatherPx).toEqual([0]);
+  });
+
   it.each(["horizontal", "vertical"] as const)(
     "keeps a %s ellipsis below the speck filter without adding isolated marks",
     (axis) => {
@@ -50,6 +134,19 @@ describe("pattern page text masks", () => {
       });
       for (const dot of dots)
         expect(baseline.pageMask[dot.y * width + dot.x]).toBe(0);
+
+      const hybrid = buildPatternPageMask({
+        page: createPage(width, height, [
+          { ...block, sourceText: "えっ・・・" },
+        ]),
+        bitmap,
+        width,
+        height,
+        automaticMask: { data: baseline.pageMask, mode: "hybrid" },
+      });
+      for (const dot of dots)
+        expect(hybrid.pageMask[dot.y * width + dot.x]).toBe(1);
+      expect(hybrid.pageMask[175 * width + 170]).toBe(0);
     },
   );
 

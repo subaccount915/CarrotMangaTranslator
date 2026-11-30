@@ -1,3 +1,4 @@
+import { workShareBatchIpcContracts } from "./ipcWorkShareBatchContracts";
 import { appUpdateIpcContracts } from "./ipcAppUpdateContracts";
 import { chapterPageIpcContracts } from "./ipcChapterPageContracts";
 import { mcpIpcContracts } from "./ipcMcpContracts";
@@ -44,6 +45,7 @@ export {
   externalIpcContracts,
   fontIpcContracts,
   importShareIpcContracts,
+  workShareBatchIpcContracts,
   inpaintingIpcContracts,
   ipcEventContracts,
   jobControlIpcContracts,
@@ -70,6 +72,7 @@ export const ipcInvokeContracts = {
   ...blockLibraryIpcContracts,
   ...conditionalBatchIpcContracts,
   ...importShareIpcContracts,
+  ...workShareBatchIpcContracts,
   ...libraryIpcContracts,
   ...chapterPageIpcContracts,
   ...workContextIpcContracts,

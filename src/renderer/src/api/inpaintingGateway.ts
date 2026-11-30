@@ -8,6 +8,10 @@ export const inpaintingGateway = createMangaDomainGateway("Inpainting", [
   "releaseInpaintingHistoryTransactions",
   "revertInpainting",
   "sampleInpaintingColor",
+  "selectInpaintingTextMask",
   "setPageInpaintingResult",
   "startInpainting",
+  "listCodexErasureResults",
+  "getCodexErasureResult",
+  "applyCodexErasureResult",
 ] as const);

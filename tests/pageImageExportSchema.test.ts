@@ -8,6 +8,26 @@ import {
 import { pageImageExportIpcContracts } from "../src/shared/ipcJobContracts";
 
 describe("page image export schema", () => {
+  it("accepts explicit additional works in raster and PSD requests", () => {
+    const request = {
+      workId: "11111111-1111-4111-8111-111111111111",
+      additionalWorkIds: ["44444444-4444-4444-8444-444444444444"],
+      selections: [
+        { chapterId: "22222222-2222-4222-8222-222222222222", mode: "all" },
+      ],
+    };
+    for (const schema of [
+      PageImageExportRequestSchema,
+      PagePsdExportRequestSchema,
+      PageImageExportPreflightRequestSchema,
+    ]) {
+      expect(schema.safeParse(request).success).toBe(true);
+      expect(
+        schema.safeParse({ ...request, additionalWorkIds: ["not-a-work-id"] })
+          .success,
+      ).toBe(false);
+    }
+  });
   it.each([5_000, 5_001])(
     "validates %i pages through preflight and raster/PSD export",
     (count) => {

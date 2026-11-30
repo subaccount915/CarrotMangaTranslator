@@ -11,7 +11,12 @@ import {
 } from "../../shared/pageRevision";
 import type { PageImageExportPreflightResult } from "../../shared/pageImageExportTypes";
 import type { PageImageExportPreflightIssue } from "../../shared/pageImageExportTypes";
-import { buildPageImageExportRelativePath } from "./pageImageExportNaming";
+import {
+  normalizeMultiWorkSourcePage,
+  resolveManualChapterOutputDirs,
+  resolveManualPageOutputPath,
+} from "./pageImageExportNaming";
+import { resolvePageImageExportWriteOptions } from "./pageImageExportOptions";
 
 type ResolvedExportPage = {
   page: MangaPage;
@@ -22,12 +27,15 @@ type ResolvedExportChapter = {
   chapter: ChapterSnapshot;
   chapterIndex: number;
   pages: ResolvedExportPage[];
+  workIndex?: number;
+  workTitle?: string;
 };
 
 export type ResolvedPageImageExport = {
   workTitle: string;
   chapters: ResolvedExportChapter[];
   pageCount: number;
+  multiWork?: boolean;
 };
 
 export async function resolvePageImageExportSelection(
@@ -43,19 +51,39 @@ export async function resolvePageImageExportSelection(
   }
 
   const selections = validateUniqueChapterSelections(request.selections);
-  const chapterIds = new Set(work.chapters.map((chapter) => chapter.id));
+  const workIds = [work.id, ...(request.additionalWorkIds ?? [])];
+  if (new Set(workIds).size !== workIds.length)
+    throw new Error("출력할 작품이 중복되었습니다.");
+  const works = workIds.map((id) => {
+    const selected = library.works.find((candidate) => candidate.id === id);
+    if (!selected) throw new Error(tMain("export.errors.workNotFound"));
+    return selected;
+  });
+  const chapterIds = new Set(
+    works.flatMap((item) => item.chapters.map((chapter) => chapter.id)),
+  );
   for (const chapterId of selections.keys()) {
     if (!chapterIds.has(chapterId)) {
       throw new Error(tMain("export.errors.chapterNotFound"));
     }
   }
 
-  const chapters = await resolveSelectedChapters({
-    chapterOrder: work.chapterOrder,
-    selections,
-    repository,
-    workId: work.id,
-  });
+  const chapters: ResolvedExportChapter[] = [];
+  for (const [workIndex, selectedWork] of works.entries()) {
+    const entries = await resolveSelectedChapters({
+      chapterOrder: selectedWork.chapterOrder,
+      selections,
+      repository,
+      workId: selectedWork.id,
+    });
+    chapters.push(
+      ...entries.map((entry) => ({
+        ...entry,
+        workIndex,
+        workTitle: selectedWork.title,
+      })),
+    );
+  }
   const pageCount = chapters.reduce(
     (total, chapter) => total + chapter.pages.length,
     0,
@@ -64,7 +92,12 @@ export async function resolvePageImageExportSelection(
     throw new Error(tMain("export.noPages"));
   }
   assertExpectedExportTargets(request, chapters);
-  return { workTitle: work.title, chapters, pageCount };
+  return {
+    workTitle: work.title,
+    chapters,
+    pageCount,
+    multiWork: works.length > 1,
+  };
 }
 
 export async function preflightPageImageExport(
@@ -89,15 +122,7 @@ export async function preflightPageImageExport(
     workTitle: resolved.workTitle,
     chapterCount: resolved.chapters.length,
     pageCount: resolved.pageCount,
-    sampleRelativePath: buildPageImageExportRelativePath({
-      chapterIndex: firstChapter.chapterIndex,
-      chapterTitle: firstChapter.chapter.title,
-      pageIndex: firstPage.pageIndex,
-      pageName: firstPage.page.name,
-      outputBaseName: firstPage.page.outputBaseName,
-      sourceFileName: firstPage.page.sourceFileName,
-      outputFormat: request.outputFormat ?? "source",
-    }),
+    sampleRelativePath: previewPath(request, resolved, firstPage),
     outputPolicy:
       "destinationMode" in request && request.destinationMode === "fixed"
         ? "fixed-folder"
@@ -107,6 +132,33 @@ export async function preflightPageImageExport(
       pages.map(({ page }) => createPageJobTargetSnapshot(chapter.id, page)),
     ),
   };
+}
+
+function previewPath(
+  request: PageExportSelectionRequest,
+  resolved: ResolvedPageImageExport,
+  page: ResolvedExportPage,
+): string {
+  const { outputFormat, preserveSourceNames } =
+    resolvePageImageExportWriteOptions(request);
+  const [outputDir] = resolveManualChapterOutputDirs(
+    ".",
+    resolved.chapters,
+    preserveSourceNames,
+    resolved.multiWork === true,
+  );
+  if (outputDir === undefined) throw new Error("Missing export chapter folder");
+  return resolveManualPageOutputPath({
+    outputDir,
+    outputFormat,
+    preserveSourceNames,
+    page: normalizeMultiWorkSourcePage(
+      page.page,
+      resolved.chapters[0]?.workTitle,
+      resolved.multiWork === true,
+    ),
+    pageIndex: page.pageIndex,
+  });
 }
 
 function assertExpectedExportTargets(

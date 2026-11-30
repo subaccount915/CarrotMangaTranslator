@@ -30,7 +30,10 @@ import {
 } from "./sourceGlyphResidual";
 import { FLUX_INPAINT_FEATHER_PX } from "./fluxEngineConstants";
 import { resolvePatternFluxCompositePlan } from "./patternFluxCompositePlan";
+import { resolveCtdBlockDetection, type CtdPageMask } from "./ctdPatternMask";
+import { resolveCodexTextWriteMask } from "./codexTextMask";
 import {
+  appendPatternValidationBinding,
   createEmptyPatternMaskContext,
   type PatternMaskContext,
 } from "./patternMaskContext";
@@ -51,6 +54,7 @@ export function buildPatternPageMask(options: {
   width: number;
   height: number;
   mode?: PatternPageMaskMode;
+  automaticMask?: CtdPageMask;
   /**
    * Only a job-local, zero-padding bubble prepass may enable this. Persisted
    * layout geometry can include user-configured text padding and is not an
@@ -123,12 +127,24 @@ function mergePatternBlock(
     );
     return;
   }
-  const detection = mergePatternDetectionMask({
+  const input = {
     ...options,
     block,
     sourceRect,
-    recoverEllipsis: /[.．]{3}|[…⋯︙]/u.test(block.sourceText),
-  });
+    ellipsisSource: block.sourceText,
+  };
+  const detection = options.automaticMask
+    ? resolveCtdBlockDetection(options.automaticMask, input, () =>
+        mergePatternDetectionMask(input),
+      )
+    : mergePatternDetectionMask(input);
+  appendPatternValidationBinding(
+    context,
+    block.id,
+    detection.windowMask,
+    sourceGlyphEvidence,
+  );
+  if (options.automaticMask && !detection.windowMask.data.includes(1)) return;
   mergeMaskIntoPage(
     context.pageMask,
     options.width,
@@ -145,12 +161,8 @@ function mergePatternBlock(
   );
   context.inpaintWindowMasks.push(detection.windowMask);
   context.inpaintCompositeMasks.push(detection.windowMask);
-  context.inpaintCompositeFeatherPx.push(FLUX_INPAINT_FEATHER_PX);
-  appendPatternValidationBinding(
-    context,
-    block.id,
-    detection.windowMask,
-    sourceGlyphEvidence,
+  context.inpaintCompositeFeatherPx.push(
+    options.automaticMask ? 0 : FLUX_INPAINT_FEATHER_PX,
   );
   context.inpaintWindowConstraints.push(null);
   context.inpaintWindowGroupIds.push([]);
@@ -190,6 +202,8 @@ function mergeFluxRegionMask(
     sourceRect: bboxToPixelRect(block.bbox, options.page),
     width: options.width,
   });
+  if (options.mode === "codex-region")
+    plan.compositeMask = resolveCodexTextWriteMask(options, block, regionMask);
   protectUnselectedFluxPlan(plan, options);
   const { compositeMask, featherPx: compositeFeatherPx, modelMask } = plan;
   context.usesKoharuTypographyComposite ||= plan.usesTypographySegmentation;
@@ -301,7 +315,7 @@ type PatternMaskDetectionInput = {
   width: number;
   height: number;
   sourceRect: PixelRect;
-  recoverEllipsis?: boolean;
+  ellipsisSource?: string;
 };
 
 function mergePatternDetectionMask(
@@ -311,6 +325,7 @@ function mergePatternDetectionMask(
   if (detected) return detected;
   return {
     usedOtsu: false,
+    filledFallback: true,
     windowMask: createFilledWindowMask(
       expandRect(options.sourceRect, options.width, options.height, 2),
     ),
@@ -332,12 +347,15 @@ function detectPatternTextWindowMask(
     options.height,
     detectRect,
     resolvePatternDilationRadius(options.block),
-    { focusRect: options.sourceRect, recoverEllipsis: options.recoverEllipsis },
+    { focusRect: options.sourceRect, ellipsisSource: options.ellipsisSource },
   );
   if (detected.count > 0) {
     return {
       usedOtsu: detected.strategy === "otsu",
       windowMask: { bounds: detectRect, data: detected.mask },
+      ellipsis: detected.ellipsis
+        ? { bounds: detectRect, data: detected.ellipsis }
+        : undefined,
     };
   }
   return null;
@@ -345,7 +363,9 @@ function detectPatternTextWindowMask(
 
 type PatternMaskDetectionResult = {
   usedOtsu: boolean;
+  filledFallback?: true;
   windowMask: InpaintingWindowMask;
+  ellipsis?: InpaintingWindowMask;
 };
 
 function createFilledWindowMask(bounds: PixelRect): InpaintingWindowMask {
@@ -375,26 +395,6 @@ function resolveSharedBubbleTextBridgeRadius(
     resolvePatternDilationRadius(block) + 2,
     resolvePatternRegionPaddingPx(block, page),
   );
-}
-
-function appendPatternValidationBinding(
-  context: PatternMaskContext,
-  blockId: string,
-  firstPassCore: InpaintingWindowMask,
-  sourceGlyphEvidence: SourceGlyphEvidence | undefined,
-): void {
-  if (context.validationBlockIds.includes(blockId)) {
-    throw new Error(`Duplicate pattern validation block binding: ${blockId}`);
-  }
-  context.validationBlockIds.push(blockId);
-  context.validationWindowMasks.push(firstPassCore);
-  if (!sourceGlyphEvidence) return;
-  context.sourceGlyphEvidence.push(sourceGlyphEvidence);
-  context.validationBindingsByBlockId.set(blockId, {
-    blockId,
-    firstPassCore,
-    sourceGlyphEvidence,
-  });
 }
 
 function fillRectInWindowMask(

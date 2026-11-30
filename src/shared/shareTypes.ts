@@ -61,6 +61,16 @@ export type WorkShareImportPreview = WorkShareImportPreviewView & {
   previewId: string;
 };
 
+export type WorkShareBatchPreview = {
+  batchId: string;
+  items: Array<{
+    itemId: string;
+    source: string;
+    preview?: { workTitle: string; chapterCount: number; pageCount: number };
+    error?: boolean;
+  }>;
+};
+
 export type WorkShareImportEntry =
   | {
       source: "existing";

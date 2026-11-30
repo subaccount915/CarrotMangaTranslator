@@ -47,18 +47,22 @@ function ToastCard({ toast }: { toast: Toast }): React.JSX.Element {
       </span>
       <div className="toast-body">
         <span className="toast-message">{toast.message}</span>
-        {toast.action ? (
-          <button
-            type="button"
-            className="toast-action"
-            onClick={() => {
-              toast.action?.onClick();
-              dismissToast(toast.id);
-            }}
-          >
-            {toast.action.label}
-          </button>
-        ) : null}
+        {[toast.action, toast.secondaryAction].map(
+          (action) =>
+            action && (
+              <button
+                key={action.label}
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  action.onClick();
+                  dismissToast(toast.id);
+                }}
+              >
+                {action.label}
+              </button>
+            ),
+        )}
       </div>
       <button
         type="button"

@@ -1,5 +1,6 @@
 import { useBlockEditingActions } from "../../hooks/useBlockEditingActions";
 import { useCurrentChapterUpdater } from "../../hooks/useCurrentChapterUpdater";
+import { useWorkShareBatchActions } from "../../hooks/useWorkShareBatchActions";
 import { useImportShareActions } from "../../hooks/useImportShareActions";
 import { usePageRetranslationAction } from "../../hooks/usePageRetranslationAction";
 import { useRegionTranslationPreparation } from "../../hooks/useRegionTranslationPreparation";
@@ -34,6 +35,7 @@ export function useTranslationController(
     chapter,
     workspaceHistory.reset,
   );
+  const shareBatchActions = useShareBatchController(chapter);
   const translationActions = useTranslationActionController(
     chapter,
     workspaceHistory,
@@ -91,11 +93,23 @@ export function useTranslationController(
   return {
     blockEditingActions,
     importShareActions,
+    shareBatchActions,
     retranslatePage,
     translationActions,
     updateCurrentChapter,
     workspaceHistory,
   };
+}
+
+function useShareBatchController(chapter: ChapterSessionController) {
+  return useWorkShareBatchActions({
+    preview: chapter.importShareModal.shareBatchPreview,
+    setPreview: chapter.importShareModal.setShareBatchPreview,
+    dirty: chapter.persistence.dirty,
+    saveNow: chapter.persistence.saveNow,
+    refreshLibrary: chapter.libraryActions.refreshLibrary,
+    pushStatus: chapter.statusLog.pushStatus,
+  });
 }
 
 function assertChapterPagesEditable(

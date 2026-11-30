@@ -12,6 +12,62 @@ const originalDocument = globalThis.document;
 const pageSize = { width: 1000, height: 1000 };
 
 describe("source-matched font-size cap", () => {
+  it("applies the source limit by default and releases it when switched off", () => {
+    installCanvasMeasureMock();
+    const block = makeBlock({
+      bbox: { x: 92, y: 125, w: 114, h: 5 },
+      renderBbox: { x: 96.65, y: 200.14, w: 298.55, h: 165.49 },
+      sourceDirection: "horizontal",
+      sourceText: "B84・W58・H80",
+      translatedText: "B84·W58·H80",
+      fontSizePx: 89.5,
+      fontSizeIntent: "manual",
+      sourceFontFacePx: 9.3,
+      sourceFontSizeConfidence: 0.86,
+      sourceFontSizeMethod: "raster-core-v1",
+      autoFitText: true,
+      wordBreak: "keep-all-overflow",
+    });
+    const size = { width: 1125, height: 1600 };
+    const limited = resolveBlockTextLayout(
+      block,
+      block.translatedText,
+      size,
+      size,
+      DEFAULT_BLOCK_FONT_CATALOG,
+    );
+    expect(limited.fontSizePx).toBeLessThan(20);
+    const layout = resolveBlockTextLayout(
+      { ...block, sourceFontSizeLimitEnabled: false },
+      block.translatedText,
+      size,
+      size,
+      DEFAULT_BLOCK_FONT_CATALOG,
+    );
+    expect(layout.fontSizePx).toBeGreaterThan(25);
+    expect(layout.overflow).toBe(false);
+    const sourceMatch = resolveBlockTextLayout(
+      { ...block, fontSizeIntent: "source-match" },
+      block.translatedText,
+      size,
+      size,
+      DEFAULT_BLOCK_FONT_CATALOG,
+    );
+    expect(sourceMatch.fontSizePx).toBeLessThan(20);
+    const unlimitedSourceMatch = resolveBlockTextLayout(
+      {
+        ...block,
+        fontSizeIntent: "source-match",
+        sourceFontSizeLimitEnabled: false,
+      },
+      block.translatedText,
+      size,
+      size,
+      DEFAULT_BLOCK_FONT_CATALOG,
+      { dialogueFontSizePx: 10 },
+    );
+    expect(unlimitedSourceMatch.fontSizePx).toBeGreaterThan(25);
+  });
   it("keeps legacy automatic dialogue readable across discontinuous balloon slots", () => {
     installCanvasMeasureMock();
     const block = narrowDialogue.block as TranslationBlock;

@@ -85,6 +85,7 @@ export function buildSettingsFromDraft({
     ocrGpuBackend: values.ocrGpuBackend,
     ocrQualityMode: values.ocrQualityMode,
     inpaintingModel: values.inpaintingModel,
+    maskDetector: values.maskDetector,
     fluxBackend: values.fluxBackend,
     fluxMode: values.fluxMode,
     allowUnsafeLowMemoryFlux: values.allowUnsafeLowMemoryFlux,

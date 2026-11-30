@@ -1,6 +1,10 @@
-import type { InpaintingModel } from "../../shared/inpaintingSettingsTypes";
+import type {
+  InpaintingMaskDetector,
+  InpaintingModel,
+} from "../../shared/inpaintingSettingsTypes";
 import type { PixelRect } from "./maskGeometry";
 import type { CodexErasureTarget } from "../application/codexTypesettingContracts";
+import type { CodexErasureResultSummary } from "../../shared/codexErasureResults";
 
 export type InpaintingRuntimeProgress = {
   progressText: string;
@@ -17,6 +21,33 @@ export type InpaintingWindowMask = {
   data: Uint8Array;
 };
 
+export type AutomaticTextMaskEvidence = {
+  data: Uint8Array;
+  recovered?: Uint8Array;
+  regions?: PixelRect[];
+};
+
+export type CapturedCodexImage = {
+  id: CodexErasureResultSummary["id"];
+  saveRejectedPatch: (patch: {
+    png: Buffer;
+    writeMask: Uint8Array;
+  }) => Promise<boolean>;
+};
+
+export type CodexCaptureAttempt = Pick<
+  CodexErasureResultSummary,
+  "attempt" | "initialResultId"
+>;
+
+/** Capture a native page crop before registration. Any rejected patch belongs to this return alone. */
+export type CaptureCodexImage = (
+  image: {
+    png: Buffer;
+    rect: PixelRect;
+  } & CodexCaptureAttempt,
+) => Promise<CapturedCodexImage | undefined>;
+
 /** Native bitmap work owned by one Codex erasure invocation. */
 export type CodexRepairRequest = {
   bitmap: Buffer;
@@ -29,8 +60,11 @@ export type CodexRepairRequest = {
   paintedCore?: Uint8Array;
   feather: number;
   constraint?: Uint8Array;
+  /** Hard final write boundary, distinct from the model's context mask. */
+  writeMask?: Uint8Array;
   protectedMask?: Uint8Array;
   tileBounds?: PixelRect;
+  onCodexImage?: CaptureCodexImage;
   targets?: CodexErasureTarget[];
 };
 
@@ -41,6 +75,7 @@ type InpaintRunOptions = {
   decodeFallback?: (filePath: string) => Promise<Buffer | null>;
   /** A region authorizes text discovery; a painted mask authorizes those pixels only. */
   codexMaskMode?: "region" | "paint";
+  onCodexImage?: CaptureCodexImage;
   codexTargets?: CodexErasureTarget[];
   signal?: AbortSignal;
   featherPx?: number;
@@ -70,6 +105,15 @@ export type InpaintingEngine = {
   modelPath?: string;
   backend: string;
   runRootDir: string;
+  automaticMask?: {
+    mode: Exclude<InpaintingMaskDetector, "carrot">;
+    detect: (
+      bitmap: Buffer,
+      width: number,
+      height: number,
+      signal?: AbortSignal,
+    ) => Promise<AutomaticTextMaskEvidence>;
+  };
   isHealthy?: () => boolean;
   inpaint: (
     bitmap: Buffer,

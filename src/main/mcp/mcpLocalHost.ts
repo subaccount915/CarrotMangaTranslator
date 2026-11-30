@@ -1,4 +1,9 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import { app } from "electron";
 import type { InpaintingJobContext } from "../jobs/inpaintingJobTypes";
 import type { ReviewedLinkedOutputPort } from "../linkedWorkspace/linkedWorkspaceReviewedOutputTypes";
@@ -12,6 +17,8 @@ import { createMcpServerInfoTool } from "./mcpServerInfoTool";
 import { startMcpHttpServer } from "./mcpHttpServer";
 import type { McpSecureStore } from "./mcpSecureStore";
 import type { McpTool } from "./mcpReadTools";
+import type { McpConfiguration } from "./mcpConfiguration";
+import { mcpEndpointTools } from "./mcpEndpointTools";
 
 export type McpLocalEditing = {
   notifyLibraryChanged?: (event: McpLibraryChangedEvent) => void;
@@ -73,6 +80,45 @@ export class McpLocalHost {
         this.clients.delete(`Bearer ${token}`);
       },
     };
+  }
+  async openLoopback(config: McpConfiguration) {
+    if (config.publicOrigin || config.oauthPassword || config.port === 0)
+      throw new Error("Direct MCP editing requires a fixed localhost port.");
+    const host = await this.ready();
+    this.lifetime.signal.throwIfAborted();
+    const scopes = [
+      "carrot.read",
+      "carrot.edit",
+      ...(config.allowImages ? ["carrot.images"] : []),
+      ...(config.allowProcessing ? ["carrot.process"] : []),
+    ].join(" ");
+    const principal = "local-mcp";
+    const tokenHash = createHash("sha256")
+      .update(`Bearer ${config.token}`)
+      .digest();
+    const valid = (header: string) =>
+      !this.lifetime.signal.aborted &&
+      timingSafeEqual(createHash("sha256").update(header).digest(), tokenHash);
+    return startMcpHttpServer({
+      config,
+      tools: mcpEndpointTools(
+        host.tools,
+        host.origin,
+        `http://127.0.0.1:${config.port}`,
+      ),
+      artifacts: host.pageOperations.artifacts,
+      enforceScopes: true,
+      reportError: this.reportError,
+      authorization: {
+        scopeFor: (header) => (valid(header) ? scopes : undefined),
+        principalFor: (header) => (valid(header) ? principal : undefined),
+        scopeForPrincipal: (id) =>
+          id === principal && !this.lifetime.signal.aborted
+            ? scopes
+            : undefined,
+        clientNameFor: () => "Local Codex",
+      },
+    });
   }
   async dispose() {
     this.lifetime.abort();

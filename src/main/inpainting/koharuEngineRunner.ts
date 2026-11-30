@@ -1,7 +1,7 @@
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { safeCleanup } from "../safeCleanup";
-import { KoharuWorker } from "./koharuWorker";
+import type { KoharuWorker } from "./koharuWorker";
 import {
   readGeneratedBitmap,
   writePngFromBitmap,
@@ -22,13 +22,14 @@ type KoharuInpaintRunOptions = {
 
 type KoharuInpaintRunnerArgs = {
   bitmap: Buffer;
-  getWorker: () => KoharuWorker;
+  getWorker: () => Pick<KoharuWorker, "inpaint">;
   height: number;
   mask: Uint8Array;
   runOptions: KoharuInpaintRunOptions;
   runRootDir: string;
   width: number;
   windows: PixelRect[];
+  runtime?: "koharu" | "ballons" | "qwen" | "local-extra";
 };
 
 export async function runKoharuInpaint({
@@ -40,10 +41,11 @@ export async function runKoharuInpaint({
   runRootDir,
   width,
   windows,
+  runtime = "koharu",
 }: KoharuInpaintRunnerArgs): Promise<void> {
   const runDir = join(
     runRootDir,
-    `koharu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    `${runtime}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
   );
   await mkdir(runDir, { recursive: true });
 
@@ -107,15 +109,18 @@ export async function runKoharuInpaint({
       generated.copy(bitmap, 0, 0, width * height * 4);
     }
   } finally {
-    await cleanupKoharuRunDir(runDir);
+    await cleanupRunDir(runDir, runtime);
   }
 }
 
-async function cleanupKoharuRunDir(runDir: string): Promise<void> {
-  if (process.env.MGT_KEEP_KOHARU_DEBUG === "1") {
+async function cleanupRunDir(
+  runDir: string,
+  runtime: NonNullable<KoharuInpaintRunnerArgs["runtime"]>,
+): Promise<void> {
+  if (runtime === "koharu" && process.env.MGT_KEEP_KOHARU_DEBUG === "1") {
     return;
   }
-  await safeCleanup("remove Koharu inpainting run directory", () =>
+  await safeCleanup(`remove ${runtime} inpainting run directory`, () =>
     rm(runDir, { recursive: true, force: true }),
   );
 }

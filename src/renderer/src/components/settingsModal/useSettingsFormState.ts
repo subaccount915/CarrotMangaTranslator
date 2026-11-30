@@ -137,6 +137,7 @@ function useSettingsFormSetters(
       setOcrGpuBackend: createFormFieldDispatch(setValues, "ocrGpuBackend"),
       setOcrQualityMode: createFormFieldDispatch(setValues, "ocrQualityMode"),
       setInpaintingModel: createFormFieldDispatch(setValues, "inpaintingModel"),
+      setMaskDetector: createFormFieldDispatch(setValues, "maskDetector"),
       setFluxBackend: createFormFieldDispatch(setValues, "fluxBackend"),
       setFluxMode: createFormFieldDispatch(setValues, "fluxMode"),
       setAllowUnsafeLowMemoryFlux: createFormFieldDispatch(
@@ -328,10 +329,12 @@ function createApiProviderDispatch(
         createDefaultResearchApiProfileFormValues(apiProfile.apiModel);
       const apiLimits =
         generationLimitProfiles.api[provider] ??
-        createDefaultGenerationLimitFormValues(
-          "openai-api",
-          apiProfile.apiModel,
-        );
+        (provider === "qwen-local"
+          ? { maxTokens: "8192", contextTokens: "32768" }
+          : createDefaultGenerationLimitFormValues(
+              "openai-api",
+              apiProfile.apiModel,
+            ));
       return {
         ...current,
         ...apiProfile,
@@ -407,12 +410,7 @@ function createFormFieldDispatch<K extends keyof SettingsFormValues>(
   return (next) => {
     setValues((current) => ({
       ...current,
-      [key]:
-        typeof next === "function"
-          ? (next as (value: SettingsFormValues[K]) => SettingsFormValues[K])(
-              current[key],
-            )
-          : next,
+      [key]: resolveStateAction(next, current[key]),
     }));
   };
 }

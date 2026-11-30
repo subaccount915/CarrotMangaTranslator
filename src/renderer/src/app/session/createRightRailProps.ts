@@ -46,7 +46,10 @@ type RightRailViewModel = {
   inpaintingActions: Pick<
     AppSessionViewModel["inpaintingActions"],
     "revertInpainting" | "runBubbleLayout"
-  >;
+  > &
+    Partial<
+      Pick<AppSessionViewModel["inpaintingActions"], "applyCodexErasureResult">
+    >;
   inpaintingBridge: {
     contextValue: Pick<
       AppSessionViewModel["inpaintingBridge"]["contextValue"],
@@ -305,6 +308,7 @@ function createRightRailActions({
     },
     onOpenExport: () => openExportOptions(uiState, "raster"),
     onOpenPsdExport: () => openExportOptions(uiState, "psd"),
+    onApplyCodexErasureResult: inpaintingActions.applyCodexErasureResult,
     onReviewResults: () => uiState.setRightRailMode("page-blocks"),
     onRetryPage: (pageId: string) => void retranslatePage(pageId),
     onOpenStyleGuide:

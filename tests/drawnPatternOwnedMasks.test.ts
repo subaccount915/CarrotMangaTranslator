@@ -93,7 +93,9 @@ describe("drawn-pattern block-owned masks", () => {
       const windowMasks = call[5]?.windowMasks;
       if (model === "codex") {
         expect(windows).toHaveLength(1);
-        expect(windowMasks).toBeUndefined();
+        expect(windowMasks).toHaveLength(1);
+        expect(maskValueAt(windowMasks?.[0], 32, 32)).toBe(1);
+        expect(maskValueAt(windowMasks?.[0], 48, 32)).toBe(1);
         expect(result.page.inpaintMaskPath).toBeTruthy();
         if (!result.page.inpaintMaskPath)
           throw new Error("Expected saved mask");
@@ -122,6 +124,68 @@ describe("drawn-pattern block-owned masks", () => {
       expect(pageMask[32 * width + 48]).toBe(1);
     },
   );
+
+  it("keeps distant Codex brush regions separate even when their context windows overlap", async () => {
+    const width = 1200;
+    const height = 700;
+    const inputImage = new FakeImage(
+      Buffer.alloc(width * height * 4, 180),
+      width,
+      height,
+    );
+    vi.doMock("electron", () => ({
+      nativeImage: {
+        createFromBitmap: (
+          bitmap: Buffer,
+          size: { width: number; height: number },
+        ) => new FakeImage(Buffer.from(bitmap), size.width, size.height),
+        createFromBuffer: () => FakeImage.empty(),
+        createFromPath: () => inputImage,
+      },
+    }));
+    const points = [
+      [150, 300],
+      [500, 300],
+      [850, 300],
+    ] as const;
+    const inpaint = vi.fn<InpaintingEngine["inpaint"]>(async (bitmap) => {
+      for (const [x, y] of points)
+        bitmap.fill(0, (y * width + x) * 4, (y * width + x) * 4 + 3);
+    });
+    const engine: InpaintingEngine = {
+      model: "codex",
+      runtimePath: "test",
+      backend: "imagegen",
+      runRootDir: "test",
+      inpaint,
+      dispose: async () => {},
+    };
+    const root = createTempDir("mgt-drawn-codex-regions-");
+    const page = createPage(
+      join(root, "chapter", "images", "page.png"),
+      width,
+      height,
+    );
+    const { inpaintDrawnPatternPage } =
+      await import("../src/main/inpainting/drawnPatternPage");
+    const result = await inpaintDrawnPatternPage(page, {
+      inpaintingEngine: engine,
+      strokes: points.map(([x, y]) => ({ points: [{ x, y }], radiusPx: 5 })),
+      featherPx: 8,
+    });
+    expect(result.blocksErased).toBe(3);
+    const call = inpaint.mock.calls[0];
+    const windows = call[4];
+    const masks = call[5]?.windowMasks;
+    expect(windows).toHaveLength(3);
+    expect(rectsOverlap(windows[0], windows[1])).toBe(true);
+    expect(masks).toHaveLength(3);
+    for (const [index, [x, y]] of points.entries()) {
+      expect(maskValueAt(masks?.[index], x, y)).toBe(1);
+      expect(maskValueAt(masks?.[index], x + 10, y)).toBe(1);
+      expect(maskValueAt(masks?.[(index + 1) % 3], x, y)).toBe(0);
+    }
+  });
 
   it("returns no result when the engine leaves a drawn mask unchanged", async () => {
     const width = 64;

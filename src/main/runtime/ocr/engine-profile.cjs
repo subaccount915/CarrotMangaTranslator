@@ -2,6 +2,8 @@
 /** @typedef {{ ocrPipeline?: unknown }} OcrEngineOptions */
 
 const EXTRA_OCR_ENGINES = Object.freeze({
+  manga_ocr_nar_small: "Manga OCR NAR-Small",
+  baberu_ocr: "Baberu OCR 1.2",
   manga_ocr: "Manga OCR",
   mit48px: "MIT 48px",
   mit48px_ctc: "MIT 48px CTC",

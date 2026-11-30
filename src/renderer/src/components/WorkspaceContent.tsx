@@ -29,6 +29,7 @@ export const WorkspaceContent = React.memo(function WorkspaceContent(
         onOpenBatchImport={props.onOpenBatchImport}
         onOpenSettings={props.onOpenSettings}
         onOpenShareImport={props.onOpenShareImport}
+        onOpenShareBatchImport={props.onOpenShareBatchImport}
         onOpenTranslationSource={props.onOpenTranslationSource}
       />
     );
@@ -116,6 +117,7 @@ const WORKSPACE_CONTENT_RENDER_KEYS = [
   "onOpenBatchImport",
   "onOpenSettings",
   "onOpenShareImport",
+  "onOpenShareBatchImport",
   "onOpenTranslationSource",
   "onStagePointerDown",
   "onStagePointerLeave",
@@ -157,6 +159,7 @@ function EmptyWorkspace({
   onOpenBatchImport,
   onOpenSettings,
   onOpenShareImport,
+  onOpenShareBatchImport,
   onOpenTranslationSource,
 }: Pick<
   AppWorkspaceProps,
@@ -165,6 +168,7 @@ function EmptyWorkspace({
   | "onOpenBatchImport"
   | "onOpenSettings"
   | "onOpenShareImport"
+  | "onOpenShareBatchImport"
   | "onOpenTranslationSource"
 >): React.JSX.Element {
   const { t } = useTranslation("components");
@@ -200,17 +204,16 @@ function EmptyWorkspace({
             t("workspace.empty.importSharedCopy"),
           )}
         </Button>
-        <Button
-          className="empty-settings-action"
-          variant="ghost"
+        {onOpenShareBatchImport ? (
+          <BatchWorkImportButton
+            commandLabels={commandLabels}
+            onClick={onOpenShareBatchImport}
+          />
+        ) : null}
+        <EmptySettingsButton
+          commandLabels={commandLabels}
           onClick={onOpenSettings}
-        >
-          {resolveAppCommandLabel(
-            commandLabels,
-            "open-settings",
-            t("workspace.empty.openSettings"),
-          )}
-        </Button>
+        />
       </div>
       <p className="empty-hints">
         <kbd>←</kbd> <kbd>→</kbd> {t("workspace.empty.hints.pageNavigation")} ·{" "}
@@ -224,5 +227,43 @@ function EmptyWorkspace({
         {t("workspace.empty.hints.shortcuts")}
       </p>
     </Section>
+  );
+}
+
+function BatchWorkImportButton({
+  commandLabels,
+  onClick,
+}: {
+  commandLabels: AppWorkspaceProps["commandLabels"];
+  onClick: () => void;
+}): React.JSX.Element {
+  const { t } = useTranslation("components");
+  return (
+    <Button onClick={onClick}>
+      {resolveAppCommandLabel(
+        commandLabels,
+        "open-share-batch-import",
+        t("sidebar.importWorkBatch"),
+      )}
+    </Button>
+  );
+}
+
+function EmptySettingsButton({
+  commandLabels,
+  onClick,
+}: {
+  commandLabels: AppWorkspaceProps["commandLabels"];
+  onClick: () => void;
+}): React.JSX.Element {
+  const { t } = useTranslation("components");
+  return (
+    <Button className="empty-settings-action" variant="ghost" onClick={onClick}>
+      {resolveAppCommandLabel(
+        commandLabels,
+        "open-settings",
+        t("workspace.empty.openSettings"),
+      )}
+    </Button>
   );
 }

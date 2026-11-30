@@ -48,6 +48,7 @@ const BlockLibraryTemplateSchema = TranslationBlockObjectSchema.pick({
   backgroundColor: true,
   opacity: true,
   autoFitText: true,
+  sourceFontSizeLimitEnabled: true,
 })
   .extend({
     referencePageSize: z
@@ -289,6 +290,7 @@ const OPTIONAL_TEMPLATE_FIELDS = [
   "textBackgroundColor",
   "textBackgroundOpacity",
   "autoFitText",
+  "sourceFontSizeLimitEnabled",
 ] as const;
 
 function copyDefinedTemplateFields(

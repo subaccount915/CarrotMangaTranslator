@@ -1,5 +1,7 @@
 export const API_PROVIDER_PRESET_IDS = [
   "custom",
+  "qwen-local",
+  "dlx",
   "nvidia-nim",
   "google-ai-studio",
   "google-vertex",
@@ -9,7 +11,10 @@ export const API_PROVIDER_PRESET_IDS = [
 ] as const;
 
 export type ApiProviderPresetId = (typeof API_PROVIDER_PRESET_IDS)[number];
-export type DiscoverableApiProviderId = Exclude<ApiProviderPresetId, "custom">;
+export type DiscoverableApiProviderId = Exclude<
+  ApiProviderPresetId,
+  "custom" | "qwen-local" | "dlx"
+>;
 
 export function isApiProviderPresetId(
   value: unknown,
@@ -103,6 +108,8 @@ export function resolveApiProviderBaseUrl({
   vertexProject?: string;
   vertexLocation?: string;
 }): string | null {
+  if (provider === "qwen-local") return "http://127.0.0.1:18184/v1";
+  if (provider === "dlx") return "http://127.0.0.1:1188";
   if (provider === "nvidia-nim") {
     return NVIDIA_NIM_BASE_URL;
   }

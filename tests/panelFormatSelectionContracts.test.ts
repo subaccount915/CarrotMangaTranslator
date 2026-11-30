@@ -11,8 +11,28 @@ import {
 } from "../src/shared/panelBridgeTypes";
 import type { TranslationBlock } from "../src/shared/textTypes";
 import { BLOCK_FORMAT_FIELD_KEYS } from "../src/shared/blockFormat";
+import { TranslationBlockSchema } from "../src/shared/ipcSchemaPrimitives";
 
 describe("panel multi-selection format contracts", () => {
+  it("uses the source size limit by default and preserves mixed selections", () => {
+    const enabled = buildPanelFormatSelection([
+      makeBlock("a", {}),
+      makeBlock("b", { sourceFontSizeLimitEnabled: true }),
+    ]);
+    expect(enabled.common.sourceFontSizeLimitEnabled).toBe(true);
+    expect(enabled.mixedFields).not.toContain("sourceFontSizeLimitEnabled");
+    const mixed = buildPanelFormatSelection([
+      makeBlock("a", {}),
+      makeBlock("b", { sourceFontSizeLimitEnabled: false }),
+    ]);
+    expect(mixed.mixedFields).toContain("sourceFontSizeLimitEnabled");
+    const disabled = makeBlock("c", { sourceFontSizeLimitEnabled: false });
+    expect(TranslationBlockSchema.parse(disabled).sourceFontSizeLimitEnabled).toBe(false);
+    const patch = pickPanelFormatPatch(disabled);
+    expect(PanelCommandSchema.parse({
+      type: "updateSelectionFormat", selectionKey: "selection", patch,
+    })).toMatchObject({ patch: { sourceFontSizeLimitEnabled: false } });
+  });
   it("treats missing and explicitly cleared erasure exclusion as the same state", () => {
     const selection = buildPanelFormatSelection([
       makeBlock("a", {}),
@@ -137,6 +157,7 @@ describe("panel multi-selection format contracts", () => {
       fontSizePx: 32,
       autoFitText: false,
       fontSizeIntent: "manual",
+      sourceFontSizeLimitEnabled: false,
       bold: true,
       italic: true,
       underline: true,

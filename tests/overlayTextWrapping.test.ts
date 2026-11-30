@@ -168,6 +168,73 @@ describe("overlay text word breaking", () => {
     ]);
   });
 
+  it("keeps a word and its ellipsis as separate units in horizontal overflow-safe wrapping", () => {
+    const runs = [
+      { text: "저기.", bold: false, italic: false },
+      { text: "..", bold: true, italic: false },
+    ];
+    const measured = measureStyledWrappedText(
+      fixedMeasureContext,
+      runs,
+      30,
+      12,
+      10,
+      "sans-serif",
+      0,
+      "keep-all-overflow",
+    );
+    expect(lineTexts(measured.lines)).toEqual(["저기", "..."]);
+    expect(measured.lines[1].runs).toEqual([
+      { text: ".", bold: false, italic: false },
+      { text: "..", bold: true, italic: false },
+    ]);
+    expect(measureLines(plainRuns("저기..."), 50, "keep-all-overflow")).toEqual(
+      ["저기..."],
+    );
+    expect(measureLines(plainRuns("저기..."), 30, "keep-all")).toEqual([
+      "저기...",
+    ]);
+    expect(measureLines(plainRuns("3.14"), 30, "keep-all-overflow")).toEqual([
+      "3.",
+      "14",
+    ]);
+    expect(
+      measureLines(plainRuns("저기……요"), 30, "keep-all-overflow"),
+    ).toEqual(["저기", "……요"]);
+    expect(
+      measureLines(plainRuns("저기......"), 30, "keep-all-overflow"),
+    ).toEqual(["저기", "...", "..."]);
+  });
+
+  it("uses the same ellipsis units in horizontal bubble slots but preserves vertical wrapping", () => {
+    const slots = Array.from({ length: 2 }, (_, regionIndex) => ({
+      blockOffsetPx: regionIndex * 12,
+      inlineOffsetPx: 0,
+      availableWidth: 30,
+      regionIndex,
+    }));
+    const horizontal = measureStyledWrappedTextInSlots(
+      fixedMeasureContext,
+      plainRuns("저기..."),
+      slots,
+      12,
+      10,
+      "sans-serif",
+      0,
+      "keep-all-overflow",
+    );
+    expect(lineTexts(horizontal.lines)).toEqual(["저기", "..."]);
+    expect(horizontal.fits).toBe(true);
+    const vertical = measureUniformStyledWrappedTextInSlots(
+      plainRuns("저기..."),
+      slots,
+      12,
+      10,
+      "keep-all-overflow",
+    );
+    expect(lineTexts(vertical.lines)).toEqual(["저기.", ".."]);
+  });
+
   it("uses language-aware word opportunities for text without spaces", () => {
     expect(measureLines(plainRuns("ภาษาไทย"), 40, "normal")).toEqual([
       "ภาษา",

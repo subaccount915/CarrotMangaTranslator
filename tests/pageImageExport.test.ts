@@ -256,17 +256,12 @@ describe("page image export behavior", () => {
       outputDir: join(outputParentDir, "My_ Work-2026-01-02T03-04-05-000Z"),
       pageCount: 3,
     });
-    expect(await readdir(result.outputDir)).toEqual([
-      "001-Chapter_ One",
-      "002-Second",
-    ]);
-    expect(await readdir(join(result.outputDir, "001-Chapter_ One"))).toEqual([
+    expect(await readdir(result.outputDir)).toEqual(["Chapter_ One", "Second"]);
+    expect(await readdir(join(result.outputDir, "Chapter_ One"))).toEqual([
       "001.png",
       "003.png",
     ]);
-    expect(await readdir(join(result.outputDir, "002-Second"))).toEqual([
-      "a.png",
-    ]);
+    expect(await readdir(join(result.outputDir, "Second"))).toEqual(["a.png"]);
     expect(
       harness.renderPage.mock.calls.map(([page]) => page.id).sort(),
     ).toEqual(["page-1", "page-3", "page-4"]);
@@ -491,6 +486,17 @@ describe("page image export behavior", () => {
       writeImage: async (path, content) => writeFile(path, content),
     });
 
+    const preview = await preflightPageImageExport(
+      {
+        workId: "work-1",
+        selections: [{ chapterId: chapter.id, mode: "all" }],
+        outputFormat: "webp",
+        preserveSourceNames: true,
+      },
+      harness.dependencies.repository,
+    );
+    expect(preview.sampleRelativePath).toBe(join("한글 폴더", "001.webp"));
+
     await runPageImageExportJob({
       context: makeContext(outputDir),
       request: {
@@ -610,7 +616,7 @@ describe("page image export behavior", () => {
       dependencies: harness.dependencies,
     });
 
-    expect(await readdir(join(result.outputDir, "001-One"))).toEqual([
+    expect(await readdir(join(result.outputDir, "One"))).toEqual([
       "001-001.psd",
     ]);
     expect(harness.renderPage).toHaveBeenCalledTimes(3);
@@ -728,7 +734,7 @@ describe("page image export behavior", () => {
     });
 
     expect(result.openError).toBe("shell unavailable");
-    expect(await readdir(result.outputDir)).toEqual(["001-One"]);
+    expect(await readdir(result.outputDir)).toEqual(["One"]);
   });
 
   it("removes partial output and emits failure when rendering fails", async () => {

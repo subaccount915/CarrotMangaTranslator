@@ -18,6 +18,8 @@ export type RetouchShapeDrawing = {
   end: ImagePoint;
   kind: "rectangle" | "ellipse";
   mode: "paint" | "restore";
+  selectText?: boolean;
+  subtractMask?: boolean;
   start: ImagePoint;
 };
 
@@ -41,6 +43,8 @@ export function startWorkspaceRetouchShape(
   options.shapeDrawingRef.current = {
     end: resolved.point,
     ...shape,
+    selectText: kind === "mask-rectangle",
+    subtractMask: kind === "mask-eraser-rectangle",
     start: resolved.point,
   };
   if (options.stageRef.current) {
@@ -102,6 +106,8 @@ function resolveRetouchShape(kind: RetouchShapeTool): {
   kind: "rectangle" | "ellipse";
   mode: "paint" | "restore";
 } {
+  if (kind === "mask-rectangle" || kind === "mask-eraser-rectangle")
+    return { kind: "rectangle", mode: "paint" };
   return kind === "eraser-rectangle"
     ? { kind: "rectangle", mode: "restore" }
     : { kind, mode: "paint" };

@@ -293,16 +293,16 @@ describe("unified workspace toolbar", () => {
       />,
     );
 
-    expect(screen.getAllByRole("button")).toHaveLength(9);
+    expect(screen.getAllByRole("button")).toHaveLength(11);
     expect(screen.queryByText("현재 도구: 브러시")).toBeNull();
     const groupTriggers = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
         ".stage-toolbar-group-trigger",
       ),
     );
-    expect(groupTriggers).toHaveLength(2);
-    expect(groupTriggers[0]?.getAttribute("aria-pressed")).toBe("true");
-    expect(groupTriggers[0]?.dataset.activeTool).toBe("brush");
+    expect(groupTriggers).toHaveLength(3);
+    expect(groupTriggers[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(groupTriggers[1]?.dataset.activeTool).toBe("brush");
     expect(
       Array.from(
         container.querySelectorAll<HTMLElement>("[data-stage-toolbar-section]"),
@@ -333,6 +333,11 @@ describe("unified workspace toolbar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "마스크" }));
     expect(onSelectTool).toHaveBeenCalledWith("mask");
+
+    fireEvent.click(screen.getByRole("button", { name: "마스크 지우개" }));
+    expect(onSelectTool).toHaveBeenCalledWith("mask-eraser");
+    fireEvent.click(screen.getByLabelText("마스크 사각 지우개"));
+    expect(onSelectTool).toHaveBeenCalledWith("mask-eraser-rectangle");
 
     fireEvent.click(screen.getByRole("button", { name: "말풍선 영역" }));
     expect(onSelectTool).toHaveBeenCalledWith("bubble");
@@ -1136,6 +1141,7 @@ describe("unified right rail", () => {
 
 describe("persistent library sidebar", () => {
   it("keeps the library tree and page list mounted", () => {
+    const openShareBatch = vi.fn();
     render(
       <AppSidebar
         currentChapter={makeChapter()}
@@ -1147,6 +1153,7 @@ describe("persistent library sidebar", () => {
         onOpenSettings={() => undefined}
         onOpenShareExport={() => undefined}
         onOpenShareImport={() => undefined}
+        onOpenShareBatchImport={openShareBatch}
         onOpenTranslationSource={() => undefined}
         onRemovePage={() => undefined}
         onRenameChapter={() => undefined}
@@ -1169,7 +1176,17 @@ describe("persistent library sidebar", () => {
     fireEvent.click(addSource);
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["새 원본 추가", "여러 화 추가"]);
+    ).toEqual([
+      "새 원본 추가",
+      "여러 화 추가",
+      "작업 가져오기",
+      "작업 한 번에 가져오기",
+    ]);
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "작업 한 번에 가져오기" }),
+    );
+    expect(openShareBatch).toHaveBeenCalledOnce();
+    fireEvent.click(addSource);
     expect(screen.queryByRole("button", { name: "채팅" })).toBeNull();
     fireEvent.click(addSource);
     expect(screen.queryByRole("menu")).toBeNull();

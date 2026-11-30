@@ -1,6 +1,7 @@
 import { indexRedactionConfirmationPages } from "../application/redactionConfirmationPages";
 import { randomUUID } from "node:crypto";
 import type { MangaPage } from "../../shared/libraryTypes";
+import type { AppSettings } from "../../shared/settingsTypes";
 import type { JobEvent } from "../../shared/jobTypes";
 import {
   confirmImageRedactionSchema,
@@ -47,6 +48,21 @@ type ReviewInput = {
   imageEdit?: boolean;
 };
 
+// DLX receives OCR strings only; cloud OCR and image edits still need review.
+function isTextOnlyDlxTranslation(
+  input: ReviewInput,
+  settings: AppSettings | undefined,
+): boolean {
+  return (
+    input.kind === "gemma-analysis" &&
+    settings?.modelProvider === "openai-api" &&
+    settings.api.provider === "dlx" &&
+    settings.ocr.pipeline !== "chatgpt" &&
+    process.env.MANGA_TRANSLATOR_OCR_PIPELINE?.trim().toLowerCase() !==
+      "chatgpt"
+  );
+}
+
 export async function withImageRedactionReview<T>(
   input: ReviewInput,
   run: () => Promise<T>,
@@ -54,9 +70,12 @@ export async function withImageRedactionReview<T>(
 ): Promise<T> {
   input.signal.throwIfAborted();
   const settings = await store.read();
+  const appSettings = settings.enabled ? await store.settings() : undefined;
   if (
     !settings.enabled ||
-    (!input.imageEdit && (await store.settings()).modelProvider === "gemma")
+    (!input.imageEdit &&
+      (appSettings?.modelProvider === "gemma" ||
+        isTextOnlyDlxTranslation(input, appSettings)))
   )
     return run();
   const pages = await prepareImageRedactionPages(

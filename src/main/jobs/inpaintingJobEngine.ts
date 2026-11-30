@@ -34,15 +34,15 @@ export async function acquireInpaintingEngineIfNeeded({
     return null;
   }
   const codexEngine = resolveCodexEngine(runtime, engine);
-  if (codexEngine) {
+  if (codexEngine)
     return codexEngine(context.appPaths, appSettings, abortController.signal);
-  }
   const inpainting = appSettings.inpainting ?? {};
   return runtime.acquireEngine({
     appPaths: context.appPaths,
     model: inpainting.model ?? "flux-klein",
     fluxBackend: inpainting.fluxBackend,
     fluxMode: inpainting.fluxMode,
+    maskDetector: inpainting.maskDetector,
     koharuBackend: inpainting.koharuBackend,
     computeGpuIndex: appSettings.hardware?.computeGpuIndex,
     allowUnsafeLowMemoryFlux: inpainting.allowUnsafeLowMemoryFlux ?? false,

@@ -10,11 +10,50 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generateImage } from "../src/main/pipeline/codexTypesettingImageRequest";
+import {
+  generateImage,
+  generateCodexErasedCrop,
+} from "../src/main/pipeline/codexTypesettingImageRequest";
+import { PNG } from "pngjs";
+import type { CodexAppServerTurnRequest } from "../src/main/codexAppServerProtocol";
 import { makePngImage } from "./helpers/imageFixtures";
 
-vi.mock("electron", () => ({ nativeImage: {} }));
+vi.mock("electron", () => ({
+  nativeImage: {
+    createFromBuffer: (bytes: Buffer) => ({ toPNG: () => bytes }),
+  },
+}));
 const roots: string[] = [];
+
+it("requests a near-native supported canvas for an inpainting crop", async () => {
+  const root = await mkdtemp(join(tmpdir(), "image-inpaint-size-"));
+  roots.push(root);
+  const client = {
+    runEphemeralTurn: vi.fn(async (_request: CodexAppServerTurnRequest) => ({
+      threadId: "thread",
+      turnId: "turn",
+      itemId: "item",
+      text: JSON.stringify({ result: makePngImage(8, 6).toString("base64") }),
+    })),
+  };
+  await generateCodexErasedCrop(
+    client,
+    root,
+    new AbortController().signal,
+    "data:image/png;base64,AA==",
+    new PNG({ width: 1024, height: 1117 }),
+    "region",
+  );
+  const call = client.runEphemeralTurn.mock.calls[0][0];
+  expect(call.imageGenerationSize).toBe("1024x1120");
+  expect(call.input[0]).toMatchObject({
+    text: expect.stringContaining("desired detail 1024x1120px"),
+  });
+  const evidence = JSON.parse(
+    await readFile(join(root, "image-call-item.json"), "utf8"),
+  );
+  expect(evidence.requestedSize).toEqual({ width: 1024, height: 1120 });
+});
 afterEach(async () => {
   vi.unstubAllEnvs();
   for (const root of roots.splice(0))
@@ -179,5 +218,70 @@ it.each(["traversal", "junction"])(
       makePngImage(1, 1),
     );
     if (kind === "junction") await rm(join(scratch, "linked"));
+  },
+);
+
+it.each(["exact", "wrong-width"] as const)(
+  "checks the painted transport PNG before extracting original pixels (%s)",
+  async (variant) => {
+    const root = await mkdtemp(join(tmpdir(), "codex-pixel-grid-"));
+    roots.push(root);
+    const source = new PNG({ width: 1076, height: 878 });
+    for (let at = 0; at < source.width * source.height; at++)
+      source.data.writeUInt32BE((at * 4096 + 255) >>> 0, at * 4);
+    const mask = new PNG({ width: source.width, height: source.height });
+    mask.data.fill(0);
+    for (let i = 3; i < mask.data.length; i += 4) mask.data[i] = 255;
+    mask.data.fill(255, 0, 4);
+    const turn = vi.fn(async (r: CodexAppServerTurnRequest) => {
+      expect(r.imageGenerationSize).toBe("1536x1024");
+      expect(r.input[0]).toMatchObject({
+        text: expect.stringContaining(
+          "1076 pixels wide and 878 pixels high, at (x=230, y=73)",
+        ),
+      });
+      const imgs = r.input
+        .filter((i) => i.type === "image")
+        .map((i) => PNG.sync.read(Buffer.from(i.url.split(",")[1], "base64")));
+      expect(imgs.map((i) => [i.width, i.height])).toEqual([
+        [1536, 1024],
+        [1536, 1024],
+        [1536, 1024],
+      ]);
+      const at = (73 * 1536 + 230) * 4;
+      expect([...imgs[1].data.subarray(at - 4, at + 4)]).toEqual([
+        0, 0, 0, 255, 255, 255, 255, 255,
+      ]);
+      expect([...imgs[0].data.subarray(at, at + 4)]).toEqual([
+        255, 0, 255, 255,
+      ]);
+      const result =
+        variant === "exact" ? imgs[2] : new PNG({ width: 1535, height: 1024 });
+      return {
+        threadId: "t",
+        turnId: "t",
+        itemId: "i",
+        text: JSON.stringify({
+          result: PNG.sync.write(result).toString("base64"),
+        }),
+      };
+    });
+    const result = generateCodexErasedCrop(
+      { runEphemeralTurn: turn, imageGenerationModel: "gpt-image-2.6-flare" },
+      root,
+      new AbortController().signal,
+      "data:image/png;base64," + PNG.sync.write(source).toString("base64"),
+      mask,
+      "paint",
+    );
+    if (variant === "exact") {
+      const decoded = PNG.sync.read(await result);
+      expect([decoded.width, decoded.height]).toEqual([1076, 878]);
+      expect(decoded.data.equals(source.data)).toBe(true);
+    } else await expect(result).rejects.toThrow("반환 1535×1024px");
+    const audit = JSON.parse(
+      await readFile(join(root, "image-call-i.json"), "utf8"),
+    );
+    expect(audit.returnedSize.width).toBe(variant === "exact" ? 1536 : 1535);
   },
 );

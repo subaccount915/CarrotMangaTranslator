@@ -1,3 +1,7 @@
+import {
+  clearLiveMaskEraser,
+  renderMaskEraserPreview,
+} from "./retouchMaskEraserPreview";
 import type { RetouchCanvasContext } from "./retouchCanvasContext";
 import { hideSampledCursor } from "./sampledRetouchCursor";
 import {
@@ -21,7 +25,7 @@ import {
 
 export type RetouchLiveStyle = {
   color: string;
-  mode: "brush" | "eraser" | "mask" | "clone" | "heal";
+  mode: "brush" | "eraser" | "mask" | "mask-eraser" | "clone" | "heal";
   radiusPx: number;
   sampled?: import("../../../shared/sampledRetouch").SampledRetouchSettings;
   sourceImage?: HTMLImageElement | null;
@@ -92,11 +96,7 @@ export function hideRetouchCursor(stage: HTMLElement | null): void {
   const state = getLiveState(stage);
   state.cursorFrame = null;
   state.cursorHidden = true;
-  const cursor = findCursor(stage);
-  if (cursor) {
-    cursor.style.opacity = "0";
-    cursor.style.visibility = "hidden";
-  }
+  hideRetouchCursorElement(stage);
 }
 
 export function beginRetouchStroke(
@@ -109,6 +109,7 @@ export function beginRetouchStroke(
   const state = getLiveState(stage);
   cancelPreviewClear(state);
   clearPreviewCanvas(stage);
+  clearLiveMaskEraser(stage);
   state.previewFrame = {
     kind: "stroke",
     geometry,
@@ -198,6 +199,10 @@ export function finishRetouchStroke(
   }
   flushLiveFrame(stage, state);
   cancelPreviewClear(state);
+  if (holdMilliseconds <= 0) {
+    clearRetouchPreview(stage, state);
+    return;
+  }
   if (!Number.isFinite(holdMilliseconds)) return;
   state.clearTimer = window.setTimeout(() => {
     clearRetouchPreview(stage, state);
@@ -217,6 +222,7 @@ export function clearRetouchLiveOverlay(stage: HTMLElement | null): void {
   }
   hideRetouchCursorElement(stage);
   clearPreviewCanvas(stage);
+  clearLiveMaskEraser(stage);
   liveStates.delete(stage);
 }
 
@@ -257,10 +263,19 @@ function flushLiveFrame(stage: HTMLElement, state: RetouchLiveState): void {
     preview?.kind === "stroke" &&
     (preview.pendingPoints.length || preview.sampledPending)
   ) {
-    renderPendingPreview(stage, preview);
+    renderStrokeFrame(stage, preview);
   } else if (preview?.kind !== "stroke" && preview?.dirty) {
     renderShapePreview(stage, preview);
   }
+}
+
+function renderStrokeFrame(
+  stage: HTMLElement,
+  preview: StrokePreviewFrame,
+): void {
+  if (preview.style.mode === "mask-eraser")
+    renderMaskEraserPreview(stage, preview);
+  else renderPendingPreview(stage, preview);
 }
 
 function renderCursor(stage: HTMLElement, frame: CursorFrame): void {
@@ -373,7 +388,7 @@ function drawPreviewSegment(
       ? resolveThemeAccentColor(stage, "--canvas-curve-accent")
       : style.color;
   context.fillStyle = context.strokeStyle;
-  if (pointsMatch(from, to)) {
+  if (from.x === to.x && from.y === to.y) {
     context.beginPath();
     context.arc(to.x, to.y, radius, 0, Math.PI * 2);
     context.fill();
@@ -386,13 +401,6 @@ function drawPreviewSegment(
   context.restore();
 }
 
-function pointsMatch(
-  first: RetouchLivePoint,
-  second: RetouchLivePoint,
-): boolean {
-  return first.x === second.x && first.y === second.y;
-}
-
 function clearRetouchPreview(
   stage: HTMLElement,
   state: RetouchLiveState,
@@ -400,6 +408,7 @@ function clearRetouchPreview(
   state.clearTimer = null;
   state.previewFrame = null;
   clearPreviewCanvas(stage);
+  clearLiveMaskEraser(stage);
 }
 
 function cancelPreviewClear(state: RetouchLiveState): void {

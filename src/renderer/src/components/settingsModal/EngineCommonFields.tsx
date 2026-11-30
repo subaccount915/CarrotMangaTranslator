@@ -19,74 +19,83 @@ import { Button } from "../ui/Button";
 
 type TranslationEngineSelectorProps = Pick<
   EngineSettingsPanelProps,
-  "clearTestState" | "controlsBusy" | "modelProvider" | "setModelProvider"
+  | "apiProvider"
+  | "clearTestState"
+  | "controlsBusy"
+  | "modelProvider"
+  | "setApiProvider"
+  | "setModelProvider"
 >;
 
 export function TranslationEngineSelector({
   clearTestState,
   controlsBusy,
+  apiProvider,
   modelProvider,
+  setApiProvider,
   setModelProvider,
 }: TranslationEngineSelectorProps): React.JSX.Element {
   const { t } = useTranslation("components");
+  const selected =
+    modelProvider === "openai-api" &&
+    (apiProvider === "qwen-local" || apiProvider === "dlx")
+      ? apiProvider
+      : modelProvider;
   return (
     <ModelProviderCards
       ariaLabel={t("settings.engine.provider.label")}
       controlsBusy={controlsBusy}
-      providers={MODEL_PROVIDER_OPTIONS.map((option) => option.id)}
-      selectedProvider={modelProvider}
+      providers={[
+        ...MODEL_PROVIDER_OPTIONS.map((option) => option.id),
+        "qwen-local",
+        "dlx",
+      ]}
+      selectedProvider={selected}
       onProviderChange={(provider) => {
         clearTestState();
-        setModelProvider(provider);
+        if (provider === "qwen-local" || provider === "dlx") {
+          setApiProvider(provider);
+          setModelProvider("openai-api");
+        } else {
+          if (
+            provider === "openai-api" &&
+            (apiProvider === "qwen-local" || apiProvider === "dlx")
+          )
+            setApiProvider("custom");
+          setModelProvider(provider);
+        }
       }}
     />
   );
 }
 
-type ModelProviderCardsProps = {
+type ProviderChoice = ModelProvider | "qwen-local" | "dlx";
+type ModelProviderCardsProps<T extends ProviderChoice> = {
   ariaLabel: string;
   controlsBusy: boolean;
-  onProviderChange: (provider: ModelProvider) => void;
-  providers: readonly ModelProvider[];
-  selectedProvider: ModelProvider;
+  onProviderChange: (provider: T) => void;
+  providers: readonly T[];
+  selectedProvider: T;
 };
 
-export function ModelProviderCards({
+export function ModelProviderCards<T extends ProviderChoice>({
   ariaLabel,
   controlsBusy,
   onProviderChange,
   providers,
   selectedProvider,
-}: ModelProviderCardsProps): React.JSX.Element {
+}: ModelProviderCardsProps<T>): React.JSX.Element {
   const { t } = useTranslation("components");
-  const visibleOptions = MODEL_PROVIDER_OPTIONS.filter((option) =>
-    providers.includes(option.id),
+  const visibleOptions = [
+    ...MODEL_PROVIDER_OPTIONS,
+    {
+      id: "qwen-local" as const,
+      labelKey: "settings.options.providers.qwen.label",
+    },
+    { id: "dlx" as const, labelKey: "settings.options.providers.dlx.label" },
+  ].filter((option): option is typeof option & { id: T } =>
+    (providers as readonly ProviderChoice[]).includes(option.id),
   );
-  const moveProviderFocus = (
-    event: React.KeyboardEvent<HTMLElement>,
-    provider: ModelProvider,
-  ): void => {
-    if (
-      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
-    ) {
-      return;
-    }
-    event.preventDefault();
-    const currentIndex = visibleOptions.findIndex(
-      (option) => option.id === provider,
-    );
-    const direction =
-      event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-    const nextIndex =
-      (currentIndex + direction + visibleOptions.length) %
-      visibleOptions.length;
-    const nextProvider = visibleOptions[nextIndex].id;
-    onProviderChange(nextProvider);
-    event.currentTarget
-      .closest('[role="radiogroup"]')
-      ?.querySelector<HTMLButtonElement>(`[data-provider-id="${nextProvider}"]`)
-      ?.focus();
-  };
   return (
     <div
       className="settings-provider-grid"
@@ -106,7 +115,14 @@ export function ModelProviderCards({
             selected={selectedProvider === option.id}
             tabIndex={selectedProvider === option.id ? 0 : -1}
             onClick={() => onProviderChange(option.id)}
-            onKeyDown={(event) => moveProviderFocus(event, option.id)}
+            onKeyDown={(event) =>
+              moveProviderFocus(
+                event,
+                option.id,
+                visibleOptions,
+                onProviderChange,
+              )
+            }
             disabled={controlsBusy}
             aria-checked={selectedProvider === option.id}
           >
@@ -120,7 +136,7 @@ export function ModelProviderCards({
           <ControlTooltip
             floating
             key={option.id}
-            content={t(option.descriptionKey)}
+            content={t("settings.options.providers.api.description")}
           >
             {control}
           </ControlTooltip>
@@ -130,6 +146,27 @@ export function ModelProviderCards({
       })}
     </div>
   );
+}
+
+function moveProviderFocus<T extends ProviderChoice>(
+  event: React.KeyboardEvent<HTMLElement>,
+  provider: T,
+  options: readonly { id: T }[],
+  onProviderChange: (provider: T) => void,
+): void {
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key))
+    return;
+  event.preventDefault();
+  const currentIndex = options.findIndex((option) => option.id === provider);
+  const direction =
+    event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+  const nextProvider =
+    options[(currentIndex + direction + options.length) % options.length].id;
+  onProviderChange(nextProvider);
+  event.currentTarget
+    .closest('[role="radiogroup"]')
+    ?.querySelector<HTMLButtonElement>(`[data-provider-id="${nextProvider}"]`)
+    ?.focus();
 }
 
 type GenerationLimitsFieldsProps = Pick<

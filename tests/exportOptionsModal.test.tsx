@@ -169,6 +169,78 @@ afterEach(() => {
 });
 
 describe("ExportOptionsModal", () => {
+  it.each(["raster", "psd"] as const)(
+    "selects chapters from another library work for %s export",
+    async (kind) => {
+      const library = makeLibrary();
+      const otherWorkId = "44444444-4444-4444-8444-444444444444";
+      const otherChapterId = "55555555-5555-4555-8555-555555555555";
+      const original = library.works[0];
+      if (!original) throw new Error("missing fixture work");
+      library.works.push({
+        ...original,
+        id: otherWorkId,
+        title: "다른 작품",
+        chapterOrder: [otherChapterId],
+        chapters: [
+          {
+            ...original.chapters[0],
+            id: otherChapterId,
+            workId: otherWorkId,
+            title: "다른 화",
+          },
+        ],
+      });
+      library.workOrder.push(otherWorkId);
+      const onStart = vi.fn().mockResolvedValue(false);
+      render(
+        <ExportOptionsModal
+          chapter={makeChapter()}
+          currentPageId="p2"
+          jobActive={false}
+          kind={kind}
+          library={library}
+          onStart={onStart}
+          onClose={vi.fn()}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "다른 작품의 화 선택 (0개)" }),
+      );
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "다른 작품 · 다른 화" }),
+      );
+      await waitFor(() =>
+        expect(preflightPageImages).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            additionalWorkIds: [otherWorkId],
+            selections: [
+              { chapterId: CHAPTER_ID, mode: "all" },
+              { chapterId: otherChapterId, mode: "all" },
+            ],
+          }),
+        ),
+      );
+      const buttonLabel = kind === "psd" ? "PSD 출력" : "결과물 출력";
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: buttonLabel }),
+        ).toHaveProperty("disabled", false),
+      );
+      fireEvent.click(screen.getByRole("button", { name: buttonLabel }));
+      await waitFor(() =>
+        expect(onStart).toHaveBeenCalledWith(
+          [
+            { chapterId: CHAPTER_ID, mode: "all" },
+            { chapterId: otherChapterId, mode: "all" },
+          ],
+          [],
+          expect.objectContaining({ additionalWorkIds: [otherWorkId] }),
+        ),
+      );
+    },
+  );
+
   it("defaults to the whole chapter and stays open when folder selection is cancelled", async () => {
     const { onStart, onClose } = await renderModal(false);
 

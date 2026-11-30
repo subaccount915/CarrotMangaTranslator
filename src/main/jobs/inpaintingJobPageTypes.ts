@@ -33,6 +33,7 @@ export type InpaintingJobState = {
 };
 
 export type InpaintingTarget = {
+  onCodexImage?: import("../inpainting/inpaintingEngine").CaptureCodexImage;
   blockId?: string;
   blockIds?: readonly string[];
   drawnPatternMode: boolean;

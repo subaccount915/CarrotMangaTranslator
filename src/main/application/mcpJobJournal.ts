@@ -1,3 +1,4 @@
+import { INPAINTING_MODELS } from "../../shared/inpaintingSettingsTypes";
 import { expiredPlanResult } from "./mcpJobResultAvailability";
 import {
   McpWorkFileCreateSchema,
@@ -91,9 +92,7 @@ export const mcpJobTargetSchema = z
     blockId: id.optional(),
     contextMode: z.enum(["none", "saved"]).optional(),
     engine: z.enum(["local", "codex"]).optional(),
-    localModel: z
-      .enum(["flux-klein", "lama-manga", "aot-inpainting"])
-      .optional(),
+    localModel: z.enum(INPAINTING_MODELS).optional(),
     expectedModel: z.string().min(1).max(128).optional(),
     allowExternalProcessing: z.boolean().optional(),
     revision: z.string().regex(/^page-v1:[a-f0-9]{16}$/),

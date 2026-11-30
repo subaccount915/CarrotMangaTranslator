@@ -1,11 +1,18 @@
 /* eslint-disable max-lines -- progress, raster/PSD writing, collision checks, and cancellation form one export transaction */
-import { explicitPageOutputBase } from "../../shared/pageOutputNaming";
 import type {
   PageImageExportCancelledResult,
   PageImageExportCompletedResult,
   PageExportSelectionRequest,
 } from "../../shared/pageImageExportTypes";
-import { basename, dirname, extname, join } from "node:path";
+import {
+  basename,
+  dirname,
+  extname,
+  join,
+  relative,
+  isAbsolute,
+  sep,
+} from "node:path";
 import { resolveSourceImageFormat } from "../../shared/sourceImageFormat";
 import type { PageImageExportFormat } from "../../shared/pageImageExportTypes";
 import {
@@ -15,10 +22,10 @@ import {
 import type { ChapterSnapshot, MangaPage } from "../../shared/libraryTypes";
 import type { PageExportRenderSession } from "../pageExport";
 import {
-  formatPageImageExportOrder,
-  sanitizeOutputBaseName,
+  normalizeMultiWorkSourcePage,
+  resolveManualChapterOutputDirs,
+  resolveManualPageOutputPath,
 } from "./pageImageExportNaming";
-import { sanitizeOutputPathSegment } from "../../shared/outputPathSegment";
 import { assertPageExportPngBuffer } from "../pageExportRasterSafety";
 import { isAbortError } from "./jobEvents";
 import type { InpaintingJobContext } from "./inpaintingJobTypes";
@@ -43,6 +50,7 @@ import {
   removeFailedOutput,
 } from "./pageImageExportOutput";
 import { resolvePageImageExportWriteOptions } from "./pageImageExportOptions";
+import { planExportChapterFolders } from "./pageImageExportFolderPlan";
 import { writePagePsdExport } from "./pagePsdExportRunner";
 import { retainLibrarySnapshot, withLibraryRead } from "../library/lock";
 import { reserveChapterTargets } from "./jobActivityResources";
@@ -62,8 +70,10 @@ async function assertNoCancelCollisions({
   tasks: PageImageExportTask[];
 }): Promise<void> {
   if (!dependencies.runtime.fileExists) return;
-  for (const { outputPath, page } of tasks) {
-    if (policy !== "cancel" && !page.outputBaseName) continue;
+  for (const task of tasks) {
+    const { outputPath, page } = task;
+    if (task.systemConfirmed || (policy !== "cancel" && !page.outputBaseName))
+      continue;
     if (await dependencies.runtime.fileExists(outputPath)) {
       throw new Error("같은 이름의 결과 파일이 있어 출력을 취소했습니다.");
     }
@@ -130,6 +140,7 @@ export async function runPageImageExportJob({
         preserveSourceNames: writeOptions.preserveSourceNames,
         resolved,
       });
+      await resolveMergedFolderFileConflicts(tasks, dependencies);
       await assertNoCancelCollisions({
         dependencies,
         policy: writeOptions.collisionPolicy,
@@ -248,6 +259,8 @@ type PageImageExportTask = {
   chapter: ChapterSnapshot;
   outputPath: string;
   page: MangaPage;
+  mergedFolder?: boolean;
+  systemConfirmed?: boolean;
 };
 
 async function writePageImageExportChapters({
@@ -319,36 +332,123 @@ async function preparePageImageExportTasks({
   preserveSourceNames: boolean;
   resolved: ResolvedPageImageExport;
 }): Promise<PageImageExportTask[]> {
-  const tasks: PageImageExportTask[] = [];
+  const chapterTasks: PageImageExportTask[][] = [];
   const usedPaths = new Set<string>();
-  for (const entry of resolved.chapters) {
+  const { resolveFolderConflict, fileExists } = dependencies.runtime;
+  const folderPlan =
+    resolveFolderConflict && fileExists
+      ? await planExportChapterFolders({
+          outputDir,
+          entries: resolved.chapters,
+          preserveSourceNames,
+          multiWork: resolved.multiWork === true,
+          exists: fileExists,
+          decide: resolveFolderConflict,
+        })
+      : resolveManualChapterOutputDirs(
+          outputDir,
+          resolved.chapters,
+          preserveSourceNames,
+          resolved.multiWork === true,
+        ).map((chapterDir) => ({
+          chapterDir,
+          pageDirs: [] as string[],
+          mergedFolders: new Set<string>(),
+        }));
+  for (const [index, entry] of resolved.chapters.entries()) {
     throwIfAborted(abortController, 0, resolved.pageCount);
-    const chapterDir = resolveManualChapterOutputDir(
-      outputDir,
-      entry,
-      preserveSourceNames,
-    );
-    await dependencies.runtime.createDirectory(chapterDir, true);
+    const plan = folderPlan[index];
+    if (plan === undefined) throw new Error("Missing export chapter folder");
+    await dependencies.runtime.createDirectory(plan.chapterDir, true);
     throwIfAborted(abortController, 0, resolved.pageCount);
-    for (const pageEntry of entry.pages) {
-      tasks.push({
+    const pages: PageImageExportTask[] = [];
+    for (const [pageIndex, pageEntry] of entry.pages.entries()) {
+      const pageDir = plan.pageDirs[pageIndex];
+      const normalizedPage = normalizeMultiWorkSourcePage(
+        pageEntry.page,
+        entry.workTitle,
+        resolved.multiWork === true,
+      );
+      const page = pageForPlannedFolder(normalizedPage, pageDir);
+      const outputPath = reserveManualOutputPath(
+        resolveManualPageOutputPath({
+          outputDir: pageDir ?? plan.chapterDir,
+          outputFormat,
+          page,
+          pageIndex: pageEntry.pageIndex,
+          preserveSourceNames,
+        }),
+        usedPaths,
+        Boolean(pageEntry.page.outputBaseName),
+      );
+      pages.push({
         chapter: entry.chapter,
-        outputPath: reserveManualOutputPath(
-          resolveManualPageOutputPath({
-            outputDir: chapterDir,
-            outputFormat,
-            page: pageEntry.page,
-            pageIndex: pageEntry.pageIndex,
-            preserveSourceNames,
-          }),
-          usedPaths,
-          Boolean(pageEntry.page.outputBaseName),
-        ),
+        outputPath,
         page: pageEntry.page,
+        mergedFolder: isInsideMergedFolder(outputPath, plan.mergedFolders),
       });
     }
+    chapterTasks.push(pages);
   }
+  const tasks: PageImageExportTask[] = [];
+  const maxPages = Math.max(0, ...chapterTasks.map((pages) => pages.length));
+  for (let index = 0; index < maxPages; index++)
+    for (const pages of chapterTasks)
+      if (pages[index]) tasks.push(pages[index]);
   return tasks;
+}
+
+function isInsideMergedFolder(path: string, folders: Set<string>): boolean {
+  return [...folders].some((folder) => {
+    const child = relative(folder, path);
+    return (
+      child !== "" &&
+      child !== ".." &&
+      !child.startsWith(`..${sep}`) &&
+      !isAbsolute(child)
+    );
+  });
+}
+
+async function resolveMergedFolderFileConflicts(
+  tasks: PageImageExportTask[],
+  dependencies: PageImageExportDependencies,
+): Promise<void> {
+  const { fileExists, resolveFileConflict } = dependencies.runtime;
+  if (!fileExists || !resolveFileConflict) return;
+  const used = new Set(
+    tasks.map(({ outputPath }) => outputPath.normalize("NFC").toLowerCase()),
+  );
+  for (const task of tasks) {
+    if (!task.mergedFolder || !(await fileExists(task.outputPath))) continue;
+    const selected = await resolveFileConflict(task.outputPath);
+    if (!selected) throw new DOMException("Export cancelled", "AbortError");
+    const oldKey = task.outputPath.normalize("NFC").toLowerCase();
+    const newKey = selected.normalize("NFC").toLowerCase();
+    if (newKey !== oldKey && used.has(newKey))
+      throw new Error("선택한 파일 이름이 다른 출력 파일과 겹칩니다.");
+    used.delete(oldKey);
+    used.add(newKey);
+    task.outputPath = selected;
+    task.systemConfirmed = true;
+  }
+}
+
+function pageForPlannedFolder(
+  page: MangaPage,
+  pageDir: string | undefined,
+): MangaPage {
+  if (pageDir === undefined) return page;
+  const sourcePath =
+    page.sourceRelativePath ?? page.sourceFileName ?? page.name;
+  return {
+    ...page,
+    sourceRelativePath: sourcePath
+      .replaceAll("\\", "/")
+      .split("/")
+      .filter(Boolean)
+      .at(-1),
+  };
 }
 
 function reserveManualOutputPath(
@@ -368,21 +468,6 @@ function reserveManualOutputPath(
   }
   used.add(candidate.toLowerCase());
   return candidate;
-}
-
-function resolveManualChapterOutputDir(
-  outputDir: string,
-  entry: ResolvedPageImageExport["chapters"][number],
-  preserveSourceNames: boolean,
-): string {
-  const hasSourceRelativePaths = entry.pages.every(({ page }) =>
-    Boolean(page.sourceRelativePath),
-  );
-  if (preserveSourceNames && hasSourceRelativePaths) return outputDir;
-  return join(
-    outputDir,
-    `${formatPageImageExportOrder(entry.chapterIndex)}-${sanitizeOutputPathSegment(entry.chapter.title, "chapter")}`,
-  );
 }
 
 async function createPageImageExportSessions({
@@ -462,6 +547,7 @@ async function runPageImageExportTasks({
           dependencies,
           getCompletedPages: () => completedPages,
           outputPath: task.outputPath,
+          systemConfirmed: task.systemConfirmed === true,
           page: task.page,
           renderSession,
           totalPages,
@@ -539,6 +625,7 @@ async function writePageImageExportPage({
   jpegQuality,
   webpQuality,
   collisionPolicy,
+  systemConfirmed,
 }: {
   abortController: AbortController;
   dependencies: PageImageExportDependencies;
@@ -552,12 +639,17 @@ async function writePageImageExportPage({
   jpegQuality: number;
   webpQuality: number;
   collisionPolicy: "replace" | "skip" | "cancel";
+  systemConfirmed: boolean;
 }): Promise<void> {
   throwIfAborted(abortController, getCompletedPages(), totalPages);
   if (
     await shouldSkipOutput(
       outputPath,
-      page.outputBaseName ? "cancel" : collisionPolicy,
+      systemConfirmed
+        ? "replace"
+        : page.outputBaseName
+          ? "cancel"
+          : collisionPolicy,
       dependencies,
     )
   )
@@ -608,53 +700,6 @@ function assertManualPageExportResult(
     pageName,
     MAX_PAGE_EXPORT_ORIGINAL_IMAGE_BYTES,
     ORIGINAL_PAGE_EXPORT_RASTER_LIMITS,
-  );
-}
-
-function resolveManualPageOutputPath({
-  outputDir,
-  outputFormat,
-  page,
-  pageIndex,
-  preserveSourceNames,
-}: {
-  outputDir: string;
-  outputFormat: PageImageExportFormat | "psd";
-  page: MangaPage;
-  pageIndex: number;
-  preserveSourceNames: boolean;
-}): string {
-  const sourceName = page.sourceFileName ?? page.name;
-  const extension =
-    outputFormat === "source"
-      ? `.${resolveSourceImageFormat(extname(sourceName)).extension}`
-      : outputFormat === "jpeg"
-        ? ".jpg"
-        : `.${outputFormat}`;
-  const explicit = explicitPageOutputBase(page);
-  if (explicit !== undefined) return join(outputDir, `${explicit}${extension}`);
-  if (!preserveSourceNames) {
-    return join(
-      outputDir,
-      `${formatPageImageExportOrder(pageIndex)}-${sanitizeOutputBaseName(page.name)}${extension}`,
-    );
-  }
-  const relativeSource = (page.sourceRelativePath ?? sourceName).replaceAll(
-    "\\",
-    "/",
-  );
-  const segments = relativeSource
-    .split("/")
-    .filter(Boolean)
-    .map((segment, index, all) =>
-      index === all.length - 1
-        ? sanitizeOutputBaseName(segment)
-        : sanitizeOutputPathSegment(segment, "folder"),
-    );
-  return join(
-    outputDir,
-    ...segments.slice(0, -1),
-    `${segments.at(-1) ?? "page"}${extension}`,
   );
 }
 

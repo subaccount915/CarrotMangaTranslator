@@ -14,11 +14,13 @@ export type Toast = {
   variant: ToastVariant;
   message: string;
   action?: ToastAction;
+  secondaryAction?: ToastAction;
   duration: number; // ms; 0 keeps it until dismissed
 };
 
 export type ToastOptions = {
   action?: ToastAction;
+  secondaryAction?: ToastAction;
   duration?: number;
 };
 
@@ -83,7 +85,9 @@ function push(
       item.variant === variant &&
       item.message === trimmed &&
       item.action === undefined &&
-      options?.action === undefined,
+      options?.action === undefined &&
+      item.secondaryAction === undefined &&
+      options?.secondaryAction === undefined,
   );
   if (duplicate) {
     return duplicate.id;
@@ -95,6 +99,9 @@ function push(
     variant,
     message: trimmed,
     action: options?.action,
+    ...(options?.secondaryAction && {
+      secondaryAction: options.secondaryAction,
+    }),
     duration,
   };
   const nextToasts = [next, ...toasts].slice(0, MAX_TOASTS);

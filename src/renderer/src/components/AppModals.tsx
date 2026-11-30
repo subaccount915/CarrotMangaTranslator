@@ -10,6 +10,7 @@ import type {
 } from "../../../shared/libraryTypes";
 import type { AppSettings } from "../../../shared/settingsTypes";
 import type {
+  WorkShareBatchPreview,
   WorkShareExportRequest,
   WorkShareImportPreview,
 } from "../../../shared/shareTypes";
@@ -25,6 +26,7 @@ import { ImportModal } from "./ImportModal";
 import { LibraryEditModals } from "./LibraryEditModals";
 import { SettingsModal } from "./SettingsModal";
 import { ShareExportModal } from "./ShareExportModal";
+import { WorkShareBatchModal } from "./WorkShareBatchModal";
 import { ShareImportModal } from "./ShareImportModal";
 import { TranslateSourceModal } from "./TranslateSourceModal";
 import { WebImportModal } from "./WebImportModal";
@@ -49,6 +51,13 @@ type AppModalsProps = {
   shareExportDraft: WorkShareExportRequest | null;
   shareExportBusy: boolean;
   shareImportPreview: WorkShareImportPreview | null;
+  shareBatchPreview?: WorkShareBatchPreview | null;
+  shareBatchOpen?: boolean;
+  shareBatchBusy?: boolean;
+  shareBatchCompleted?: string[];
+  shareBatchError?: string | null;
+  onCloseShareBatch?: () => void;
+  onSubmitShareBatch?: (ids: string[]) => void;
   shareImportDraft: ShareImportModalSubmit | null;
   shareImportBusy: boolean;
   renameTarget: RenameTarget | null;
@@ -94,6 +103,16 @@ export function AppModals(props: AppModalsProps): React.JSX.Element {
       {props.pageEditor ? <PageEditorModal {...props.pageEditor} /> : null}
       <ImportFlowModals {...props} />
       <ShareFlowModals {...props} />
+      {props.shareBatchPreview ? (
+        <WorkShareBatchModal
+          preview={props.shareBatchPreview}
+          busy={props.shareBatchBusy ?? false}
+          completed={props.shareBatchCompleted ?? []}
+          error={props.shareBatchError ?? null}
+          onClose={() => props.onCloseShareBatch?.()}
+          onSubmit={(ids) => props.onSubmitShareBatch?.(ids)}
+        />
+      ) : null}
       <EditAndSettingsModals {...props} />
       <SystemModals {...props} />
     </>

@@ -51,6 +51,7 @@ const {
   requestSoundEffectCompletion,
 } = require("./sound-effect-request.cjs");
 const { requestFixedBlockTranslation } = require("./semantic-ocr-request.cjs");
+const { requestDlxTranslation } = require("./dlx-translation.cjs");
 const {
   hasHeuristicReviewFragments,
   isGroupOnlyReviewEligible,
@@ -85,7 +86,6 @@ async function requestTranslationInConversation(server, options) {
     await collectOcrBboxHints(options)
   );
   const promptOptions = createPromptOptions(options, ocrBboxResult);
-
   if (
     !isSoundEffectTranslationRequest(promptOptions) &&
     shouldSkipModelRequest(ocrBboxResult, promptOptions)
@@ -103,17 +103,13 @@ async function requestTranslationInConversation(server, options) {
     abortSignal: deadline.signal,
   });
   try {
-    const groupReviewSelected =
-      !isSoundEffectTranslationRequest(boundedPromptOptions) &&
-      isGroupOnlyReviewEligible(boundedPromptOptions) &&
-      hasHeuristicReviewFragments(boundedPromptOptions);
-    const groupReviewOutcome = groupReviewSelected
-      ? await requestGroupOnlyPageReview(
-          server,
-          boundedPromptOptions,
-          ocrBboxResult,
-        )
-      : null;
+    if (isDlxTranslation(boundedPromptOptions))
+      return await requestDlxTranslation(server, boundedPromptOptions);
+    const groupReviewOutcome = await resolveGroupReview(
+      server,
+      boundedPromptOptions,
+      ocrBboxResult,
+    );
     const reviewedPromptOptions = /** @type {PromptRequestOptions} */ (
       groupReviewOutcome && "promptOptions" in groupReviewOutcome
         ? groupReviewOutcome.promptOptions
@@ -162,6 +158,22 @@ async function requestTranslationInConversation(server, options) {
   } finally {
     deadline.cleanup();
   }
+}
+
+/** @param {ModelServer} server @param {PromptRequestOptions} options @param {OcrBboxResult} ocr */
+function resolveGroupReview(server, options, ocr) {
+  return !isSoundEffectTranslationRequest(options) &&
+    isGroupOnlyReviewEligible(options) &&
+    hasHeuristicReviewFragments(options)
+    ? requestGroupOnlyPageReview(server, options, ocr)
+    : null;
+}
+
+/** @param {Record<string, unknown>} options */
+function isDlxTranslation(options) {
+  return (
+    options.modelProvider === "openai-api" && options.apiProviderKind === "dlx"
+  );
 }
 
 /** @param {ModelServer} server @param {PreparedTranslationRequest} prepared

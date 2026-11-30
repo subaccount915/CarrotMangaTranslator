@@ -7,6 +7,7 @@ import {
   resolveVerticalGraphemeAdvancePx,
   VERTICAL_WAVE_GLYPH_PATH,
   VERTICAL_WAVE_GLYPH_TRANSFORM,
+  verticalDotRunAdvanceEm,
 } from "../lib/verticalTextSpacing";
 
 type VerticalTextTokenValue = ReturnType<
@@ -154,6 +155,18 @@ function VerticalPresentationSymbol({
       data-vertical-symbol={token.kind}
       data-vertical-source={token.text}
       style={{
+        ...(token.kind === "bracket" || token.kind === "sideways-line"
+          ? {
+              display: "inline-flex",
+              width: "1em",
+              height: "1em",
+              alignItems: "center",
+              justifyContent: "center",
+              lineHeight: 1,
+              writingMode: "horizontal-tb",
+              transform: "rotate(90deg)",
+            }
+          : {}),
         textCombineUpright: token.kind === "combine" ? "all" : undefined,
         textOrientation: "upright",
       }}
@@ -176,8 +189,14 @@ function VerticalPunctuationShape({
     return <VerticalWaveGlyph token={token} />;
   }
   const cellCount =
-    token.presentation === "dash" ? Array.from(token.text).length : 1;
-  const path = resolveVerticalPunctuationPath(token.presentation, cellCount);
+    token.presentation === "dash"
+      ? Array.from(token.text).length
+      : (verticalDotRunAdvanceEm(token.text) ?? 1);
+  const path = resolveVerticalPunctuationPath(
+    token.presentation,
+    cellCount,
+    token.text,
+  );
   const baseStrokeWidth =
     token.presentation === "dash" ? (bold ? "0.085em" : "0.055em") : "0.1em";
   return (
@@ -278,8 +297,14 @@ function VerticalWaveGlyph({
 function resolveVerticalPunctuationPath(
   presentation: VerticalTextTokenValue["presentation"],
   cellCount: number,
+  text: string,
 ): string {
   if (presentation === "dash") return `M50 0V${cellCount * 100}`;
   if (presentation === "dot") return "M50 50h0.01";
+  if (verticalDotRunAdvanceEm(text) !== undefined) {
+    return Array.from(text, (_, index) => `M50 ${24 + index * 26}h0.01`).join(
+      "",
+    );
+  }
   return "M50 24h0.01M50 50h0.01M50 76h0.01";
 }

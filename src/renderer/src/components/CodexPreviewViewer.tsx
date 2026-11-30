@@ -6,13 +6,22 @@ import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
 import { useContainedPageSize } from "./useContainedPageSize";
 import styles from "./CodexJobPreview.module.css";
+type ViewerPreview = Pick<
+  CodexPagePreview,
+  "width" | "height" | "name" | "stage" | "regions"
+>;
+
 export function CodexPreviewViewer({
   preview,
+  imageKey,
   url,
+  onLoad,
   onError,
 }: {
-  preview: CodexPagePreview;
+  preview: ViewerPreview;
+  imageKey?: string;
   url: string;
+  onLoad?: () => void;
   onError: () => void;
 }) {
   const { t } = useTranslation("components");
@@ -63,9 +72,11 @@ export function CodexPreviewViewer({
               }}
             >
               <img
+                key={imageKey}
                 src={url}
                 alt={preview.name}
                 draggable={false}
+                onLoad={onLoad}
                 onError={onError}
               />
               {regionsVisible && <PreviewRegions regions={preview.regions} />}
@@ -86,7 +97,7 @@ function PreviewToolbar({
   regionsVisible,
   toggleRegions,
 }: {
-  preview: CodexPagePreview;
+  preview: ViewerPreview;
   scale: number | null;
   actualScale: number;
   setZoom: (scale: number | null) => void;
@@ -167,7 +178,7 @@ function PreviewRegions({ regions }: { regions: CodexPagePreview["regions"] }) {
   );
 }
 
-function usePreviewTransform(preview: CodexPagePreview) {
+function usePreviewTransform(preview: ViewerPreview) {
   const viewport = React.useRef<HTMLDivElement | null>(null);
   const size = useContainedPageSize(viewport, preview);
   const [scale, setScale] = React.useState<number | null>(null);

@@ -24,7 +24,15 @@
     "openLogs": "打开日志文件夹",
     "exit": "退出"
   },
+  "shareBatch": {
+    "scanLimit": "文件夹搜索范围过大。",
+    "packageLimit": "工作文件过多，请分开选择文件夹。",
+    "expired": "工作列表已过期，请重新选择文件夹。",
+    "busy": "正在导入此工作。",
+    "changed": "工作文件已更改，请重新选择文件夹。"
+  },
   "dialogs": {
+    "openShareFolder": "选择包含工作文件的文件夹",
     "openImages": "打开图片",
     "openImageFolder": "打开图片文件夹",
     "openArchive": "打开压缩文件",
@@ -363,6 +371,23 @@
     }
   },
   "export": {
+    "folderConflict": {
+      "fileTitle": "保存同名文件",
+      "fileHelp": "在系统保存对话框中替换现有文件或指定其他名称。取消将停止输出。",
+      "invalidFile": "请在同一文件夹中指定有效名称并保留原始扩展名。",
+      "title": "文件夹名称冲突",
+      "message": "文件夹“{{name}}”已存在。",
+      "existingDetail": "继续后，可在系统保存对话框中逐个处理同名已有文件，其他文件会保留。",
+      "plannedDetail": "本次输出的文件夹名称重复。已有文件使用系统保存对话框处理，本次输出的同名文件会保留。",
+      "rename": "重命名",
+      "merge": "继续",
+      "cancel": "取消输出",
+      "renameTitle": "指定新文件夹名称",
+      "renameHelp": "请在显示的位置输入新名称。文件夹将在原输出位置创建。",
+      "useName": "使用此名称",
+      "invalidName": "请在显示的位置输入不超过80个字符的有效文件夹名称。",
+      "ok": "确定"
+    },
     "noPages": "没有可导出的页面。",
     "cancelled": "页面导出已取消。",
     "failed": "页面导出失败",

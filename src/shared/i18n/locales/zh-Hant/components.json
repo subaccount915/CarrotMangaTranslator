@@ -1,4 +1,37 @@
 {
+  "codexErasureResults": {
+    "redactionPreview": "傳送時遮擋區域預覽",
+    "restored": "還原遮擋區域",
+    "unrestored": "檢視還原前的影像",
+    "restoreToApply": "請選擇「還原遮擋區域」以套用。",
+    "processed": "應用程式校正後",
+    "scope": "套用範圍",
+    "insideMask": "遮罩內",
+    "fullImage": "整張 Codex 回傳影像",
+    "firstOutput": "首次請求結果",
+    "viewFirst": "查看首次請求結果",
+    "splitOutput": "分區重試結果",
+    "applyFull": "套用整張回傳影像",
+    "returnedArea": "回傳區域 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "failedPreview": "預覽失敗結果",
+    "forceConfirm": "強制套用到遮罩內",
+    "forceReview": "預覽強制套用結果",
+    "openTargetChapter": "開啟目標章節",
+    "open": "Codex 擦除結果",
+    "empty": "本話尚無已儲存的 Codex 擦除結果。",
+    "loading": "正在載入已儲存的影像…",
+    "loadFailed": "無法載入已儲存的結果。",
+    "reload": "重新載入",
+    "select": "選擇已儲存的結果",
+    "version": "要套用的影像",
+    "returned": "Codex 原圖",
+    "withEdits": "包含先前的影像編輯",
+    "cancel": "取消",
+    "confirm": "替換為此影像",
+    "applyFailed": "無法套用影像。",
+    "busy": "請在目前操作結束後開啟本話並重試。",
+    "applied": "已替換為 Codex 擦除結果"
+  },
   "common": {
     "add": "新增",
     "all": "全部",
@@ -61,13 +94,30 @@
       "recent": "最近更新"
     }
   },
+  "shareBatch": {
+    "title": "批次匯入工作",
+    "hint": "尋找工作檔案並匯入選取的作品。每個檔案都會建立新作品。",
+    "empty": "找不到工作檔案。請確認所選資料夾內有 .mgtshare 檔案。",
+    "selected": "已選取 {{selected}} / {{total}}",
+    "import": "匯入",
+    "chapterCount": "{{count}} 話",
+    "unavailable": "無法讀取或內容為空",
+    "done": "已匯入",
+    "failed": "匯入已停止。已完成的作品已加入，請重試或重新選取資料夾。"
+  },
   "sidebar": {
+    "importWorkBatch": "批次匯入工作",
     "exitInpainting": "結束影像修補",
     "noCurrentChapter": "尚未開啟章節",
     "translate": "新增原稿",
     "batchTranslate": "新增多個章節",
     "addSource": "新增原稿",
     "more": "更多",
+    "clearWorks": "清空所有工作",
+    "clearWorksMessage": "要從目前的清單移除 {{count}} 項工作嗎？",
+    "clearWorksDetail": "資料庫中的工作、圖像和翻譯結果將保存在復原資料夾中。外部原始檔、連結資料夾、匯出檔案、設定及既有備份不會變更。",
+    "clearWorksDone": "已清空工作清單。復原資料夾：{{path}}",
+    "clearWorksFailed": "無法清空工作清單。",
     "libraryFolder": "資料庫資料夾",
     "share": "匯出專案",
     "importWork": "匯入專案",
@@ -319,6 +369,8 @@
     "decreaseValue": "縮小{{label}}",
     "increaseValue": "放大{{label}}",
     "autoFitTitle": "自動配合文字框大小",
+    "sourceSizeLimit": "限制為原文字號",
+    "sourceSizeLimitHelp": "使用測得的原文字號作為自動調整的上限。",
     "auto": "自動",
     "rotation": "旋轉",
     "textOpacity": "文字不透明度",
@@ -402,6 +454,16 @@
     }
   },
   "transform": {
+    "fitTextBox": "使文字框貼合文字",
+    "fitTextBoxHelp": "保持文字大小和位置並縮小文字框。自動字級將關閉，譯文前後的空行將被移除。",
+    "fitTextBoxRequested": "已要求調整文字框。",
+    "fitTextBoxFailed": "發生錯誤，無法調整文字框。",
+    "fitTextBoxError": {
+      "bubble-layout": "為保留對話框配置，未縮小此文字框。",
+      "empty": "沒有可調整的文字。",
+      "unsupported": "無法安全保留曲線、透視、變形、圖片文字或部分文字效果。",
+      "no-safe-fit": "無法在保持文字位置與換行的同時安全縮小。"
+    },
     "title": "變形",
     "resetAll": "全部重設",
     "active": "使用中",
@@ -705,6 +767,8 @@
     }
   },
   "exportOptions": {
+    "otherWorks": "選擇其他作品的章節（{{count}}）",
+    "otherWorkChapter": "{{title}} · {{count}}頁",
     "title": "匯出結果",
     "titlePsd": "匯出 PSD",
     "prompt": "請選擇要匯出的頁面。",
@@ -1244,6 +1308,9 @@
         "label": "文字形狀",
         "title": "透視、曲線與對話框區域工具"
       },
+      "maskEraser": {
+        "label": "遮罩橡皮擦"
+      },
       "paint": {
         "label": "繪製工具",
         "title": "筆刷與形狀工具"
@@ -1281,6 +1348,18 @@
       "bubble": {
         "label": "對話框區域",
         "title": "手動指定所選文字區塊的對話框區域 — 逐點描邊後按 Enter 套用"
+      },
+      "mask-eraser": {
+        "label": "遮罩橡皮擦",
+        "title": "只移除拖曳區域的遮罩。"
+      },
+      "mask-eraser-rectangle": {
+        "label": "遮罩矩形橡皮擦",
+        "title": "只移除拖曳矩形內的遮罩。"
+      },
+      "mask-rectangle": {
+        "label": "矩形文字遮罩",
+        "title": "拖出矩形，將內部的文字筆畫加入遮罩。"
       },
       "mask": {
         "label": "遮罩",
@@ -1703,6 +1782,24 @@
       "warningInsufficient": "當輸出預留空間低於{{minimum}}時，將依序省略劇情記憶、術語表和角色記憶。即使省略{{omitted}}，預估預留空間也只有{{effective}}，回應可能會被截斷。",
       "warningAdjusted": "當輸出預留空間低於{{minimum}}時，將依序省略劇情記憶、術語表和角色記憶。省略{{omitted}}後，預估預留空間可提高到{{effective}}。"
     },
+    "applyExisting": {
+      "open": "將術語套用至現有譯文",
+      "title": "將術語套用至現有譯文",
+      "description": "將整部作品中的舊譯法替換成所選術語譯法。請先檢查候選項。各話分別儲存，當前復原紀錄將清除。",
+      "entry": "術語",
+      "old": "現有譯法",
+      "oldHint": "包含相同文字的其他詞語也可能符合。",
+      "scan": "搜尋整部作品",
+      "working": "處理中…",
+      "scanError": "無法載入候選項。{{detail}}",
+      "partial": "已套用 {{count}} 項，衝突 {{conflicts}} 項。在 {{chapter}} 停止，請重新搜尋。",
+      "done": "已套用 {{count}} 項；略過 {{conflicts}} 項衝突。",
+      "apply": "套用選取的 {{count}} 項",
+      "results": "候選項",
+      "review": "已選取 {{count}} 項。僅預選原文符合或連結術語的候選項，請同時檢查其他候選項。",
+      "source": "原文",
+      "none": "沒有符合的譯文。"
+    },
     "glossary": {
       "empty": "尚未建立任何術語。請從「分析目前章節」、「整個作品」或「新增行」開始。",
       "omissionHint": "將啟用項目的譯文留空，可從翻譯輸入與輸出中排除該原文及其別名。",
@@ -1847,6 +1944,9 @@
       "eraser": "復原",
       "eraser-rectangle": "矩形還原",
       "mask": "遮罩畫筆",
+      "mask-rectangle": "矩形文字遮罩",
+      "mask-eraser": "遮罩橡皮擦",
+      "mask-eraser-rectangle": "遮罩矩形橡皮擦",
       "none": "請選取工具",
       "picker": "取色器",
       "clone": "仿製圖章",
@@ -1876,7 +1976,7 @@
       "brushColor": "畫筆顏色",
       "eraseDrawn": "塗抹清除",
       "eraseDrawnArea": "清除塗抹區域",
-      "drawnAreas": "已塗抹{{count}}個區域",
+      "drawnAreas": "遮罩編輯 {{count}} 次",
       "maskRadius": "遮罩調整半徑",
       "shrinkMask": "收縮",
       "expandMask": "擴張",
@@ -2121,6 +2221,14 @@
         }
       },
       "providers": {
+        "qwen": {
+          "label": "本機 Qwen",
+          "description": "需要執行本機 Qwen 圖像翻譯伺服器。"
+        },
+        "dlx": {
+          "label": "DLX",
+          "description": "翻譯 OCR 文字，不支援圖片辨讀。原文會傳送至外部翻譯服務。"
+        },
         "gemma": {
           "label": "本機 Gemma",
           "description": "直接在此電腦上執行 Gemma 模型。"
@@ -2250,6 +2358,14 @@
         }
       },
       "inpaintingModels": {
+        "qwen": {
+          "label": "Qwen 2511 · 標準",
+          "description": "在 Apple Silicon 的本機 MLX 執行環境使用 Qwen-Image-Edit-2511 和 Carrot + Ballons CTD 混合遮罩。"
+        },
+        "qwenAbliterated": {
+          "label": "Qwen 2511 · 去審查",
+          "description": "在 Apple Silicon 本機 MLX 中使用去審查語言編碼器。"
+        },
         "aot": {
           "label": "AOT 最小",
           "description": "最輕量的 Koharu AOT 影像修補模型。"
@@ -2261,6 +2377,30 @@
         "flux": {
           "label": "Flux 完整",
           "description": "預設的品質優先 Flux 影像修補模型。"
+        },
+        "lamaLarge": {
+          "label": "Ballons LaMa Large",
+          "description": "使用 BallonsTranslator 的 512px 訓練權重與分區域 LaMa 處理。"
+        },
+        "lamaMpe": {
+          "label": "Ballons LaMa MPE",
+          "description": "使用遮罩位置編碼的 BallonsTranslator LaMa 模型。"
+        },
+        "miGan": {
+          "label": "MI-GAN",
+          "description": "使用本機 MI-GAN ONNX 快速修復遮罩區域。"
+        },
+        "zits": {
+          "label": "ZITS",
+          "description": "使用本機 ZITS 和 IOPaint 修復遮罩內的線條結構。"
+        },
+        "flux3": {
+          "label": "FLUX.3 Image Klein",
+          "description": "在 Apple Silicon 上透過本機 FLUX.3 Image Klein 編輯參考圖，僅套用遮罩內像素。"
+        },
+        "patchmatch": {
+          "label": "Ballons PatchMatch",
+          "description": "利用鄰近圖塊修補區域的 CPU 演算法。"
         }
       }
     },
@@ -2523,6 +2663,14 @@
           "label": "HunyuanOCR 1.5",
           "description": "逐個辨識固定區域的多語言OCR。預設F16，Q4可選。"
         },
+        "manga_ocr_nar_small": {
+          "label": "Manga OCR NAR-Small",
+          "description": "辨識日語文字區域。Apple Silicon macOS 15 以上使用 Core ML，其他系統使用 ONNX CPU。權重僅限非商業用途。"
+        },
+        "baberu_ocr": {
+          "label": "Baberu OCR 1.2",
+          "description": "使用本機 Baberu 1.2 ONNX CPU 辨識日語、中文和英語文字區域。"
+        },
         "manga_ocr": {
           "label": "Manga OCR",
           "description": "使用面向日語漫畫的Manga OCR讀取固定文字區域。"
@@ -2783,6 +2931,21 @@
       "unchanged": "設定未變更"
     },
     "image": {
+      "maskDetector": "自動遮罩偵測",
+      "maskDetectorModes": {
+        "carrot": {
+          "label": "Carrot",
+          "description": "使用現有的 Carrot 字形筆畫偵測。"
+        },
+        "ballons-ctd": {
+          "label": "Ballons CTD",
+          "description": "使用已儲存的 OCR 區域內的 CTD 遮罩。"
+        },
+        "hybrid": {
+          "label": "混合 (CTD + Carrot)",
+          "description": "CTD 充分覆蓋文字筆畫時優先使用，否則使用 Carrot 遮罩。"
+        }
+      },
       "localErasure": "預設原文清除",
       "codex": "Codex 圖像工具",
       "description": "獨立於翻譯引擎，用於清除原文及產生音效圖像。強烈建議使用 Astra。",

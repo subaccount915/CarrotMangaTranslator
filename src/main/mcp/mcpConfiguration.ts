@@ -3,6 +3,8 @@ export type McpConfiguration = {
   token: string;
   publicOrigin?: string;
   allowImages?: boolean;
+  allowEditing?: true;
+  allowProcessing?: true;
   oauthPassword?: string;
 };
 
@@ -32,7 +34,28 @@ export function readMcpConfiguration(
     token,
     publicOrigin,
     allowImages: images === "1",
+    ...readLoopbackPermissions(env, publicOrigin),
     oauthPassword,
+  };
+}
+
+function readLoopbackPermissions(
+  env: NodeJS.ProcessEnv,
+  publicOrigin?: string,
+): Pick<McpConfiguration, "allowEditing" | "allowProcessing"> {
+  const editing = env.CARROT_MCP_ALLOW_EDITING ?? "0";
+  if (!["0", "1"].includes(editing))
+    throw new Error("CARROT_MCP_ALLOW_EDITING must be 0 or 1.");
+  if (editing === "1" && publicOrigin)
+    throw new Error("Direct MCP editing requires a localhost-only listener.");
+  const processing = env.CARROT_MCP_ALLOW_PROCESSING ?? "0";
+  if (!["0", "1"].includes(processing))
+    throw new Error("CARROT_MCP_ALLOW_PROCESSING must be 0 or 1.");
+  if (processing === "1" && editing !== "1")
+    throw new Error("Direct MCP processing requires local editing.");
+  return {
+    ...(editing === "1" ? { allowEditing: true } : {}),
+    ...(processing === "1" ? { allowProcessing: true } : {}),
   };
 }
 

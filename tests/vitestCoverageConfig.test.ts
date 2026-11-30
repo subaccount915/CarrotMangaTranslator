@@ -6,6 +6,13 @@ import config from "../vitest.config";
 type CoverageThresholds = Record<string, number | Record<string, number>>;
 
 describe("Vitest coverage configuration", () => {
+  it("discovers tests only in the repository test directory", () => {
+    const resolved = config as { test?: { include?: string[] } };
+    expect(resolved.test?.include).toEqual([
+      "tests/**/*.{test,spec}.?(c|m)[jt]s?(x)",
+    ]);
+  });
+
   it("keeps every exact per-file threshold attached to an existing file", () => {
     const resolved = config as {
       test?: {

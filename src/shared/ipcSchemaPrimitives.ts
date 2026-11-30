@@ -50,6 +50,7 @@ export const MAX_PAGES_PER_REQUEST = 2000;
 export const MAX_IMAGE_DIMENSION = 100_000;
 export const MAX_BLOCKS_PER_PAGE = 500;
 export const MAX_MASK_STROKES = 200;
+export const MAX_MASK_RUNS = 32768;
 export const MAX_STROKE_POINTS = 1200;
 export const MAX_RETAINED_INPAINTING_ARTIFACTS = 200;
 export const MAX_GATHERED_TEXT_LENGTH = 5_000_000;
@@ -335,6 +336,7 @@ export const TranslationBlockObjectSchema = z
     automaticFontMatch: z.unknown().optional(),
     fontSizePx: blockFormatValueSchemas.FontSizePxSchema,
     fontSizeIntent: z.enum(["source-match", "manual"]).optional(),
+    sourceFontSizeLimitEnabled: z.boolean().optional(),
     sourceFontFacePx: blockFormatValueSchemas.FontSizePxSchema.optional(),
     sourceFontFaceFallbackPx:
       blockFormatValueSchemas.FontSizePxSchema.nullable().optional(),

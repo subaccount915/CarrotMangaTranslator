@@ -46,6 +46,7 @@ export type AppRightQuickRailProps = Pick<
   | "onPeekToggle"
   | "onRedo"
   | "onResetPage"
+  | "onApplyCodexErasureResult"
   | "onReviewResults"
   | "onRetryPage"
   | "onToggleBlocks"
@@ -278,6 +279,8 @@ function BottomQuickRailControls(
       ) : null}
       <div className="right-quick-bottom-group" data-right-quick-group="status">
         <StatusDockButton
+          chapterId={props.currentChapter?.id}
+          onApplyCodexErasureResult={props.onApplyCodexErasureResult}
           completionSoundMuted={props.completionSoundMuted}
           completionSoundVolume={props.completionSoundVolume}
           completionSoundTranslationMuted={

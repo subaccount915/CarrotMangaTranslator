@@ -45,6 +45,9 @@ const SOURCE_TEXT_KEYS = [
  * @returns {{ item: unknown | null }}
  */
 function validateRegionSingleItemPayload(parsed) {
+  if (Array.isArray(parsed)) {
+    return validateRegionItemValue(parsed);
+  }
   const record = asRecord(parsed);
   if (!record) {
     throw new Error(
@@ -52,20 +55,33 @@ function validateRegionSingleItemPayload(parsed) {
     );
   }
   const keys = Object.keys(record);
-  if (keys.length !== 1 || keys[0] !== "item") {
+  if (keys.length !== 1 || !["item", "items"].includes(keys[0])) {
     throw new Error(
       "Region response contract violation: exactly one item key required.",
     );
   }
-  if (record.item === null) {
+  return validateRegionItemValue(record[keys[0]]);
+}
+
+/** @param {unknown} value @returns {{ item: unknown | null }} */
+function validateRegionItemValue(value) {
+  if (value === null) {
     return { item: null };
   }
-  if (!asRecord(record.item)) {
+  if (Array.isArray(value)) {
+    if (!value.every((item) => asRecord(item))) {
+      throw new Error(
+        "Region response contract violation: item must be an object or null.",
+      );
+    }
+    return { item: value.length ? value : null };
+  }
+  if (!asRecord(value)) {
     throw new Error(
       "Region response contract violation: item must be an object or null.",
     );
   }
-  return { item: record.item };
+  return { item: value };
 }
 
 /**
@@ -213,7 +229,16 @@ function normalizeRegionSingleItem(parsed) {
   if (payload.item === null) {
     return [];
   }
-  const itemRecord = /** @type {Record<string, unknown>} */ (payload.item);
+  if (Array.isArray(payload.item)) {
+    const items = payload.item.map(normalizeRegionItem);
+    return [mergeRegionItems(items)];
+  }
+  return [normalizeRegionItem(payload.item)];
+}
+
+/** @param {unknown} item */
+function normalizeRegionItem(item) {
+  const itemRecord = /** @type {Record<string, unknown>} */ (item);
   const normalized = normalizeItem(
     {
       ...itemRecord,
@@ -228,14 +253,48 @@ function normalizeRegionSingleItem(parsed) {
       "Region response contract violation: item object is incomplete.",
     );
   }
-  return [
-    {
-      ...normalized,
-      id: 1,
-      type: "nonsolid",
-      textRole: normalized.textRole || "ordinary",
-    },
-  ];
+  return {
+    ...normalized,
+    id: 1,
+    type: "nonsolid",
+    textRole: normalized.textRole || "ordinary",
+  };
+}
+
+/** @param {Array<ReturnType<typeof normalizeRegionItem>>} items */
+function mergeRegionItems(items) {
+  const first = items[0];
+  const left = Math.min(...items.map((item) => item.bbox.x));
+  const top = Math.min(...items.map((item) => item.bbox.y));
+  const right = Math.max(...items.map((item) => item.bbox.x + item.bbox.w));
+  const bottom = Math.max(...items.map((item) => item.bbox.y + item.bbox.h));
+  const sourceText = items
+    .map((item) => item.jp)
+    .filter(Boolean)
+    .join("\n");
+  const translatedText = items.map((item) => item.ko).join("\n");
+  const sameRole = items.every((item) => item.textRole === first.textRole);
+  const sameFont = items.every(
+    (item) =>
+      item.fontRole === first.fontRole &&
+      item.fontRoleConfidence === first.fontRoleConfidence,
+  );
+  const { fontRole, fontRoleConfidence, ...base } = first;
+  return {
+    ...base,
+    ...(sameRole && sameFont ? { fontRole, fontRoleConfidence } : {}),
+    textRole: sameRole ? first.textRole : "ordinary",
+    bbox: { x: left, y: top, w: right - left, h: bottom - top },
+    jp: sourceText,
+    ko: translatedText,
+    sourceText,
+    translatedText,
+    confidence: items.every((item) => item.confidence != null)
+      ? Math.min(
+          ...items.map((item) => /** @type {number} */ (item.confidence)),
+        )
+      : null,
+  };
 }
 
 module.exports = {

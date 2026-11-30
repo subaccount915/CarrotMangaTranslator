@@ -84,5 +84,6 @@ export type AppWorkspaceProps = {
   onOpenTranslationSource: () => void;
   onOpenBatchImport: () => void;
   onOpenShareImport: () => void;
+  onOpenShareBatchImport?: () => void;
   onOpenSettings: () => void;
 };

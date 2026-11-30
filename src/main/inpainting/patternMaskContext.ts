@@ -49,3 +49,23 @@ export function createEmptyPatternMaskContext(
     otsuBlocks: 0,
   };
 }
+
+export function appendPatternValidationBinding(
+  context: PatternMaskContext,
+  blockId: string,
+  firstPassCore: InpaintingWindowMask,
+  sourceGlyphEvidence: SourceGlyphEvidence | undefined,
+): void {
+  if (context.validationBlockIds.includes(blockId)) {
+    throw new Error(`Duplicate pattern validation block binding: ${blockId}`);
+  }
+  context.validationBlockIds.push(blockId);
+  context.validationWindowMasks.push(firstPassCore);
+  if (!sourceGlyphEvidence) return;
+  context.sourceGlyphEvidence.push(sourceGlyphEvidence);
+  context.validationBindingsByBlockId.set(blockId, {
+    blockId,
+    firstPassCore,
+    sourceGlyphEvidence,
+  });
+}

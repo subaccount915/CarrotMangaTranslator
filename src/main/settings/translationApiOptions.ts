@@ -43,6 +43,7 @@ type ApiTranslationOptions = Pick<
   | "apiConversationSeed"
   | "apiUserAgent"
   | "apiProfileId"
+  | "apiProviderKind"
   | "apiBaseUrl"
   | "apiModel"
   | "apiKey"
@@ -85,6 +86,7 @@ export function resolveApiTranslationOptions(
       settings.api.provider === "custom"
         ? settings.api.activeCustomProfileId
         : settings.api.provider,
+    apiProviderKind: settings.api.provider,
     apiModel:
       resolveOptionalString(runtimeEnv.MANGA_TRANSLATOR_API_MODEL) ??
       settings.api.model,

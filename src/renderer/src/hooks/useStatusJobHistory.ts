@@ -70,6 +70,9 @@ function toHistoryEntry(
       status: job.status,
       completedAt: Date.now(),
       progressText: job.progressText,
+      ...(job.codexBoundaryPreview
+        ? { codexBoundaryPreview: job.codexBoundaryPreview }
+        : {}),
       pageTotal:
         job.workflowProgress?.pageCount ?? job.pageTotal ?? job.progressTotal,
     };

@@ -1,4 +1,20 @@
 {
+  "codexBoundary": {
+    "open": "View problem area",
+    "title": "Codex erasure failure location",
+    "pageLocation": "Location on page",
+    "pageSize": "Page size {{w}} × {{h}} px",
+    "workArea": "Work area",
+    "rect": "Top-left ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "source": "Original boundary",
+    "returned": "Aligned Codex result",
+    "imageFailed": "Could not load this image.",
+    "kinds": {
+      "mask-cell": "Mask boundary",
+      "side": "Surrounding boundary",
+      "erase": "Erasure area"
+    }
+  },
   "common": {
     "pageCount": "{{count}} pages",
     "pageCount_one": "{{count}} page",
@@ -159,6 +175,10 @@
     }
   },
   "commands": {
+    "importShareBatch": {
+      "label": "Import works in bulk",
+      "keywords": "import multiple shared work folder"
+    },
     "translate": {
       "label": "Standard translation",
       "hint": "Options · scope · batch",
@@ -427,6 +447,11 @@
     }
   },
   "inpainting": {
+    "textMask": {
+      "limit": "The mask edit limit has been reached. Apply or clear the mask before editing again.",
+      "empty": "No text strokes found in this area.",
+      "failed": "Could not create the rectangle text mask."
+    },
     "common": {
       "saveFailedTitle": "Save failed",
       "jobFailedTitle": "Job failed"
@@ -658,6 +683,8 @@
     "addedWithSkipped": "Added {{count}} · Skipped {{skipped}} duplicates"
   },
   "share": {
+    "batchFolderReadFailed": "Could not read the folder. Check permissions and the 500-file limit.",
+    "batchImportSuccess": "Imported {{count}} works.",
     "exportSuccess": "Saved the shared file for {{title}} · Chapters: {{chapters}} · Pages: {{pages}}",
     "exportFailed": "Could not save the shared file.",
     "readFailed": "Could not read the shared file.",

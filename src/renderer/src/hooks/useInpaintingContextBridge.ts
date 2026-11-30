@@ -55,6 +55,9 @@ type RetouchCursorMode =
   | "eraser"
   | "eraser-rectangle"
   | "mask"
+  | "mask-rectangle"
+  | "mask-eraser"
+  | "mask-eraser-rectangle"
   | "clone"
   | "heal";
 
@@ -102,7 +105,14 @@ type InpaintingBridgeResult = {
 const RETOUCH_CURSOR_COLORS: Record<
   Extract<
     RetouchCursorMode,
-    "eraser" | "eraser-rectangle" | "mask" | "clone" | "heal"
+    | "eraser"
+    | "eraser-rectangle"
+    | "mask"
+    | "mask-rectangle"
+    | "mask-eraser"
+    | "mask-eraser-rectangle"
+    | "clone"
+    | "heal"
   >,
   string
 > = {
@@ -111,6 +121,9 @@ const RETOUCH_CURSOR_COLORS: Record<
   eraser: "var(--canvas-transform-accent)",
   "eraser-rectangle": "var(--canvas-transform-accent)",
   mask: "var(--canvas-curve-accent)",
+  "mask-rectangle": "var(--canvas-curve-accent)",
+  "mask-eraser": "var(--canvas-curve-accent)",
+  "mask-eraser-rectangle": "var(--canvas-curve-accent)",
 };
 
 function isRetouchCursorMode(tool: InpaintingTool): tool is RetouchCursorMode {
@@ -122,7 +135,10 @@ function isRetouchCursorMode(tool: InpaintingTool): tool is RetouchCursorMode {
     tool === "ellipse" ||
     tool === "eraser" ||
     tool === "eraser-rectangle" ||
-    tool === "mask"
+    tool === "mask" ||
+    tool === "mask-eraser" ||
+    tool === "mask-eraser-rectangle" ||
+    tool === "mask-rectangle"
   );
 }
 
@@ -139,7 +155,11 @@ function resolveRetouchCursor({
   }
   return {
     radiusPx:
-      tool === "rectangle" || tool === "ellipse" || tool === "eraser-rectangle"
+      tool === "rectangle" ||
+      tool === "ellipse" ||
+      tool === "eraser-rectangle" ||
+      tool === "mask-eraser-rectangle" ||
+      tool === "mask-rectangle"
         ? 0
         : brushRadius,
     mode: tool,

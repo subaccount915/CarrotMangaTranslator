@@ -8,12 +8,14 @@ import { IconButton } from "../components/ui/IconButton";
 import { ExpandIcon, FloatIcon } from "../components/ui/icons";
 import { useFonts } from "../fonts/useFonts";
 import { resolveBlockFontSizeAtNaturalPageScale } from "../lib/blockFontSizeAdjustment";
+import { fitBlockToText } from "../lib/fitBlockToText";
 import { usePanelSession, type PanelSessionValue } from "./panelSession";
 
 export function EditorPanelContainer(): React.JSX.Element {
   const session = usePanelSession();
   const [saveOpen, setSaveOpen] = React.useState(false);
   const resolvedFontSizePx = useResolvedPanelFontSize(session);
+  const fitTextBox = useFitTextBox(session);
   return (
     <>
       <EditorPanel
@@ -53,6 +55,7 @@ export function EditorPanelContainer(): React.JSX.Element {
         onOverwriteStylePreset={session.onOverwriteStylePreset}
         onRenameStylePreset={session.onRenameStylePreset}
         onApplyBlockBackgroundOpacity={session.onApplyBlockBackgroundOpacity}
+        onFitTextBox={session.selectedPageSize ? fitTextBox : undefined}
         onAdjustFontSize={session.onAdjustFontSize}
         onUpdate={session.onUpdateBlock}
         onUpdateFormat={session.onUpdateFormat}
@@ -74,6 +77,37 @@ export function EditorPanelContainer(): React.JSX.Element {
       />
     </>
   );
+}
+
+function useFitTextBox(session: PanelSessionValue) {
+  const { catalog } = useFonts();
+  const {
+    selectedBlock,
+    selectedPageSize,
+    selectedPageBlocks,
+    selectedBlockSourceFontFaceFallbackPx,
+    onUpdateBlock,
+  } = session;
+  return React.useCallback(() => {
+    if (!selectedBlock || !selectedPageSize) return "empty" as const;
+    const result = fitBlockToText(
+      selectedBlock,
+      selectedPageSize,
+      catalog,
+      selectedPageBlocks,
+      selectedBlockSourceFontFaceFallbackPx ?? undefined,
+    );
+    if ("reason" in result) return result.reason;
+    onUpdateBlock(result.patch);
+    return null;
+  }, [
+    catalog,
+    selectedBlock,
+    selectedPageSize,
+    selectedPageBlocks,
+    selectedBlockSourceFontFaceFallbackPx,
+    onUpdateBlock,
+  ]);
 }
 
 function useResolvedPanelFontSize(session: PanelSessionValue): number | null {

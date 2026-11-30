@@ -3,7 +3,6 @@ import type {
   StartInpaintingResult,
 } from "../../shared/inpaintingTypes";
 import type { JobEvent } from "../../shared/jobTypes";
-import type { MangaPage } from "../../shared/libraryTypes";
 import {
   prepareBubbleLayoutPages,
   prepareBubbleLayoutJob,
@@ -16,6 +15,10 @@ import {
   refreshInpaintingRequestChapters,
 } from "./inpaintingJobCompletion";
 import { isAbortError } from "./jobEvents";
+import {
+  codexErasureFailurePreview,
+  withCodexErasureCapture,
+} from "./codexErasureResultCapture";
 import { processInpaintingPage } from "./inpaintingJobPageProcessor";
 import {
   countInpaintingPageTargets,
@@ -50,7 +53,7 @@ type OpenedChapter = Awaited<ReturnType<InpaintingJobRuntime["openChapter"]>>;
 
 export type InpaintingJobPage = {
   chapterId: string;
-  page: MangaPage;
+  page: import("../../shared/libraryTypes").MangaPage;
 };
 
 type ProcessInpaintingPagesResult = {
@@ -168,52 +171,25 @@ export async function handleInpaintingJobError({
   runtime: InpaintingJobRuntime;
 }): Promise<StartInpaintingResult> {
   const lastEvent = context.jobs.get(id)?.lastEvent;
-  if (isAbortError(error) || abortController.signal.aborted) {
-    const refreshed = await refreshInpaintingRequestChapters(
+  const cancelled = isAbortError(error) || abortController.signal.aborted;
+  if (!cancelled) {
+    const ownedPages = context.jobs
+      .get(id)
+      ?.resources?.filter((resource) => resource.kind === "page-content")
+      .map((resource) => resource.scope);
+    await markFailedTranslationCompletions(
       request,
       state,
       runtime,
+      ownedPages ? new Set(ownedPages) : undefined,
     );
-    emitInpaintingCancelled(id, emit, lastEvent);
-    return {
-      status: "cancelled",
-      ...refreshed,
-      pagesChanged: state.pagesChanged,
-      blocksErased: state.blocksErased,
-      pagesIncomplete: state.pagesIncomplete,
-      blocksIncomplete: state.blocksIncomplete,
-      historyTransaction: context.inpaintingRevisionStore?.getReference(
-        state.historyTransactionId,
-      ),
-    };
   }
-
-  const ownedPages = context.jobs
-    .get(id)
-    ?.resources?.filter((resource) => resource.kind === "page-content")
-    .map((resource) => resource.scope);
-  await markFailedTranslationCompletions(
-    request,
-    state,
-    runtime,
-    ownedPages ? new Set(ownedPages) : undefined,
-  );
   const refreshed = await refreshInpaintingRequestChapters(
     request,
     state,
     runtime,
   );
-  const message = error instanceof Error ? error.message : String(error);
-  runtime.logError("Inpainting job failed", {
-    jobId: id,
-    request,
-    lastEvent,
-    error,
-  });
-  emitInpaintingFailed(id, emit, lastEvent, message);
-  return {
-    status: "failed",
-    error: message,
+  const result = {
     ...refreshed,
     pagesChanged: state.pagesChanged,
     blocksErased: state.blocksErased,
@@ -222,6 +198,26 @@ export async function handleInpaintingJobError({
     historyTransaction: context.inpaintingRevisionStore?.getReference(
       state.historyTransactionId,
     ),
+  };
+  if (cancelled) {
+    emitInpaintingCancelled(id, emit, lastEvent);
+    return { ...result, status: "cancelled" };
+  }
+
+  const message = error instanceof Error ? error.message : String(error);
+  runtime.logError("Inpainting job failed", {
+    jobId: id,
+    request,
+    lastEvent,
+    error,
+  });
+  const preview = codexErasureFailurePreview(request, error, refreshed.chapter);
+  emitInpaintingFailed(id, emit, lastEvent, message, preview);
+  return {
+    status: "failed",
+    ...(preview && { hasCodexBoundaryPreview: true }),
+    error: message,
+    ...result,
   };
 }
 
@@ -270,7 +266,7 @@ async function processInpaintingPages(
       pageIndex,
       pageCount: targets.length,
       state,
-      target,
+      target: withCodexErasureCapture(options, targetPage),
       runtime,
       timing,
     });

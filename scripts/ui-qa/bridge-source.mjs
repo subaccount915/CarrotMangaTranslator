@@ -196,6 +196,15 @@ const bridgeTemplate = `(() => {
       pageCount: request.selection.reduce((count, selection) => count + selection.pageIds.length, 0),
       counts: request.plan.stages.map((stage) => ({ stage, process: request.selection.reduce((count, selection) => count + selection.pageIds.length, 0), preserve: 0, empty: 0 })),
     }),
+    preflightPageImages: async (request) => ({
+      workTitle: "QA",
+      chapterCount: request.selections.length,
+      pageCount: request.selections.reduce((total, selection) => total + (selection.mode === "page-set" ? selection.pageIds.length : 1), 0),
+      sampleRelativePath: "001-QA/001.png",
+      outputPolicy: request.destinationMode === "fixed" ? "fixed-folder" : "new-timestamped-folder",
+      issues: [],
+      targets: [],
+    }),
     openConditionalBatchYamlFile: async () => null,
     loginCodexAccount: async () => {
       codexAccount = signedInCodexAccount;

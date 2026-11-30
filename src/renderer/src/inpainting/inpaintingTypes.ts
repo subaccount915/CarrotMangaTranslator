@@ -12,7 +12,10 @@ export type InpaintingTool =
   | "eraser"
   | "eraser-rectangle"
   | "picker"
-  | "mask";
+  | "mask"
+  | "mask-rectangle"
+  | "mask-eraser"
+  | "mask-eraser-rectangle";
 
 export type BlockCounts = {
   total: number;

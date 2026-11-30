@@ -24,7 +24,15 @@
     "openLogs": "Open log folder",
     "exit": "Exit"
   },
+  "shareBatch": {
+    "scanLimit": "The folder search is too large.",
+    "packageLimit": "Too many work files. Select smaller folders.",
+    "expired": "The work list expired. Select the folder again.",
+    "busy": "This work is already being imported.",
+    "changed": "The work file changed. Select the folder again."
+  },
   "dialogs": {
+    "openShareFolder": "Choose a folder containing work files",
     "openImages": "Open Images",
     "openImageFolder": "Open Image Folder",
     "openArchive": "Open Archive",
@@ -363,6 +371,23 @@
     }
   },
   "export": {
+    "folderConflict": {
+      "fileTitle": "Save conflicting file",
+      "fileHelp": "Replace the existing file or choose another name in the system save dialog. Cancel stops the export.",
+      "invalidFile": "Choose a valid name in the same folder and keep the original extension.",
+      "title": "Folder name conflict",
+      "message": "A folder named “{{name}}” already exists.",
+      "existingDetail": "Continue to decide how to handle each existing file in the system save dialog. Other files are kept.",
+      "plannedDetail": "Folders in this export have the same name. Existing files use the system save dialog; duplicate files from this export are preserved.",
+      "rename": "Rename",
+      "merge": "Continue",
+      "cancel": "Cancel export",
+      "renameTitle": "Choose a folder name",
+      "renameHelp": "Enter the new folder name in this location. The folder will be created in its original export location.",
+      "useName": "Use name",
+      "invalidName": "Choose a valid folder name of at most 80 characters in the displayed location.",
+      "ok": "OK"
+    },
     "noPages": "There are no pages to export.",
     "cancelled": "Page export was cancelled.",
     "failed": "Page export failed",

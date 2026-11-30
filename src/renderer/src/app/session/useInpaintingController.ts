@@ -85,6 +85,7 @@ function useSessionCommands(
     openSettings: chapter.settingsDialog.openSettings,
     openShareImportPreview:
       translation.importShareActions.openShareImportPreview,
+    openShareBatchImport: translation.shareBatchActions.open,
     runAnalysis: (runMode) =>
       void translation.translationActions.runAnalysis(runMode),
     runCurrentPageInpainting: () => {

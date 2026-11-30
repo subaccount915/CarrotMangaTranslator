@@ -1,4 +1,20 @@
 {
+  "codexBoundary": {
+    "open": "查看问题位置",
+    "title": "Codex 擦除失败位置",
+    "pageLocation": "页面中的位置",
+    "pageSize": "页面大小 {{w}} × {{h}} px",
+    "workArea": "工作区域",
+    "rect": "左上角 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "source": "原图边界",
+    "returned": "对齐后的 Codex 结果",
+    "imageFailed": "无法加载此图像。",
+    "kinds": {
+      "mask-cell": "蒙版边界",
+      "side": "周围边界",
+      "erase": "擦除区域"
+    }
+  },
   "common": {
     "pageCount": "{{count}}页",
     "pageCount_one": "{{count}}页",
@@ -159,6 +175,10 @@
     }
   },
   "commands": {
+    "importShareBatch": {
+      "label": "批量导入工作",
+      "keywords": "批量 导入 共享 文件夹"
+    },
     "translate": {
       "label": "普通翻译",
       "hint": "选项 · 范围 · 批量",
@@ -427,6 +447,11 @@
     }
   },
   "inpainting": {
+    "textMask": {
+      "limit": "蒙版编辑已达上限。请先应用或清除蒙版再继续编辑。",
+      "empty": "所选区域内未找到文字笔画。",
+      "failed": "无法创建矩形文字掩码。"
+    },
     "common": {
       "saveFailedTitle": "保存失败",
       "jobFailedTitle": "任务失败"
@@ -658,6 +683,8 @@
     "addedWithSkipped": "已添加 {{count}} 项 · 跳过 {{skipped}} 项重复内容"
   },
   "share": {
+    "batchFolderReadFailed": "无法读取文件夹，请检查访问权限和文件数量（最多 500 个）。",
+    "batchImportSuccess": "已导入 {{count}} 部作品。",
     "exportSuccess": "已保存“{{title}}”的共享文件：{{chapters}}章，{{pages}}页",
     "exportFailed": "无法保存共享文件。",
     "readFailed": "无法读取共享文件。",

@@ -1,16 +1,30 @@
+import {
+  INPAINTING_MODELS,
+  INPAINTING_MASK_DETECTORS,
+  resolveInpaintingMaskDetector,
+} from "../../shared/inpaintingSettingsTypes";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
+const ballonsLargeInpaintingModel = "lama_large_512px";
+const defaultInpaintingModel =
+  process.platform === "darwin" && process.arch === "arm64"
+    ? ballonsLargeInpaintingModel
+    : "flux-klein";
+
 const usage = [
   "npm run translate:manga -- --input <ZIP|image-folder> --output-dir <new-folder> --engine <plamo|gemma|qwen>",
   "  --model <id> (required), --base-url <loopback model API URL>",
   "  --ocr <hayai|hunyuan> (default: hayai)",
-  "  --inpaint <flux-klein|aot-inpainting|lama-manga> (default: flux-klein)",
+  `  --inpaint <${INPAINTING_MODELS.join("|")}> (default: ${defaultInpaintingModel})`,
+  `  --mask-detector <${INPAINTING_MASK_DETECTORS.join("|")}> (Ballons LaMa Large defaults to hybrid; Qwen always uses hybrid)`,
+  "  --reuse-review <translated.tsv> (reuse translations from matching OCR rows)",
+  "  --first-page-only (process the first page with its archive chapter title)",
   "  --source-lang <code> --target-lang <code> (default: ja, ko)",
   "  --resources-dir <installed app Resources folder>",
-  "Requires cwebp, dwebp and a running local translation model server.",
+  "Requires cwebp and dwebp. A local translation model server is required without --reuse-review.",
 ].join("\n");
 
 export function readMangaCliOptions(args: string[]) {
@@ -23,7 +37,10 @@ export function readMangaCliOptions(args: string[]) {
       model: { type: "string" },
       "base-url": { type: "string" },
       ocr: { type: "string", default: "hayai" },
-      inpaint: { type: "string", default: "flux-klein" },
+      inpaint: { type: "string", default: defaultInpaintingModel },
+      "mask-detector": { type: "string" },
+      "reuse-review": { type: "string" },
+      "first-page-only": { type: "boolean" },
       "source-lang": { type: "string", default: "ja" },
       "target-lang": { type: "string", default: "ko" },
       "resources-dir": { type: "string" },
@@ -46,10 +63,15 @@ function validateMangaCliOptions(
     "--engine",
   );
   const ocr = choice(values.ocr, ["hayai", "hunyuan"] as const, "--ocr");
-  const inpaint = choice(
-    values.inpaint,
-    ["flux-klein", "aot-inpainting", "lama-manga"] as const,
-    "--inpaint",
+  const inpaint = choice(values.inpaint, INPAINTING_MODELS, "--inpaint");
+  const requestedMask = values["mask-detector"];
+  const modelMask =
+    inpaint === ballonsLargeInpaintingModel ? "hybrid" : undefined;
+  const maskDetector = resolveInpaintingMaskDetector(
+    inpaint,
+    requestedMask === undefined
+      ? modelMask
+      : choice(requestedMask, INPAINTING_MASK_DETECTORS, "--mask-detector"),
   );
   const source = languageCode(values["source-lang"]);
   const target = languageCode(values["target-lang"]);
@@ -57,11 +79,14 @@ function validateMangaCliOptions(
     engine,
     ocr,
     inpaint,
+    maskDetector,
     source,
     target,
     input: resolve(requiredText(values.input, "--input")),
     outputDir: resolve(requiredText(values["output-dir"], "--output-dir")),
     model: requiredText(values.model, "--model"),
+    reuseReview: optionalText(values["reuse-review"]),
+    firstPageOnly: values["first-page-only"] === true,
     baseUrl: optionalText(values["base-url"]),
     resourcesDir: resolveInstalledResources(
       optionalText(values["resources-dir"]),

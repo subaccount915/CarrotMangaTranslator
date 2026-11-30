@@ -2,6 +2,7 @@ import type { useBlockEditingActions } from "../../hooks/useBlockEditingActions"
 import type { useConfirmDialog } from "../../hooks/useConfirmDialog";
 import type { useChapterPersistence } from "../../hooks/useChapterPersistence";
 import type { UpdateCurrentChapter } from "../../hooks/useCurrentChapterUpdater";
+import type { useWorkShareBatchActions } from "../../hooks/useWorkShareBatchActions";
 import type { useImportShareActions } from "../../hooks/useImportShareActions";
 import type { useImportShareModalController } from "../../hooks/useImportShareModalController";
 import type { useInpaintingActions } from "../../hooks/useInpaintingActions";
@@ -44,6 +45,7 @@ export type AppSessionViewModel = {
   derivedState: ReturnType<typeof useAppSessionDerivedState>;
   guidePreference: ReturnType<typeof useInpaintingGuidePreference>;
   importShareActions: ReturnType<typeof useImportShareActions>;
+  shareBatchActions: ReturnType<typeof useWorkShareBatchActions>;
   importShareModal: ReturnType<typeof useImportShareModalController>;
   inpaintingActions: ReturnType<typeof useInpaintingActions>;
   inpaintingBridge: ReturnType<typeof useInpaintingContextBridge>;

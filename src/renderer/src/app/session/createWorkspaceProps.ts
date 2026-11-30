@@ -52,7 +52,7 @@ export function createWorkspaceProps({
     }),
     onOpenBatchImport: commandRegistry.byId["open-batch"].run,
     onOpenSettings: commandRegistry.byId["open-settings"].run,
-    onOpenShareImport: commandRegistry.byId["open-share-import"].run,
+    ...shareImportWorkspaceProps(commandRegistry),
     onOpenTranslationSource: commandRegistry.byId["open-translate-source"].run,
     progressSnapshot: derivedState.progressSnapshot,
     regionSelectionActive: Boolean(core.regionSelection?.active),
@@ -84,6 +84,15 @@ export function createWorkspaceProps({
     stageToolbarHidden: uiState.stageToolbarHidden,
     workspacePanelRef: core.workspacePanelRef,
     workspaceZoomControllerRef: core.workspaceZoomControllerRef,
+  };
+}
+
+function shareImportWorkspaceProps(
+  commandRegistry: AppSessionViewModel["commandRegistry"],
+) {
+  return {
+    onOpenShareImport: commandRegistry.byId["open-share-import"].run,
+    onOpenShareBatchImport: commandRegistry.byId["open-share-batch-import"].run,
   };
 }
 

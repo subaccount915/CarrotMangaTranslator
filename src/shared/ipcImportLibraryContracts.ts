@@ -160,14 +160,14 @@ const workSharePreviewChapterSchema = z
     pageCount: nonNegativeInteger,
   })
   .strict();
-const workShareImportPreviewSchema = z
+export const workShareImportPreviewSchema = z
   .object({
     previewId: stringArg,
     workTitle: titleString,
     chapters: z.array(workSharePreviewChapterSchema).max(MAX_ID_LIST_LENGTH),
   })
   .strict();
-const workShareImportResultSchema = z
+export const workShareImportResultSchema = z
   .object({
     workId: stringArg,
     chapterIds: stringListArg,
@@ -330,6 +330,17 @@ export const libraryIpcContracts = {
       z.boolean().optional(),
     ]),
     result: LibraryIndexSchema,
+  }),
+  clearLibraryWorks: defineIpcContract<
+    [string[]],
+    { library: LibraryIndex; archivePath: string }
+  >({
+    apiKey: "clearLibraryWorks",
+    channel: "library:clear-works",
+    args: z.tuple([stringListArg]),
+    result: z
+      .object({ library: LibraryIndexSchema, archivePath: localPathResult })
+      .strict(),
   }),
   deleteWork: defineIpcContract<[string, boolean?], LibraryIndex>({
     apiKey: "deleteWork",

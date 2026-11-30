@@ -16,7 +16,8 @@ import {
 import {
   STAGE_BUBBLE_TOOL,
   STAGE_DIRECT_TOOLS,
-  STAGE_MASK_TOOL,
+  STAGE_MASK_TOOLS,
+  STAGE_MASK_ERASER_GROUP,
   STAGE_TOOL_BY_ID,
   STAGE_TOOL_GROUPS,
   resolveActiveStageToolInGroup,
@@ -130,12 +131,23 @@ function ExpandedStageToolbar({
         />
       </StageToolbarSection>
       <StageToolbarSection name="retouch">
-        <StageToolButton
-          active={!props.regionTranslationActive && props.tool === "mask"}
-          disabled={props.disabled}
-          entry={STAGE_MASK_TOOL}
-          onSelectTool={props.onSelectTool}
-        />
+        {STAGE_MASK_TOOLS.map((entry, index) => (
+          <React.Fragment key={entry.id}>
+            <StageToolButton
+              active={!props.regionTranslationActive && props.tool === entry.id}
+              disabled={props.disabled}
+              entry={entry}
+              onSelectTool={props.onSelectTool}
+            />
+            {index === 0 ? (
+              <StageToolbarRetouchGroups
+                flyout={flyout}
+                props={props}
+                groups={[STAGE_MASK_ERASER_GROUP]}
+              />
+            ) : null}
+          </React.Fragment>
+        ))}
         <StageToolbarRetouchGroups flyout={flyout} props={props} />
       </StageToolbarSection>
       <StageToolbarSection name="collapse">
@@ -148,13 +160,15 @@ function ExpandedStageToolbar({
 function StageToolbarRetouchGroups({
   flyout,
   props,
+  groups = STAGE_TOOL_GROUPS,
 }: {
   flyout: StageToolbarFlyoutActions;
   props: StageToolbarProps;
+  groups?: StageToolbarToolGroup[];
 }): React.JSX.Element {
   return (
     <>
-      {STAGE_TOOL_GROUPS.map((group) => {
+      {groups.map((group) => {
         const activeTool = resolveActiveStageToolInGroup(
           props.tool,
           props.regionTranslationActive,

@@ -325,6 +325,31 @@ describe("selected block font-size adjustment", () => {
     });
   });
 
+  it("lets the user disable the source size limit, enabled by default", () => {
+    const onUpdate = vi.fn();
+    render(
+      <FontsTestProvider>
+        <EditorPanel
+          block={makeBlock({ autoFitText: true })}
+          disabled={false}
+          onAdjustFontSize={vi.fn()}
+          onDelete={vi.fn()}
+          onDuplicate={vi.fn()}
+          onUpdate={onUpdate}
+        />
+      </FontsTestProvider>,
+    );
+    selectEditorTab("서식");
+    const limit = screen.getByRole("checkbox", {
+      name: "원문 글자 크기로 제한",
+    });
+    expect((limit as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(limit);
+    expect(onUpdate).toHaveBeenCalledWith({
+      sourceFontSizeLimitEnabled: false,
+    });
+  });
+
   it("clamps to 1..512 and skips empty bound edits", () => {
     const minimum = makeChapter([
       makeBlock({ autoFitText: false, fontSizePx: 1 }),

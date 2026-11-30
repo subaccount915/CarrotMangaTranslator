@@ -189,6 +189,7 @@ function resolveBlockTextMetrics(
   const bubbleMeasurer = createBubbleMeasurer(input);
   if (
     isAutomaticFontSize(block) &&
+    block.sourceFontSizeLimitEnabled !== false &&
     Number.isFinite(input.dialogueFontSizePx) &&
     Number(input.dialogueFontSizePx) > 0
   )

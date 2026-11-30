@@ -591,6 +591,11 @@ export function capGemmaResearchReasoningBudget(
 
 function buildTavilyAnalysisSettings(settings: AppSettings): AppSettings {
   if (settings.internetResearch.tavilyAnalysisProvider === "api") {
+    if (settings.api.provider === "dlx") {
+      throw new Error(
+        "DLX는 텍스트 번역 전용이므로 인터넷 조사 분석에 사용할 수 없습니다. 조사 분석에 Gemma 또는 일반 API를 선택해 주세요.",
+      );
+    }
     return {
       ...settings,
       modelProvider: "openai-api",

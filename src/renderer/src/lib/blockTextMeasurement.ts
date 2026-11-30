@@ -235,7 +235,8 @@ function measureVerticalText(
     lines: measured.lines,
     columnCount,
     fits:
-      columnCount <= MAX_VERTICAL_COLUMNS &&
+      columnCount <=
+        Math.max(MAX_VERTICAL_COLUMNS, plainText.split(/\r\n?|\n/u).length) &&
       occupiedWidth <= maxWidth &&
       measured.maxLineWidth <= maxHeight,
   };

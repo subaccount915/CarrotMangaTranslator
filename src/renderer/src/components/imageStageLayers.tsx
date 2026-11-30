@@ -112,6 +112,7 @@ export const CommittedMaskLayer = React.memo(function CommittedMaskLayer({
   retouchModel,
   stageSize,
 }: CommittedMaskLayerProps): React.JSX.Element | null {
+  const maskId = React.useId();
   if (
     !imageDataUrl ||
     !stageSize ||
@@ -127,16 +128,60 @@ export const CommittedMaskLayer = React.memo(function CommittedMaskLayer({
       aria-hidden="true"
       focusable="false"
     >
-      {retouchModel.maskStrokePaths.map((stroke, index) => (
-        <path
-          key={index}
-          d={stroke.path}
-          strokeWidth={stroke.width}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      ))}
+      <defs>
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={page.width}
+          height={page.height}
+        >
+          {retouchModel.maskStrokePaths.map((stroke, index) => (
+            <path
+              key={index}
+              d={stroke.path}
+              strokeWidth={stroke.width}
+              strokeLinecap={stroke.pixelAligned ? "butt" : "round"}
+              strokeLinejoin="round"
+              shapeRendering={stroke.pixelAligned ? "crispEdges" : undefined}
+              style={{
+                stroke: stroke.pixelAligned
+                  ? "none"
+                  : stroke.subtract
+                    ? "black"
+                    : "white",
+                fill: stroke.pixelAligned
+                  ? stroke.subtract
+                    ? "black"
+                    : "white"
+                  : "none",
+                opacity: 1,
+                filter: "none",
+              }}
+            />
+          ))}
+          <path
+            data-retouch-live-mask-eraser=""
+            d=""
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{
+              stroke: "black",
+              fill: "none",
+              opacity: 1,
+              filter: "none",
+            }}
+          />
+        </mask>
+      </defs>
+      <rect
+        width={page.width}
+        height={page.height}
+        mask={`url(#${maskId})`}
+        fill="var(--retouch-preview-committed-mask-path-stroke)"
+        opacity="0.92"
+      />
     </svg>
   );
 }, areCommittedMaskLayerPropsEqual);

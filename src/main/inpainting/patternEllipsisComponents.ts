@@ -1,5 +1,9 @@
 import type { PixelRect } from "./maskGeometry";
 
+export function sourceHasEllipsis(text: string): boolean {
+  return /[.．・･·](?:\s*[.．・･·]){2}|[…⋯︙]/u.test(text);
+}
+
 type EllipsisDot = {
   pixels: number[];
   x: number;

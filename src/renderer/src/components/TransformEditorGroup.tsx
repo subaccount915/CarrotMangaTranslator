@@ -1,3 +1,4 @@
+import type { TextBoxFitReason } from "../lib/fitBlockToText";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { TransformEditorMode } from "../../../shared/panelBridgeTypes";
@@ -28,6 +29,7 @@ type TransformEditorGroupProps = {
   mode: TransformEditorMode;
   pageSize: PageSize | null;
   templateMode?: boolean;
+  onFitTextBox?: () => TextBoxFitReason | null;
   onSelectMode: (mode: TransformEditorMode) => void;
   onUpdate: (patch: Partial<TranslationBlock>) => void;
 };
@@ -39,6 +41,7 @@ export function TransformEditorGroup({
   pageSize,
   templateMode = false,
   onSelectMode,
+  onFitTextBox,
   onUpdate,
 }: TransformEditorGroupProps): React.JSX.Element {
   const { t } = useTranslation("components");
@@ -74,6 +77,7 @@ export function TransformEditorGroup({
           disabled={disabled}
           pageSize={resolvedPageSize}
           templateMode={templateMode}
+          onFitTextBox={onFitTextBox}
           onUpdate={onUpdate}
         />
       ) : null}
@@ -148,12 +152,14 @@ function GeneralTransformControls({
   disabled,
   pageSize,
   templateMode,
+  onFitTextBox,
   onUpdate,
 }: {
   block: TranslationBlock;
   disabled: boolean;
   pageSize: PageSize;
   templateMode: boolean;
+  onFitTextBox?: () => TextBoxFitReason | null;
   onUpdate: (patch: Partial<TranslationBlock>) => void;
 }): React.JSX.Element {
   const { t } = useTranslation("components");
@@ -191,11 +197,63 @@ function GeneralTransformControls({
         disabled={disabled}
         onCheckedChange={setLockRatio}
       />
+      {!templateMode && onFitTextBox ? (
+        <FitTextBoxControl
+          key={block.id}
+          disabled={disabled}
+          onFitTextBox={onFitTextBox}
+        />
+      ) : null}
       <RotationControl block={block} disabled={disabled} onUpdate={onUpdate} />
       {!templateMode ? (
         <p className="transform-help">{t("transform.hints.select")}</p>
       ) : null}
     </div>
+  );
+}
+
+function FitTextBoxControl({
+  disabled,
+  onFitTextBox,
+}: {
+  disabled: boolean;
+  onFitTextBox: () => TextBoxFitReason | null;
+}): React.JSX.Element {
+  const { t } = useTranslation("components");
+  const [fitFeedback, setFitFeedback] = React.useState<
+    TextBoxFitReason | "requested" | "failed" | null
+  >(null);
+  return (
+    <>
+      <Button
+        disabled={disabled}
+        onClick={() => {
+          try {
+            setFitFeedback(onFitTextBox() ?? "requested");
+          } catch (error) {
+            console.error("Failed to fit block to text", error);
+            setFitFeedback("failed");
+          }
+        }}
+      >
+        {t("transform.fitTextBox")}
+      </Button>
+      <p className="transform-help">{t("transform.fitTextBoxHelp")}</p>
+      {fitFeedback ? (
+        <p
+          role="status"
+          className={
+            fitFeedback === "requested" ? "transform-help" : "transform-warning"
+          }
+        >
+          {fitFeedback === "requested"
+            ? t("transform.fitTextBoxRequested")
+            : fitFeedback === "failed"
+              ? t("transform.fitTextBoxFailed")
+              : t(`transform.fitTextBoxError.${fitFeedback}`)}
+        </p>
+      ) : null}
+    </>
   );
 }
 

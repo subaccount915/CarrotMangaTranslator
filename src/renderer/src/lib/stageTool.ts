@@ -11,6 +11,9 @@
  * - "warp": select/move blocks and edit an enabled text mesh warp.
  * - "bubble": click points to replace the selected block's bubble region.
  * - "mask": paint a mask which can be sent to the inpainting engine.
+ * - "mask-rectangle": detect and mark text inside a dragged rectangle.
+ * - "mask-eraser": remove mask pixels with a round brush.
+ * - "mask-eraser-rectangle": remove mask pixels inside a rectangle.
  * - "brush": paint directly on the current inpainting result.
  * - "rectangle": drag a filled rectangle onto the current inpainting result.
  * - "ellipse": drag a filled ellipse onto the current inpainting result.
@@ -27,6 +30,9 @@ export type WorkspaceTool =
   | "warp"
   | "bubble"
   | "mask"
+  | "mask-rectangle"
+  | "mask-eraser"
+  | "mask-eraser-rectangle"
   | "clone"
   | "heal"
   | "brush"
@@ -42,6 +48,9 @@ export type StageTool = WorkspaceTool;
 export type RetouchTool = Extract<
   WorkspaceTool,
   | "mask"
+  | "mask-rectangle"
+  | "mask-eraser"
+  | "mask-eraser-rectangle"
   | "clone"
   | "heal"
   | "brush"
@@ -55,6 +64,9 @@ export type RetouchTool = Extract<
 export function isRetouchTool(tool: WorkspaceTool): tool is RetouchTool {
   return (
     tool === "mask" ||
+    tool === "mask-rectangle" ||
+    tool === "mask-eraser" ||
+    tool === "mask-eraser-rectangle" ||
     tool === "clone" ||
     tool === "heal" ||
     tool === "brush" ||
@@ -86,10 +98,11 @@ export function isSizableRetouchTool(
   tool: WorkspaceTool,
 ): tool is Extract<
   RetouchTool,
-  "mask" | "clone" | "heal" | "brush" | "eraser"
+  "mask" | "mask-eraser" | "clone" | "heal" | "brush" | "eraser"
 > {
   return (
     tool === "mask" ||
+    tool === "mask-eraser" ||
     tool === "clone" ||
     tool === "heal" ||
     tool === "brush" ||

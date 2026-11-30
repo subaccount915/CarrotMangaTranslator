@@ -1,3 +1,4 @@
+import { libraryGateway } from "../../api/libraryGateway";
 import { publishTextSelectionPreview } from "../../lib/textSelectionPreview";
 import { activityResourcesConflict } from "../../../../shared/appActivityTypes";
 import type { PanelSessionValue } from "../../panels/panelSession";
@@ -120,6 +121,7 @@ function createModalsProps({
   guidePreference,
   importShareActions,
   importShareModal,
+  shareBatchActions,
   libraryDrop,
   derivedState,
   libraryActions,
@@ -184,6 +186,7 @@ function createModalsProps({
     shareImportBusy: importShareModal.shareImportBusy,
     shareImportDraft: importShareModal.shareImportDraft,
     shareImportPreview: importShareModal.shareImportPreview,
+    ...createShareBatchModalProps(importShareModal, shareBatchActions),
     translationSourceOpen: importShareModal.translationSourceOpen,
     addPagesChapter: importShareModal.addPagesChapter,
     onClearAddPages: () => importShareModal.setAddPagesChapter(null),
@@ -243,6 +246,21 @@ function createPanelSessionValue(
   };
 }
 
+function createShareBatchModalProps(
+  modal: AppSessionViewModel["importShareModal"],
+  actions: AppSessionViewModel["shareBatchActions"],
+) {
+  return {
+    shareBatchPreview: modal.shareBatchPreview,
+    shareBatchOpen: Boolean(modal.shareBatchPreview),
+    shareBatchBusy: actions.busy,
+    shareBatchCompleted: actions.completed,
+    shareBatchError: actions.error,
+    onCloseShareBatch: actions.close,
+    onSubmitShareBatch: (ids: string[]) => void actions.submit(ids),
+  };
+}
+
 function createSidebarProps({
   commandRegistry,
   core,
@@ -257,6 +275,7 @@ function createSidebarProps({
   return {
     chatOpen: uiState.chatOpen,
     commandLabels: commandRegistry.labels,
+    clearLibraryWorks: libraryActions.clearLibraryWorks,
     currentChapter: core.currentChapter,
     jobActive: false,
     libraryMutationBlocked: false,
@@ -272,6 +291,7 @@ function createSidebarProps({
     onOpenSettings: commandRegistry.byId["open-settings"].run,
     onOpenShareExport: commandRegistry.byId["open-share-export"].run,
     onOpenShareImport: commandRegistry.byId["open-share-import"].run,
+    onOpenShareBatchImport: commandRegistry.byId["open-share-batch-import"].run,
     onOpenTranslationSource: commandRegistry.byId["open-translate-source"].run,
     onEditPages: commandRegistry.byId["edit-pages"].run,
     onAddChapterPages: commandRegistry.byId["add-chapter-pages"].run,
@@ -304,6 +324,8 @@ function createStyleGuideProps({
   derivedState,
   settingsDialog,
   uiState,
+  persistence,
+  workspaceHistory,
 }: AppSessionViewModel): AppSessionViewProps["styleGuideProps"] {
   const currentWork = core.library.works.find(
     (work) =>
@@ -331,6 +353,31 @@ function createStyleGuideProps({
             )
           : derivedState.modelResourceBusy,
         workTitle: currentWork?.title ?? "",
+        beforeGlossaryScan: async () => {
+          await persistence.saveNow();
+          if (persistence.dirtyPageIdsRef.current.size)
+            throw new Error("Save pending");
+        },
+        beforeGlossaryChapter: () => {
+          if (persistence.dirtyPageIdsRef.current.size)
+            throw new Error("Unsaved changes");
+        },
+        afterGlossaryChapter: async (chapterId) => {
+          if (core.currentChapterRef.current?.id !== chapterId) return;
+          const chapter = await libraryGateway.openChapter(
+            chapterId,
+            currentWork.id,
+          );
+          if (
+            persistence.dirtyPageIdsRef.current.size ||
+            core.currentChapterRef.current?.id !== chapterId
+          )
+            throw new Error("Workspace changed");
+          core.currentChapterRef.current = chapter;
+          core.setCurrentChapter(chapter);
+          persistence.resetSaveBaseline(chapter);
+          workspaceHistory.reset();
+        },
         onClose: () => uiState.setStyleGuideOpen(false),
         onBackgroundStateChange: uiState.setStyleGuideBackgrounded,
         onSaveSettings: settingsDialog.saveSettingsQuietly,

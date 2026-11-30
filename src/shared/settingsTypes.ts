@@ -3,6 +3,7 @@ import type {
   FluxBackend,
   FluxMode,
   InpaintingModel,
+  InpaintingMaskDetector,
   KoharuInpaintingBackend,
 } from "./inpaintingSettingsTypes";
 import type { BlockFormatDefaults } from "./blockFormat";
@@ -22,6 +23,7 @@ export type {
   FluxBackend,
   FluxMode,
   InpaintingModel,
+  InpaintingMaskDetector,
   KoharuInpaintingBackend,
 } from "./inpaintingSettingsTypes";
 export type {
@@ -51,6 +53,8 @@ export type HunyuanSettings = {
   device: "auto" | "gpu" | "cpu";
 };
 export type ExtraOcrPipeline =
+  | "manga_ocr_nar_small"
+  | "baberu_ocr"
   | "manga_ocr"
   | "mit48px"
   | "mit48px_ctc"
@@ -240,6 +244,7 @@ export type WheelZoomSensitivityPercent = number;
 
 type InpaintingSettings = {
   model?: InpaintingModel;
+  maskDetector?: InpaintingMaskDetector;
   fluxBackend?: FluxBackend;
   fluxMode?: FluxMode;
   koharuBackend?: KoharuInpaintingBackend;

@@ -30,6 +30,7 @@ export const PANEL_FORMAT_FIELD_KEYS = [
   // Block settings outside text styles; style presets never copy them.
   "inpaintExcluded",
   "bubbleLayoutPaddingRatio",
+  "sourceFontSizeLimitEnabled",
 ] as const satisfies readonly (keyof TranslationBlock)[];
 
 export type PanelFormatFieldKey = (typeof PANEL_FORMAT_FIELD_KEYS)[number];
@@ -225,6 +226,7 @@ function readPanelFormatValue(
 ): unknown {
   // Absent values keep their legacy meaning, so they never read as mixed.
   if (key === "inpaintExcluded") return Boolean(block[key]);
+  if (key === "sourceFontSizeLimitEnabled") return block[key] !== false;
   if (key === "textBackgroundOpacity")
     return resolveTextBackgroundOpacity(block);
   return block[key];

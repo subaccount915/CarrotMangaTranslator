@@ -20,6 +20,8 @@ export default defineConfig({
   test: {
     // Preserve explicit mock lifecycle management from the Vitest 4 suite.
     clearMocks: false,
+    // User data and downloaded tooling can live at the repository root.
+    include: ["tests/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     coverage: {
       provider: "v8",
       reporter: ["text-summary", "json-summary"],

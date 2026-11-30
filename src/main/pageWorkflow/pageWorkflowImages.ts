@@ -219,6 +219,7 @@ async function acquireWorkflowErasure(
         model: settings.inpainting?.model ?? "flux-klein",
         fluxBackend: settings.inpainting?.fluxBackend,
         fluxMode: settings.inpainting?.fluxMode,
+        maskDetector: settings.inpainting?.maskDetector,
         koharuBackend: settings.inpainting?.koharuBackend,
         computeGpuIndex: settings.hardware?.computeGpuIndex,
         allowUnsafeLowMemoryFlux:

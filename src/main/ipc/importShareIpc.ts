@@ -1,4 +1,5 @@
 import { dialog } from "electron";
+import { registerWorkShareBatchIpc } from "./workShareBatchIpc";
 import { randomUUID } from "node:crypto";
 import { outputPathResource } from "../outputPathActivity";
 import {
@@ -60,6 +61,7 @@ export function registerImportShareIpc(
   service: ImportShareIpcService = productionImportShareIpcService,
 ): void {
   registerImportPreviewIpc(context);
+  registerWorkShareBatchIpc(context, service);
   registerExportWorkShareIpc(context, service);
   registerPreviewWorkShareIpc(context, service);
   registerImportWorkShareIpc(context, service);

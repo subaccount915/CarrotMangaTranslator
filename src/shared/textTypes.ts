@@ -135,6 +135,8 @@ export type TranslationBlock = {
   fontSizePx: number;
   /** Source glyph-derived nominal size; independent from editor box autofit. */
   fontSizeIntent?: "source-match" | "manual";
+  /** Whether source-glyph measurements limit automatic fitting. Absent means enabled. */
+  sourceFontSizeLimitEnabled?: boolean;
   /** Visible source-glyph face measured from the immutable page raster. */
   sourceFontFacePx?: number;
   /** Portable source-page fallback captured on copy; null preserves absence of a fallback. */

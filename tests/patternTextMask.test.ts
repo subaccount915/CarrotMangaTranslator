@@ -1,7 +1,107 @@
 import { describe, expect, it } from "vitest";
 import { buildPatternTextMask } from "../src/main/inpainting/patternTextMask";
+import {
+  buildMaskFromStrokes,
+  sanitizeMaskStrokes,
+} from "../src/main/inpainting/rasterMasks";
+import { detectInpaintingTextRuns } from "../src/main/inpainting/inpaintingTextSelection";
+import { StartInpaintingRequestSchema } from "../src/shared/ipcJobSchemas";
+import { resolveRetouchStageModel } from "../src/renderer/src/components/imageStageModel";
 
 describe("pattern text mask", () => {
+  it("subtracts strokes from painted and detected masks, then allows painting again", () => {
+    const input = [
+      { runs: [[10, 2, 19] as [number, number, number]] },
+      { points: [{ x: 10, y: 10 }], radiusPx: 5 },
+      { points: [{ x: 10, y: 10 }], radiusPx: 3, subtract: true },
+      { points: [{ x: 10, y: 10 }], radiusPx: 2 },
+    ];
+    const strokes = sanitizeMaskStrokes(input, 24, 24);
+    const request = StartInpaintingRequestSchema.parse({
+      chapterId: "11111111-1111-4111-8111-111111111111",
+      pageId: "22222222-2222-4222-8222-222222222222",
+      mode: "page-pattern-drawn",
+      strokes,
+    });
+    expect(
+      request.mode === "page-pattern-drawn" && request.strokes[2],
+    ).toMatchObject({ subtract: true });
+    expect(strokes[2]).toMatchObject({ subtract: true });
+    const mask = buildMaskFromStrokes(strokes, 24, 24);
+    expect(mask[10 * 24 + 10]).toBe(1);
+    expect(mask[10 * 24 + 13]).toBe(0);
+    expect(mask[10 * 24 + 15]).toBe(1);
+    expect(mask[10 * 24 + 2]).toBe(1);
+    expect(mask[5 * 24 + 2]).toBe(0);
+  });
+
+  it("subtracts rectangle runs while preserving other mask pixels and the IPC payload", () => {
+    const strokes = [
+      { runs: [[10, 2, 19] as [number, number, number]] },
+      { runs: [[10, 8, 12] as [number, number, number]], subtract: true },
+    ];
+    const request = StartInpaintingRequestSchema.parse({
+      chapterId: "11111111-1111-4111-8111-111111111111",
+      pageId: "22222222-2222-4222-8222-222222222222",
+      mode: "page-pattern-drawn",
+      engine: "codex",
+      strokes,
+    });
+    if (request.mode !== "page-pattern-drawn") throw new Error("Wrong request");
+    const mask = buildMaskFromStrokes(
+      sanitizeMaskStrokes(request.strokes, 24, 24),
+      24,
+      24,
+    );
+    expect(mask[10 * 24 + 7]).toBe(1);
+    expect(mask[10 * 24 + 8]).toBe(0);
+    expect(mask[10 * 24 + 11]).toBe(0);
+    expect(mask[10 * 24 + 12]).toBe(1);
+    const displayed = resolveRetouchStageModel({
+      maskStrokes: request.strokes,
+    });
+    expect(displayed.maskStrokePaths[1]).toMatchObject({
+      path: "M 8 10 H 12 V 11 H 8 Z",
+      subtract: true,
+      pixelAligned: true,
+    });
+    const rectangle = resolveRetouchStageModel({
+      maskStrokes: [
+        {
+          runs: [
+            [10, 8, 12],
+            [11, 8, 12],
+            [12, 8, 12],
+          ],
+          subtract: true,
+        },
+      ],
+    });
+    expect(rectangle.maskStrokePaths[0].path).toBe("M 8 10 H 12 V 13 H 8 Z");
+  });
+  it("round-trips a rectangular glyph selection as exact page pixels", () => {
+    const bitmap = createBitmap(28, 28, 248);
+    expect(
+      detectInpaintingTextRuns(bitmap, { x: 8, y: 12, w: 28, h: 28 }),
+    ).toEqual([]);
+    fillRect(bitmap, 28, { x: 8, y: 4, w: 4, h: 18 }, 36);
+    fillRect(bitmap, 28, { x: 12, y: 10, w: 6, h: 4 }, 36);
+    const runs = detectInpaintingTextRuns(bitmap, {
+      x: 8,
+      y: 12,
+      w: 28,
+      h: 28,
+    });
+    const strokes = sanitizeMaskStrokes([{ runs }], 48, 48);
+    const mask = buildMaskFromStrokes(strokes, 48, 48);
+    expect(mask[22 * 48 + 17]).toBe(1);
+    expect(mask[14 * 48 + 10]).toBe(0);
+    expect(mask[22 * 48 + 14]).toBe(0);
+    expect(mask.reduce((sum, bit) => sum + bit, 0)).toBe(
+      runs.reduce((sum, [, start, end]) => sum + end - start, 0),
+    );
+  });
+
   it("uses Otsu retry for low-contrast text that adaptive thresholds miss", () => {
     const width = 40;
     const height = 40;

@@ -1,8 +1,11 @@
 /** GPT Image 2 canvas constraints; native destination pixels stay unchanged. */
-export function resolveCodexImageSize(native: {
-  width: number;
-  height: number;
-}) {
+export function resolveCodexImageSize(
+  native: {
+    width: number;
+    height: number;
+  },
+  detailScale: 1 | 1.1 = 1.1,
+) {
   const ratio = native.width / native.height;
   if (
     !Number.isFinite(ratio) ||
@@ -13,7 +16,7 @@ export function resolveCodexImageSize(native: {
     throw new Error("이미지 생성 영역을 3:1 이내로 나눠 주세요.");
   const pixels = Math.min(
     8_294_400,
-    Math.max(655_360, native.width * native.height * 1.21),
+    Math.max(655_360, native.width * native.height * detailScale ** 2),
   );
   let best: { width: number; height: number; cost: number } | undefined;
   for (let height = 16; height <= 3840; height += 16) {

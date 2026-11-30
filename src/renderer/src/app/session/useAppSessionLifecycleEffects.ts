@@ -7,6 +7,7 @@ import type { JobState } from "../../../../shared/jobTypes";
 import { isTerminalJobStatus } from "../../../../shared/jobContracts";
 import type { ErrorReportContext } from "../../../../shared/errorReportTypes";
 import type { RegionSelectionState } from "../../lib/appHelpers";
+import { openCodexBoundaryDialog } from "../../lib/codexBoundaryDialog";
 import { toast } from "../../lib/toastStore";
 import { formatJobLabel } from "../../lib/jobProgress";
 import { useEventCallback } from "../../hooks/useEventCallback";
@@ -279,12 +280,23 @@ function handleFailedJob({
    * report — opening the dialog unprompted would steal focus from whatever the
    * user moved on to while the job ran.
    */
-  toast.error(summary, {
-    action: {
-      label: t("job.notifications.reportError"),
-      onClick: () => openErrorReport(context, { force: true }),
-    },
-  });
+  const report = {
+    label: t("job.notifications.reportError"),
+    onClick: () => openErrorReport(context, { force: true }),
+  };
+  const preview = jobState.codexBoundaryPreview;
+  toast.error(
+    summary,
+    preview
+      ? {
+          action: {
+            label: t("codexBoundary.open"),
+            onClick: () => openCodexBoundaryDialog(preview),
+          },
+          secondaryAction: report,
+        }
+      : { action: report },
+  );
 }
 
 function createFailedJobContext(

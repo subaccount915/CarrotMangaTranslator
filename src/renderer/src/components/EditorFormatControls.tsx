@@ -98,6 +98,9 @@ export function FormatEditorGroup({
       <div className={styles.autoFitRow}>
         <AutoFitField {...props} model={model} />
       </div>
+      <div className={styles.autoFitRow}>
+        <SourceFontSizeLimitField {...props} />
+      </div>
       <TextWrappingField {...props} />
       <EditorBubbleLayoutSettings
         {...props}
@@ -148,6 +151,28 @@ function AutoFitField({
                 fontSizePx: clampFontSize(model.fontSizePx),
               },
         )
+      }
+    />
+  );
+}
+
+function SourceFontSizeLimitField({
+  block,
+  disabled,
+  mixedFields,
+  onUpdate,
+}: BlockSectionProps): React.JSX.Element {
+  const { t } = useTranslation("components");
+  const mixed = mixedFields.has("sourceFontSizeLimitEnabled");
+  return (
+    <CheckboxField
+      label={t("format.sourceSizeLimit")}
+      title={t("format.sourceSizeLimitHelp")}
+      checked={block.sourceFontSizeLimitEnabled !== false}
+      indeterminate={mixed}
+      disabled={disabled}
+      onCheckedChange={(checked) =>
+        onUpdate({ sourceFontSizeLimitEnabled: mixed || checked })
       }
     />
   );

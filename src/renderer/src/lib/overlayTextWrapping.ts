@@ -78,6 +78,7 @@ export function measureStyledWrappedText(
     resolveTextWordBreak(wordBreak),
     trimLineEnds,
     fontSize,
+    true,
   );
 }
 
@@ -282,6 +283,7 @@ function measureWrappedGraphemes(
   wordBreak: TextWordBreak,
   trimLineEnds = false,
   fontSizePx = lineHeightPx,
+  horizontal = false,
 ): WrappedTextMeasurement {
   const lines: BlockTextLine[] = [];
   let paragraph: StyledGrapheme[] = [];
@@ -294,6 +296,7 @@ function measureWrappedGraphemes(
         letterSpacingPx,
         wordBreak,
         trimLineEnds,
+        horizontal,
       ),
     );
     paragraph = [];
@@ -332,6 +335,7 @@ function wrapParagraph(
   letterSpacingPx: number,
   wordBreak: TextWordBreak,
   trimLineEnds: boolean,
+  horizontal: boolean,
 ): BlockTextLine[] {
   if (graphemes.length === 0) {
     return [{ runs: [], width: 0 }];
@@ -340,7 +344,11 @@ function wrapParagraph(
     return wrapEagerly(graphemes, maxWidth, letterSpacingPx, trimLineEnds);
   }
 
-  const units = buildNaturalUnits(graphemes, !keepsWordsTogether(wordBreak));
+  const units = buildNaturalUnits(
+    graphemes,
+    !keepsWordsTogether(wordBreak),
+    horizontal && wordBreak === "keep-all-overflow",
+  );
   return wrapNaturalUnits(
     units,
     maxWidth,
@@ -464,21 +472,23 @@ function wrapEagerly(
 export function buildNaturalUnits(
   graphemes: StyledGrapheme[],
   allowCjkBreaks: boolean,
+  separateEllipses = false,
 ): StyledGrapheme[][] {
   const units: StyledGrapheme[][] = [];
   const wordBreakOffsets = resolveNaturalWordBreakOffsets(graphemes);
   let unit: StyledGrapheme[] = [];
   let textOffset = 0;
-  for (const grapheme of graphemes) {
+  for (const [index, grapheme] of graphemes.entries()) {
     const previous = unit.at(-1);
     if (
       previous &&
-      shouldBreakNaturally(
-        previous.text,
-        grapheme.text,
-        allowCjkBreaks,
-        wordBreakOffsets.has(textOffset),
-      )
+      (isEllipsisStart(graphemes, index, separateEllipses) ||
+        shouldBreakNaturally(
+          previous.text,
+          grapheme.text,
+          allowCjkBreaks,
+          wordBreakOffsets.has(textOffset),
+        ))
     ) {
       units.push(unit);
       unit = [];
@@ -490,6 +500,21 @@ export function buildNaturalUnits(
     units.push(unit);
   }
   return units;
+}
+
+export function isEllipsisStart(
+  graphemes: readonly StyledGrapheme[],
+  index: number,
+  enabled: boolean,
+): boolean {
+  if (!enabled || index === 0) return false;
+  const current = graphemes[index].text;
+  if (/^[.．…⋯︙]$/u.test(graphemes[index - 1].text)) return false;
+  return (
+    /^[…⋯︙]$/u.test(current) ||
+    (/^[.．]$/u.test(current) &&
+      /^[.．]$/u.test(graphemes[index + 1]?.text ?? ""))
+  );
 }
 
 export function measureGraphemeSequence(

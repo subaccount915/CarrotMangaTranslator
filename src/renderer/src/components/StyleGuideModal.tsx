@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { AppSettings } from "../../../shared/settingsTypes";
 import type { ChapterSnapshot } from "../../../shared/libraryTypes";
 import type { WorkContextResearchProposal } from "../../../shared/workContextResearchTypes";
-import { Button } from "./ui/Button";
 import { Modal } from "./ui/Modal";
 import { ModalActionBar, ModalActionButtons } from "./ui/ModalActionBar";
 import { ConfirmModal } from "./ConfirmModal";
@@ -12,21 +11,13 @@ import {
   toastNotificationPort,
   type NotificationPort,
 } from "../lib/notificationPort";
-import {
-  StyleGuideAnalysisActions,
-  StyleGuideBudgetSummary,
-  StyleGuideTabContent,
-  StyleGuideTabs,
-} from "./styleGuide/StyleGuideChrome";
 import { useStyleGuideModalModel } from "./styleGuide/useStyleGuideModalModel";
 import { StyleGuideResearchReview } from "./styleGuide/StyleGuideResearchReview";
-import {
-  StyleGuideFileActions,
-  StyleGuideImportReviewModal,
-  StyleGuideTabBar,
-} from "./styleGuide/StyleGuideFileExchange";
+import { StyleGuideImportReviewModal } from "./styleGuide/StyleGuideFileExchange";
+import { StyleGuidePrimaryModal } from "./StyleGuidePrimaryModal";
 import { StyleGuideResearchSetupContent } from "./styleGuide/StyleGuideResearchSetupContent";
 import { useStyleGuideResearchSetup } from "./styleGuide/useStyleGuideResearchSetup";
+import { GlossaryApplyModal } from "./styleGuide/GlossaryApplyModal";
 
 type StyleGuideModalProps = {
   chapter: ChapterSnapshot | null;
@@ -38,8 +29,12 @@ type StyleGuideModalProps = {
   onSaveSettings?: (settings: AppSettings) => Promise<AppSettings | null>;
   onBackgroundStateChange?: (backgrounded: boolean) => void;
   onClose: () => void;
+  beforeGlossaryScan?: () => Promise<void>;
+  beforeGlossaryChapter?: () => void;
+  afterGlossaryChapter?: (chapterId: string) => Promise<void>;
 };
 
+// eslint-disable-next-line max-lines-per-function, complexity -- Coordinates the existing mutually exclusive modal flows.
 export function StyleGuideModal({
   chapter,
   workId,
@@ -50,6 +45,9 @@ export function StyleGuideModal({
   onSaveSettings,
   onBackgroundStateChange,
   onClose,
+  beforeGlossaryScan,
+  beforeGlossaryChapter,
+  afterGlossaryChapter,
 }: StyleGuideModalProps): React.JSX.Element {
   const model = useStyleGuideModalModel(
     chapter,
@@ -58,6 +56,7 @@ export function StyleGuideModal({
     notificationPort,
     workId,
   );
+  const [applyExistingOpen, setApplyExistingOpen] = React.useState(false);
   const [researchSetupOpen, setResearchSetupOpen] = React.useState(false);
   const [returningFromImport, setReturningFromImport] = React.useState(false);
   const { confirm, confirmAndReset } = useStyleGuidePresentation(
@@ -68,12 +67,18 @@ export function StyleGuideModal({
     <>
       {!model.analyzing &&
       !researchSetupOpen &&
+      !applyExistingOpen &&
       !model.proposal &&
       !model.exchange.importReview ? (
         <StyleGuidePrimaryModal
           focusImport={returningFromImport}
           jobActive={jobActive}
           model={model}
+          onApplyExisting={
+            beforeGlossaryScan && beforeGlossaryChapter && afterGlossaryChapter
+              ? () => setApplyExistingOpen(true)
+              : undefined
+          }
           onImport={() => {
             setReturningFromImport(true);
             void model.exchange.openImport();
@@ -84,6 +89,19 @@ export function StyleGuideModal({
           }}
           onClose={onClose}
           onReset={confirmAndReset}
+        />
+      ) : null}
+      {applyExistingOpen &&
+      model.guide &&
+      beforeGlossaryScan &&
+      beforeGlossaryChapter &&
+      afterGlossaryChapter ? (
+        <GlossaryApplyModal
+          guide={model.guide}
+          onClose={() => setApplyExistingOpen(false)}
+          beforeScan={beforeGlossaryScan}
+          beforeChapter={beforeGlossaryChapter}
+          afterChapter={afterGlossaryChapter}
         />
       ) : null}
       {researchSetupOpen && !model.analyzing ? (
@@ -143,85 +161,6 @@ function useStyleGuidePresentation(
     }
   };
   return { confirm, confirmAndReset };
-}
-
-function StyleGuidePrimaryModal({
-  onImport,
-  focusImport,
-  jobActive,
-  model,
-  onAnalyze,
-  onClose,
-  onReset,
-}: {
-  onImport: () => void;
-  focusImport: boolean;
-  jobActive: boolean;
-  model: ReturnType<typeof useStyleGuideModalModel>;
-  onAnalyze: () => void;
-  onClose: () => void;
-  onReset: () => Promise<void>;
-}): React.JSX.Element {
-  const { t } = useTranslation("components");
-  return (
-    <Modal
-      title={t("styleGuide.title")}
-      size="xl"
-      onClose={onClose}
-      closeDisabled={model.resetting}
-      bodyClassName="style-guide-body"
-      footer={
-        <StyleGuideFooter
-          jobActive={jobActive}
-          model={model}
-          onClose={onClose}
-          onReset={onReset}
-        />
-      }
-    >
-      {model.chapterAvailable ? (
-        <StyleGuideAnalysisActions
-          analyzing={model.analyzing}
-          disabled={model.working || !model.chapterAvailable}
-          engine={model.researchEngine}
-          onEngineChange={model.setResearchEngine}
-          onAnalyze={onAnalyze}
-        />
-      ) : null}
-
-      <StyleGuideTabBar
-        tabs={
-          <StyleGuideTabs
-            active={model.tab}
-            onChange={model.setTab}
-            chapterAvailable={model.chapterAvailable}
-          />
-        }
-        actions={
-          <StyleGuideFileActions
-            focusImport={focusImport}
-            busy={model.exchange.fileBusy}
-            disabled={!model.guide || model.working}
-            exportDisabled={
-              !model.guide?.glossary.length && !model.guide?.characters.length
-            }
-            onExport={() => void model.exchange.exportFile()}
-            onImport={onImport}
-          />
-        }
-      />
-      <StyleGuideTabContent
-        busy={model.busy}
-        guide={model.guide}
-        memory={model.memory}
-        onGuideChange={model.setGuide}
-        onMemoryChange={model.setMemory}
-        tab={model.tab}
-        usage={model.usage}
-        usageStatus={model.usageStatus}
-      />
-    </Modal>
-  );
 }
 
 function StyleGuideResearchSetupModal({
@@ -333,62 +272,5 @@ function StyleGuideResearchReviewModal({
         onSelectedIdsChange={onSelectedIdsChange}
       />
     </Modal>
-  );
-}
-
-function StyleGuideFooter({
-  jobActive,
-  model,
-  onClose,
-  onReset,
-}: {
-  jobActive: boolean;
-  model: ReturnType<typeof useStyleGuideModalModel>;
-  onClose: () => void;
-  onReset: () => Promise<void>;
-}): React.JSX.Element {
-  const { t } = useTranslation("components");
-  return (
-    <ModalActionBar
-      className="style-guide-footer"
-      leading={
-        <StyleGuideBudgetSummary budget={model.budget} locale={model.locale} />
-      }
-      actions={
-        <>
-          {model.chapterAvailable ? (
-            <Button
-              variant="danger"
-              onClick={() => void onReset()}
-              disabled={
-                !model.guide ||
-                model.working ||
-                jobActive ||
-                !model.chapterAvailable
-              }
-              aria-busy={model.resetting}
-            >
-              {t(
-                model.resetting
-                  ? "styleGuide.reset.running"
-                  : "styleGuide.reset.button",
-              )}
-            </Button>
-          ) : null}
-          <ModalActionButtons
-            cancel={{
-              label: t("common.cancel"),
-              onClick: onClose,
-              disabled: model.resetting,
-            }}
-            confirm={{
-              label: t("common.save"),
-              onClick: () => void model.saveGuide(),
-              disabled: !model.guide || model.working,
-            }}
-          />
-        </>
-      }
-    />
   );
 }

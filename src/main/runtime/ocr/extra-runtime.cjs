@@ -1,7 +1,7 @@
 // @ts-check
 /** @typedef {import('../runtime-jsdoc-types').RuntimeOptions & {onProgress?: (event: Record<string, unknown>) => void}} RuntimeOptions */
-const { existsSync } = require("node:fs");
-const { mkdir, readFile, writeFile } = require("node:fs/promises");
+const { existsSync, constants } = require("node:fs");
+const { access, mkdir, readFile, writeFile } = require("node:fs/promises");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const {
@@ -47,6 +47,41 @@ async function ensureExtraOcrRuntime(options) {
   if (options.ocrPipeline === "macos_ocr" && process.platform !== "darwin")
     throw new Error("macOS OCR requires macOS.");
   const paths = extraRuntimePaths(options);
+  if (options.ocrPipeline === "manga_ocr_nar_small" || options.ocrPipeline === "baberu_ocr") {
+    options.abortSignal?.throwIfAborted();
+    const model = options.ocrPipeline;
+    const rootKey = model === "baberu_ocr" ? "MGT_BABERU_OCR_ROOT" : "MGT_NAR_SMALL_ROOT";
+    const configPath = path.join(paths.root, model, "runtime.json");
+    let python = process.env.MGT_LOCAL_OCR_PYTHON;
+    let root = process.env[rootKey];
+    try {
+      if (!python || !root) {
+        const config = JSON.parse(await readFile(configPath, "utf8"));
+        python ||= typeof config?.python === "string" ? config.python : undefined;
+        root ||= typeof config?.root === "string" ? config.root : undefined;
+      }
+      if (!python || !path.isAbsolute(python) || !root || !path.isAbsolute(root))
+        throw new Error("Python and model root must be absolute paths.");
+      await access(python, constants.X_OK);
+      await access(root, constants.R_OK);
+      options.abortSignal?.throwIfAborted();
+    } catch (error) {
+      options.abortSignal?.throwIfAborted();
+      throw new Error(`${model}: set up ${configPath} (docs/local-extra-models.md).`, { cause: error });
+    }
+    return {
+      ...paths,
+      python,
+      env: {
+        ...buildExtraOcrEnv(options, paths.root),
+        [rootKey]: root,
+        PYTHONNOUSERSITE: "1",
+        PYTHONDONTWRITEBYTECODE: "1",
+        HF_HUB_OFFLINE: "1",
+        TRANSFORMERS_OFFLINE: "1",
+      },
+    };
+  }
   if (pending.has(paths.root)) return pending.get(paths.root);
   const task = prepare(options, paths);
   pending.set(paths.root, task);

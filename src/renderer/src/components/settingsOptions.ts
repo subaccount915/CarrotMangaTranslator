@@ -352,6 +352,17 @@ export const FLUX_BACKEND_OPTIONS: FluxBackendOption[] = [
 
 export const INPAINTING_MODEL_OPTIONS: InpaintingModelOption[] = [
   {
+    id: "qwen-image-edit-2511",
+    labelKey: "settings.options.inpaintingModels.qwen.label",
+    descriptionKey: "settings.options.inpaintingModels.qwen.description",
+  },
+  {
+    id: "qwen-image-edit-2511-abliterated",
+    labelKey: "settings.options.inpaintingModels.qwenAbliterated.label",
+    descriptionKey:
+      "settings.options.inpaintingModels.qwenAbliterated.description",
+  },
+  {
     id: "aot-inpainting",
     labelKey: "settings.options.inpaintingModels.aot.label",
     descriptionKey: "settings.options.inpaintingModels.aot.description",
@@ -365,6 +376,36 @@ export const INPAINTING_MODEL_OPTIONS: InpaintingModelOption[] = [
     id: "flux-klein",
     labelKey: "settings.options.inpaintingModels.flux.label",
     descriptionKey: "settings.options.inpaintingModels.flux.description",
+  },
+  {
+    id: "lama_large_512px",
+    labelKey: "settings.options.inpaintingModels.lamaLarge.label",
+    descriptionKey: "settings.options.inpaintingModels.lamaLarge.description",
+  },
+  {
+    id: "lama_mpe",
+    labelKey: "settings.options.inpaintingModels.lamaMpe.label",
+    descriptionKey: "settings.options.inpaintingModels.lamaMpe.description",
+  },
+  {
+    id: "mi-gan",
+    labelKey: "settings.options.inpaintingModels.miGan.label",
+    descriptionKey: "settings.options.inpaintingModels.miGan.description",
+  },
+  {
+    id: "zits",
+    labelKey: "settings.options.inpaintingModels.zits.label",
+    descriptionKey: "settings.options.inpaintingModels.zits.description",
+  },
+  {
+    id: "flux3-image-klein",
+    labelKey: "settings.options.inpaintingModels.flux3.label",
+    descriptionKey: "settings.options.inpaintingModels.flux3.description",
+  },
+  {
+    id: "patchmatch",
+    labelKey: "settings.options.inpaintingModels.patchmatch.label",
+    descriptionKey: "settings.options.inpaintingModels.patchmatch.description",
   },
 ];
 

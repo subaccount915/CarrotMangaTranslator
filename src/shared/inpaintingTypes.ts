@@ -1,6 +1,7 @@
 import type { ChapterSnapshot } from "./libraryTypes";
 import type { PageTimingSessionRef } from "./pageProcessingTiming";
 import type { PageRevision } from "./pageRevisionTypes";
+import type { PixelRect } from "./region";
 
 export type AutoInpaintingChapterSelection =
   | {
@@ -64,6 +65,22 @@ type StartInpaintingTargetRequest =
       selections: AutoInpaintingChapterSelection[];
     };
 
+/** Both local thumbnails cover context. All rectangles use original-page pixels. */
+export type CodexBoundaryPreview = {
+  cachedResult?: import("./codexErasureResults").CodexErasureResultTarget;
+  /** First return for this tile, before the failed split retry. */
+  initialResult?: import("./codexErasureResults").CodexErasureResultTarget;
+  sourceUrl: string;
+  registeredUrl: string;
+  workArea: PixelRect;
+  focus: PixelRect;
+  context: PixelRect;
+  kind: "mask-cell" | "side" | "erase";
+  pageWidth: number;
+  pageHeight: number;
+  pageName?: string;
+};
+
 export type StartInpaintingRequest = StartInpaintingTargetRequest & {
   postprocess?: InpaintingPostprocessOptions;
   /** Continue the renderer-owned translation timing session when present. */
@@ -72,6 +89,7 @@ export type StartInpaintingRequest = StartInpaintingTargetRequest & {
 
 export type StartInpaintingResult = {
   status: "completed" | "partial" | "cancelled" | "failed";
+  hasCodexBoundaryPreview?: boolean;
   chapter?: ChapterSnapshot;
   chapters?: ChapterSnapshot[];
   pagesChanged?: number;
@@ -118,9 +136,25 @@ export type InpaintingPoint = {
   y: number;
 };
 
-export type InpaintingMaskStroke = {
-  points: InpaintingPoint[];
-  radiusPx: number;
+export type InpaintingMaskRun = [y: number, x1: number, x2: number];
+export type InpaintingMaskStroke =
+  | {
+      points: InpaintingPoint[];
+      radiusPx: number;
+      runs?: never;
+      subtract?: boolean;
+    }
+  | {
+      runs: InpaintingMaskRun[];
+      points?: never;
+      radiusPx?: never;
+      subtract?: boolean;
+    };
+
+export type InpaintingTextMaskRequest = {
+  imagePath: string;
+  start: InpaintingPoint;
+  end: InpaintingPoint;
 };
 
 type InpaintingRetouchStrokeGeometry = {

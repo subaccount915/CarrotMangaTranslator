@@ -34,6 +34,7 @@ export function resolveSourceMatchedFontSizeCapPx(
   pageSize?: Readonly<{ height: number; width: number }>,
   fallbackSourceFacePx?: number,
 ): number | null {
+  if (block.sourceFontSizeLimitEnabled === false) return null;
   const sourceFacePx = resolveUsableSourceFacePx(
     block,
     pageSize,

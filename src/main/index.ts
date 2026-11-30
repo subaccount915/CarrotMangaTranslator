@@ -90,6 +90,7 @@ const mcpRuntime = createMcpRuntime({
   env: process.env,
   reportError: logError,
   reportInfo: logInfo,
+  openLoopback: (config) => mcpDesktop.openLoopback(config),
 });
 const mcpDesktop = createMcpDesktopRuntime(
   appPaths.dataRoot,

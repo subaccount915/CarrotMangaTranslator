@@ -1,5 +1,6 @@
-import { clamp } from "../../shared/geometry";
+import { clamp } from "../../shared/bboxNormalization";
 import type { PixelRect } from "./maskGeometry";
+import { sourceHasEllipsis } from "./patternEllipsisComponents";
 import {
   finalizeDetectedTextMask,
   localLuminanceEdge,
@@ -11,12 +12,14 @@ type Rgb = ReturnType<typeof readRgb>;
 type PatternTextMaskResult = {
   count: number;
   mask: Uint8Array;
+  ellipsis?: Uint8Array;
   strategy: "adaptive" | "otsu" | "none";
 };
 
 type PatternTextMaskOptions = {
   focusRect?: PixelRect;
   recoverEllipsis?: boolean;
+  ellipsisSource?: string;
 };
 
 export function buildPatternTextMask(
@@ -33,6 +36,8 @@ export function buildPatternTextMask(
   }
 
   const thresholds = resolvePatternTextThresholds(sample);
+  const recoverEllipsis =
+    options.recoverEllipsis ?? sourceHasEllipsis(options.ellipsisSource ?? "");
   const initial = buildInitialPatternMask(
     bitmap,
     width,
@@ -48,7 +53,7 @@ export function buildPatternTextMask(
     focusRect: options.focusRect,
     dilationRadius,
     edgeThreshold: thresholds.edgeThreshold,
-    recoverEllipsis: options.recoverEllipsis,
+    recoverEllipsis,
   });
   if (adaptive) {
     return { ...adaptive, strategy: "adaptive" };
@@ -66,7 +71,7 @@ export function buildPatternTextMask(
     focusRect: options.focusRect,
     dilationRadius,
     edgeThreshold: 12,
-    recoverEllipsis: options.recoverEllipsis,
+    recoverEllipsis,
   });
   return otsu
     ? { ...otsu, strategy: "otsu" }

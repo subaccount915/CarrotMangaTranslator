@@ -21,6 +21,7 @@ export const APP_COMMAND_IDS = [
   "open-translate-source",
   "open-batch",
   "open-share-import",
+  "open-share-batch-import",
   "open-share-export",
   "open-settings",
   "open-library-folder",

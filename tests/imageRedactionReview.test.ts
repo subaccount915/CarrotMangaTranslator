@@ -58,7 +58,9 @@ async function reviewFixture() {
   const events: JobEvent[] = [];
   const run = vi.fn(async () => "sent");
   const jobId = randomUUID();
-  const start = () =>
+  const start = (
+    overrides: { imageEdit?: boolean; kind?: JobEvent["kind"] } = {},
+  ) =>
     withImageRedactionReview(
       {
         jobId,
@@ -66,6 +68,7 @@ async function reviewFixture() {
         pages: [page],
         signal: controller.signal,
         emit: (event) => events.push(event),
+        ...overrides,
       },
       run,
       store,
@@ -117,6 +120,65 @@ it("waits for every page, preserves failed-save input, and allows a single expli
     (await readImageRedactionState(f.root)).pages[f.page.imagePath].strokes,
   ).toEqual(request.pages[0].strokes);
   await expect(confirmImageRedaction(request)).rejects.toThrow();
+});
+
+it("skips image review for DLX with local OCR and no external image edit", async () => {
+  const f = await reviewFixture();
+  const settings = await f.store.settings();
+  settings.api.provider = "dlx";
+  settings.ocr.pipeline = "hayai";
+  await expect(f.start()).resolves.toBe("sent");
+  expect(f.events).toHaveLength(0);
+});
+
+it.each([
+  { name: "ChatGPT OCR", ocr: "chatgpt" as const, imageEdit: false },
+  { name: "Codex image edit", ocr: "hayai" as const, imageEdit: true },
+])("still requests review for $name with DLX", async ({ ocr, imageEdit }) => {
+  const f = await reviewFixture();
+  const settings = await f.store.settings();
+  settings.api.provider = "dlx";
+  settings.ocr.pipeline = ocr;
+  const pending = f.start({ imageEdit }).catch((error) => error);
+  await vi.waitFor(() =>
+    expect(f.events.at(-1)?.imageRedactionReview).toBeDefined(),
+  );
+  expect(f.run).not.toHaveBeenCalled();
+  f.controller.abort();
+  await pending;
+});
+
+it("keeps review when a runtime OCR override selects ChatGPT", async () => {
+  const f = await reviewFixture();
+  const settings = await f.store.settings();
+  settings.api.provider = "dlx";
+  settings.ocr.pipeline = "hayai";
+  vi.stubEnv("MANGA_TRANSLATOR_OCR_PIPELINE", "chatgpt");
+  try {
+    const pending = f.start().catch((error) => error);
+    await vi.waitFor(() =>
+      expect(f.events.at(-1)?.imageRedactionReview).toBeDefined(),
+    );
+    expect(f.run).not.toHaveBeenCalled();
+    f.controller.abort();
+    await pending;
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("does not mistake a custom API profile named dlx for the text-only engine", async () => {
+  const f = await reviewFixture();
+  const settings = await f.store.settings();
+  settings.api.provider = "custom";
+  settings.api.activeCustomProfileId = "dlx";
+  const pending = f.start().catch((error) => error);
+  await vi.waitFor(() =>
+    expect(f.events.at(-1)?.imageRedactionReview).toBeDefined(),
+  );
+  expect(f.run).not.toHaveBeenCalled();
+  f.controller.abort();
+  await pending;
 });
 it("rejects duplicate confirmation and cancellation before any external work", async () => {
   const f = await reviewFixture();

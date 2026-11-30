@@ -14,12 +14,19 @@ import {
   FLUX_INPAINT_MAX_PIXELS,
 } from "./fluxEngineConstants";
 import { loadPageImage, resolveInpaintedImagePath } from "./imageIO";
-import type { InpaintingEngine } from "./inpaintingEngine";
+import type { CaptureCodexImage, InpaintingEngine } from "./inpaintingEngine";
 import type {
   ImageDecodeFallback,
   PatternPageInpaintingResult,
 } from "./inpaintingTypes";
-import { expandRect, type PixelRect, rectHasMask } from "./maskGeometry";
+import {
+  expandRect,
+  mergeRects,
+  type PixelRect,
+  rectHasMask,
+} from "./maskGeometry";
+import { buildLocalMask } from "./imageRaster";
+import { buildExclusivePaddedWindowMasks } from "./inpaintingWindowMask";
 import { resolvePatternInpaintWindows } from "./patternWindowPolicy";
 import {
   buildMaskFromStrokes,
@@ -32,6 +39,7 @@ import {
 } from "./inpaintMaskArtifact";
 
 type DrawnPatternOptions = {
+  onCodexImage?: CaptureCodexImage;
   strokes: InpaintingMaskStroke[];
   /** Trusted internal, reviewed binary mask. Not an IPC/file-upload contract. */
   preparedMask?: Uint8Array;
@@ -178,18 +186,27 @@ async function runDrawnPatternInpainting(
   options: DrawnPatternOptions,
   sourceImagePath: string,
 ): Promise<void> {
+  const codexGroups =
+    engine.model === "codex"
+      ? resolveCodexDrawnGroups(
+          input,
+          options.featherPx ?? FLUX_INPAINT_FEATHER_PX,
+        )
+      : null;
   await engine.inpaint(
     input.bitmap,
     input.width,
     input.height,
     input.pageMask,
-    resolvePatternInpaintWindows(
-      input.components.map((component) => component.window),
-      engine,
-    ),
+    codexGroups?.windows ??
+      resolvePatternInpaintWindows(
+        input.components.map((component) => component.window),
+        engine,
+      ),
     {
       signal: options.signal,
       sourceImagePath,
+      onCodexImage: options.onCodexImage,
       inputImagePath: input.assetPath,
       decodeFallback: options.decodeFallback,
       featherPx: options.featherPx ?? FLUX_INPAINT_FEATHER_PX,
@@ -200,10 +217,37 @@ async function runDrawnPatternInpainting(
         engine.model === "flux-klein"
           ? undefined
           : new Uint8Array(input.width * input.height),
-      windowMasks: resolveOwnedWindowMasks(engine, input.components),
+      windowMasks:
+        codexGroups?.windowMasks ??
+        resolveOwnedWindowMasks(engine, input.components),
       requirePixelChange: true,
     },
   );
+}
+
+/** Keep nearby brush marks together without merging distant areas via large context margins. */
+function resolveCodexDrawnGroups(input: DrawnPatternInput, featherPx: number) {
+  const nearbyBounds = mergeRects(
+    input.components.map((component) =>
+      expandRect(component.rect, input.width, input.height, 32),
+    ),
+  );
+  const cores = nearbyBounds.map((bounds) => ({
+    bounds,
+    data: buildLocalMask(input.pageMask, input.width, bounds, 0),
+  }));
+  const windowMasks = buildExclusivePaddedWindowMasks(
+    cores,
+    input.width,
+    input.height,
+    Math.max(0, Math.min(24, Math.round(featherPx))),
+  ).map((entry) => entry.input);
+  return {
+    windows: nearbyBounds.map((bounds) =>
+      expandRect(bounds, input.width, input.height, FLUX_INPAINT_CONTEXT_PX),
+    ),
+    windowMasks,
+  };
 }
 
 function resolveOwnedWindowMasks(

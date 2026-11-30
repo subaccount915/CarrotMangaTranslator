@@ -1,4 +1,37 @@
 {
+  "codexErasureResults": {
+    "redactionPreview": "전송 가림 미리보기",
+    "restored": "가린 부분 복구",
+    "unrestored": "복구 전 보기",
+    "restoreToApply": "적용하려면 ‘가린 부분 복구’를 선택하세요.",
+    "processed": "앱 보정본",
+    "scope": "적용 범위",
+    "insideMask": "마스크 안쪽",
+    "fullImage": "Codex 반환 이미지 전체",
+    "firstOutput": "첫 요청본",
+    "viewFirst": "첫 요청본 보기",
+    "splitOutput": "분할 재시도 생성본",
+    "applyFull": "반환 이미지 전체 적용",
+    "returnedArea": "반환 영역 ({{x}}, {{y}}) · {{w}} × {{h}} px",
+    "failedPreview": "실패 결과 미리보기",
+    "forceConfirm": "마스크 안쪽에 강제 적용",
+    "forceReview": "강제 적용 미리보기",
+    "openTargetChapter": "해당 화 열기",
+    "open": "Codex 지우기 결과",
+    "empty": "현재 화에 저장된 Codex 지우기 결과가 없습니다.",
+    "loading": "저장된 이미지를 불러오는 중…",
+    "loadFailed": "저장된 결과를 불러오지 못했습니다.",
+    "reload": "다시 불러오기",
+    "select": "저장된 결과 선택",
+    "version": "페이지에 적용할 이미지",
+    "returned": "Codex 원본",
+    "withEdits": "이전 이미지 수정 포함",
+    "cancel": "취소",
+    "confirm": "이 이미지로 교체",
+    "applyFailed": "이미지를 적용하지 못했습니다.",
+    "busy": "작업이 끝난 뒤 해당 화에서 다시 적용해 주세요.",
+    "applied": "Codex 지우기 결과로 교체"
+  },
   "common": {
     "add": "추가",
     "all": "전체",
@@ -61,13 +94,30 @@
       "recent": "최근 수정"
     }
   },
+  "shareBatch": {
+    "title": "작업 한 번에 가져오기",
+    "hint": "작업 파일을 찾아 선택한 작품을 한 번에 가져옵니다. 각 작업은 새 작품으로 추가됩니다.",
+    "empty": "가져올 작업이 없습니다. 선택한 폴더에 .mgtshare 파일이 있는지 확인해 주세요.",
+    "selected": "{{selected}} / {{total}}개 선택",
+    "import": "가져오기",
+    "chapterCount": "화 {{count}}개",
+    "unavailable": "읽을 수 없음 또는 내용 없음",
+    "done": "가져옴",
+    "failed": "가져오기를 중단했습니다. 완료된 항목은 추가되었습니다. 다시 시도하거나 폴더를 다시 선택해 주세요."
+  },
   "sidebar": {
+    "importWorkBatch": "작업 한 번에 가져오기",
     "exitInpainting": "인페인팅 나가기",
     "noCurrentChapter": "현재 화 없음",
     "translate": "새 원본 추가",
     "batchTranslate": "여러 화 추가",
     "addSource": "원본 추가",
     "more": "더 보기",
+    "clearWorks": "작업 모두 비우기",
+    "clearWorksMessage": "현재 작업 목록에서 {{count}}개 작업을 비울까요?",
+    "clearWorksDetail": "보관함 내부의 작업과 이미지·번역 결과는 복구용 폴더에 보관됩니다. 외부 원본·연결 폴더, 내보낸 파일, 설정과 기존 백업은 변경되지 않습니다.",
+    "clearWorksDone": "작업 목록을 비웠습니다. 복구용 폴더: {{path}}",
+    "clearWorksFailed": "작업 목록을 비우지 못했습니다.",
     "libraryFolder": "보관함 폴더",
     "share": "작업 내보내기",
     "importWork": "작업 가져오기",
@@ -319,6 +369,8 @@
     "decreaseValue": "{{label}} 줄이기",
     "increaseValue": "{{label}} 늘리기",
     "autoFitTitle": "텍스트 상자에 맞춰 자동 크기",
+    "sourceSizeLimit": "원문 글자 크기로 제한",
+    "sourceSizeLimitHelp": "원문에서 측정한 글자 크기를 자동 맞춤의 상한으로 사용합니다.",
     "auto": "자동",
     "rotation": "회전",
     "textOpacity": "글자 불투명도",
@@ -402,6 +454,16 @@
     }
   },
   "transform": {
+    "fitTextBox": "글자에 블록 맞춤",
+    "fitTextBoxHelp": "현재 글자 크기와 배치를 유지하며 블록을 줄입니다. 자동 크기는 꺼지고 번역문의 앞뒤 빈 줄은 제거됩니다.",
+    "fitTextBoxRequested": "블록 맞춤을 요청했습니다.",
+    "fitTextBoxFailed": "처리 중 오류가 발생해 블록을 맞추지 못했습니다.",
+    "fitTextBoxError": {
+      "bubble-layout": "말풍선 맞춤 영역을 보존하기 위해 이 블록은 자동으로 줄이지 않았습니다.",
+      "empty": "글자가 없어 맞출 수 없습니다.",
+      "unsupported": "곡선·원근·워프, 이미지 글자 또는 일부 글자 효과는 현재 크기를 안전하게 유지할 수 없습니다.",
+      "no-safe-fit": "글자 배치나 줄바꿈이 달라져 안전하게 맞출 수 없습니다."
+    },
     "title": "변형",
     "resetAll": "모두 초기화",
     "active": "사용 중",
@@ -705,6 +767,8 @@
     }
   },
   "exportOptions": {
+    "otherWorks": "다른 작품의 화 선택 ({{count}}개)",
+    "otherWorkChapter": "{{title}} · {{count}}페이지",
     "title": "결과물 출력",
     "titlePsd": "PSD 출력",
     "prompt": "출력할 페이지를 선택하세요.",
@@ -1244,6 +1308,9 @@
         "label": "텍스트 모양",
         "title": "원근·곡선·말풍선 영역 도구"
       },
+      "maskEraser": {
+        "label": "마스크 지우개"
+      },
       "paint": {
         "label": "칠하기 도구",
         "title": "브러시·도형 도구"
@@ -1281,6 +1348,18 @@
       "bubble": {
         "label": "말풍선 영역",
         "title": "선택 블록의 말풍선 영역 직접 지정 — 점을 찍고 Enter로 적용"
+      },
+      "mask-eraser": {
+        "label": "마스크 지우개",
+        "title": "드래그한 부분의 마스크만 지웁니다."
+      },
+      "mask-eraser-rectangle": {
+        "label": "마스크 사각 지우개",
+        "title": "드래그한 사각형 안의 마스크만 지웁니다."
+      },
+      "mask-rectangle": {
+        "label": "사각형 글자 마스크",
+        "title": "사각형을 드래그해 안쪽의 글자 획을 마스크에 추가합니다."
       },
       "mask": {
         "label": "마스크",
@@ -1703,6 +1782,24 @@
       "warningInsufficient": "출력 여유가 {{minimum}} 미만이면 번역 때 스토리 메모리부터 제외하고, 그래도 부족하면 용어집과 캐릭터 기억도 제외합니다. 현재 설정에서는 {{omitted}}을 빼도 예상 여유가 {{effective}}뿐이라 응답이 중간에 끊길 수 있습니다.",
       "warningAdjusted": "출력 여유가 {{minimum}} 미만이면 번역 때 스토리 메모리부터 제외하고, 그래도 부족하면 용어집과 캐릭터 기억도 제외합니다. 현재 설정에서는 {{omitted}}을 빼서 예상 여유를 {{effective}}까지 확보합니다."
     },
+    "applyExisting": {
+      "open": "기존 번역에 용어 적용",
+      "title": "기존 번역에 용어 적용",
+      "description": "선택한 용어의 번역 표기로 작품의 기존 번역을 바꿉니다. 변경할 기존 표기를 입력하고 후보를 확인하세요. 적용은 화별로 저장되며 실행 취소 기록은 초기화됩니다.",
+      "entry": "적용할 용어",
+      "old": "기존 번역 표기",
+      "oldHint": "예: 쇼. 같은 글자가 포함된 다른 단어도 후보에 나타납니다.",
+      "scan": "작품 전체에서 찾기",
+      "working": "처리 중…",
+      "scanError": "후보를 불러오지 못했습니다. {{detail}}",
+      "partial": "{{count}}개를 적용했고 {{conflicts}}개가 충돌했습니다. {{chapter}} 처리 중 중단되었습니다. 다시 검색해 확인하세요.",
+      "done": "{{count}}개를 적용했습니다. 충돌로 건너뜀: {{conflicts}}개",
+      "apply": "선택한 {{count}}개 적용",
+      "results": "변경 후보",
+      "review": "{{count}}개 선택됨. 원문에 등록된 이름이 있거나 용어가 연결된 후보만 미리 선택했습니다. 다른 후보도 확인해 선택하세요.",
+      "source": "원문",
+      "none": "일치하는 번역이 없습니다."
+    },
     "glossary": {
       "empty": "등록된 용어가 없습니다. 위의 인터넷 조사 또는 ‘행 추가’로 시작하세요.",
       "omissionHint": "활성 항목의 번역을 비우면 해당 원문과 별칭을 번역 입력과 출력에서 제외합니다.",
@@ -1847,6 +1944,9 @@
       "eraser": "복원",
       "eraser-rectangle": "사각 복원",
       "mask": "마스크 붓",
+      "mask-rectangle": "사각형 글자 마스크",
+      "mask-eraser": "마스크 지우개",
+      "mask-eraser-rectangle": "마스크 사각 지우개",
       "none": "도구를 선택하세요",
       "picker": "색 뽑기",
       "clone": "복제 도장",
@@ -1876,7 +1976,7 @@
       "brushColor": "붓 색상",
       "eraseDrawn": "그려서 지우기",
       "eraseDrawnArea": "그린 영역 지우기",
-      "drawnAreas": "그린 영역 {{count}}개",
+      "drawnAreas": "마스크 편집 {{count}}회",
       "maskRadius": "마스크 조절 반경",
       "shrinkMask": "축소",
       "expandMask": "확장",
@@ -2121,6 +2221,14 @@
         }
       },
       "providers": {
+        "qwen": {
+          "label": "Qwen 로컬",
+          "description": "로컬 Qwen 이미지 번역 서버가 실행 중이어야 합니다."
+        },
+        "dlx": {
+          "label": "DLX",
+          "description": "OCR 원문을 번역하며 이미지 판독은 지원하지 않습니다. 텍스트는 외부 번역 서비스로 전송됩니다."
+        },
         "gemma": {
           "label": "Gemma 로컬",
           "description": "PC에서 Gemma 모델을 직접 실행합니다."
@@ -2250,6 +2358,14 @@
         }
       },
       "inpaintingModels": {
+        "qwen": {
+          "label": "Qwen 2511 · 기본",
+          "description": "Apple Silicon의 로컬 MLX 런타임에서 Qwen-Image-Edit-2511과 당근 + Ballons CTD 혼합 마스크를 사용합니다."
+        },
+        "qwenAbliterated": {
+          "label": "Qwen 2511 · 검열 제거",
+          "description": "Qwen 2511의 검열 제거 언어 인코더를 사용합니다. Apple Silicon 로컬 MLX 런타임이 필요합니다."
+        },
         "aot": {
           "label": "AOT 최소",
           "description": "가장 가벼운 Koharu AOT 인페인팅입니다."
@@ -2261,6 +2377,30 @@
         "flux": {
           "label": "Flux 풀로드",
           "description": "품질 우선의 기본 Flux 인페인팅 모델입니다."
+        },
+        "lamaLarge": {
+          "label": "Ballons LaMa Large",
+          "description": "BallonsTranslator의 512px 학습 가중치와 영역별 LaMa 처리 방식을 사용합니다."
+        },
+        "lamaMpe": {
+          "label": "Ballons LaMa MPE",
+          "description": "BallonsTranslator의 마스크 위치 인코딩을 사용하는 LaMa 모델입니다."
+        },
+        "miGan": {
+          "label": "MI-GAN",
+          "description": "로컬 MI-GAN ONNX 모델로 마스크 영역을 빠르게 복원합니다."
+        },
+        "zits": {
+          "label": "ZITS",
+          "description": "로컬 ZITS 체크포인트와 IOPaint로 마스크의 선화 구조를 복원합니다."
+        },
+        "flux3": {
+          "label": "FLUX.3 Image Klein",
+          "description": "Apple Silicon에서 로컬 FLUX.3 Image Klein으로 참조 이미지를 편집하고 마스크 안 픽셀만 적용합니다."
+        },
+        "patchmatch": {
+          "label": "Ballons PatchMatch",
+          "description": "주변 픽셀 패치를 찾아 복원하는 CPU 인페인팅입니다."
         }
       }
     },
@@ -2523,6 +2663,14 @@
           "label": "HunyuanOCR 1.5",
           "description": "고정 영역을 하나씩 읽는 다국어 OCR. 기본 F16, 선택 Q4."
         },
+        "manga_ocr_nar_small": {
+          "label": "Manga OCR NAR-Small",
+          "description": "일본어 영역 판독용입니다. Apple Silicon macOS 15 이상은 Core ML, 그 외는 ONNX CPU를 사용합니다. 가중치는 비상업용입니다."
+        },
+        "baberu_ocr": {
+          "label": "Baberu OCR 1.2",
+          "description": "로컬 Baberu 1.2 ONNX CPU로 일본어·중국어·영어 텍스트 영역을 판독합니다."
+        },
         "manga_ocr": {
           "label": "Manga OCR",
           "description": "일본어 만화용 Manga OCR로 고정 텍스트 영역을 읽습니다."
@@ -2783,6 +2931,21 @@
       "unchanged": "변경된 설정 없음"
     },
     "image": {
+      "maskDetector": "자동 마스크 검출",
+      "maskDetectorModes": {
+        "carrot": {
+          "label": "당근",
+          "description": "기존 당근 글자 획 검출을 사용합니다."
+        },
+        "ballons-ctd": {
+          "label": "Ballons CTD",
+          "description": "기존 OCR 영역 안의 CTD 마스크를 사용합니다."
+        },
+        "hybrid": {
+          "label": "혼합 (CTD + 당근)",
+          "description": "CTD가 기존 글자 획을 충분히 덮으면 CTD를 우선 사용하고, 그렇지 않으면 당근 마스크를 사용합니다."
+        }
+      },
       "localErasure": "기본 원문 제거",
       "codex": "Codex 이미지 도구",
       "description": "번역 엔진과 별도로 원문 제거와 효과음 이미지에 사용합니다. Astra 사용을 강력히 권장합니다.",
