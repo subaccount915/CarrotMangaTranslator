@@ -74,6 +74,7 @@ export function resolveKoharuWasmThreadCount(
 
 export async function runKoharuWasmInference(options: {
   modelPath: string;
+  inputSize?: 1152 | 1920;
   imageWidth: number;
   imageHeight: number;
   rgbChw: Float32Array;
@@ -104,6 +105,7 @@ export class KoharuWasmInferenceWorkerClient {
 
   async infer(options: {
     modelPath: string;
+    inputSize?: 1152 | 1920;
     imageWidth: number;
     imageHeight: number;
     rgbChw: Float32Array;
@@ -139,6 +141,7 @@ export class KoharuWasmInferenceWorkerClient {
             type: "infer",
             id,
             modelPath: options.modelPath,
+            inputSize: options.inputSize,
             imageWidth: options.imageWidth,
             imageHeight: options.imageHeight,
             rgbChw: options.rgbChw,

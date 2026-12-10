@@ -31,6 +31,7 @@ export type PreviousOverlayBlockForPrompt = {
 };
 
 export type TranslationOptions = {
+  textDetectorResolution?: 1152 | 1920;
   prepareExternalImage?: (path: string) => Promise<string>;
   imagePath: string;
   imageWidth?: number;

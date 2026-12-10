@@ -39,6 +39,8 @@ export const PageWorkflowPlanSchema = z
     autoFont: z.boolean().default(true),
     autoSize: z.boolean().default(true),
     bubbleLayout: z.boolean().default(true),
+    /** Missing in older saved workflows means the fast detector. */
+    textDetectorResolution: z.enum(["1152", "1920"]).optional(),
     naturalLayout: z.boolean().default(false),
     erasureEngine: z.enum(["local", "codex"]).default("local"),
   })

@@ -11,13 +11,16 @@ import { onnxRuntimeNode as ort } from "../runtimeSupport/nativeOnnxRuntime";
 
 export async function inferNativeLayout(
   prepared: PreparedComicDetectorImage,
-  options: Parameters<typeof getKoharuLayoutSession>[0],
+  options: Parameters<typeof getKoharuLayoutSession>[0] & {
+    inputSize?: 1152 | 1920;
+  },
 ) {
+  const inputSize = options.inputSize ?? KOHARU_LAYOUT_INPUT_SIZE;
   const input = new ort.Tensor("float32", prepared.rgbChw, [
     1,
     3,
-    KOHARU_LAYOUT_INPUT_SIZE,
-    KOHARU_LAYOUT_INPUT_SIZE,
+    inputSize,
+    inputSize,
   ]);
   try {
     const { outputs, provider } = await runNativeDetector(options, input);
@@ -25,10 +28,14 @@ export async function inferNativeLayout(
       return {
         imageWidth: prepared.imageWidth,
         imageHeight: prepared.imageHeight,
-        detections: parseKoharuLayoutOutputs(outputs, {
-          width: prepared.imageWidth,
-          height: prepared.imageHeight,
-        }),
+        detections: parseKoharuLayoutOutputs(
+          outputs,
+          {
+            width: prepared.imageWidth,
+            height: prepared.imageHeight,
+          },
+          inputSize / 4,
+        ),
         executionProvider: provider,
       };
     } finally {

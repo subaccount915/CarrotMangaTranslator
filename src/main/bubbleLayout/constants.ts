@@ -13,6 +13,13 @@ export const KOHARU_LAYOUT_INPUT_SIZE = 1920;
 export const KOHARU_LAYOUT_QUERY_COUNT = 300;
 export const KOHARU_LAYOUT_MASK_SIZE = 480;
 
+/** Locally produced HighRes weights at the faster text-detection resolution. */
+export const KOHARU_LAYOUT_FAST_INPUT_SIZE = 1152;
+export const KOHARU_LAYOUT_FAST_MASK_SIZE = 288;
+export const KOHARU_LAYOUT_FAST_MODEL_SHA256 =
+  "31b8c02da0c648c5ede0e2a1ac789ac059a492a7b6d17da4bfc101746c2ff64a";
+export const KOHARU_LAYOUT_FAST_MODEL_BYTES = 148_441_529;
+
 export const KOHARU_LAYOUT_LABELS = [
   "text",
   "onomatopoeia",

@@ -72,6 +72,7 @@ async function detectHayaiManifest(
   const detection = await detect({
     dataRoot: options.workingDir,
     imagePath: options.imagePath,
+    resolution: options.textDetectorResolution ?? 1152,
     signal: options.abortSignal,
     directMl: {
       graphicsGpuPreference: options.graphicsGpuPreference,

@@ -12,6 +12,7 @@ const IMAGENET_STD = [0.229, 0.224, 0.225] as const;
 export function prepareComicDetectorImage(
   image: Electron.NativeImage,
   signal?: AbortSignal,
+  inputSize: number = KOHARU_LAYOUT_INPUT_SIZE,
 ): PreparedComicDetectorImage {
   throwIfAborted(signal);
   const { width: imageWidth, height: imageHeight } = image.getSize();
@@ -26,7 +27,7 @@ export function prepareComicDetectorImage(
       imageWidth,
       imageHeight,
       signal,
-      KOHARU_LAYOUT_INPUT_SIZE,
+      inputSize,
     ),
   };
 }

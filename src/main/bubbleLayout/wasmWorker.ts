@@ -55,14 +55,15 @@ async function handleInfer(
   const runOptions: ort.InferenceSession.RunOptions = { terminate: false };
   try {
     throwIfCancelled(message.id);
-    assertInput(message.rgbChw);
+    const inputSize = message.inputSize ?? KOHARU_LAYOUT_INPUT_SIZE;
+    assertInput(message.rgbChw, inputSize);
     const session = await getOrCreateSession(message);
     throwIfCancelled(message.id);
     input = new ort.Tensor("float32", message.rgbChw, [
       1,
       3,
-      KOHARU_LAYOUT_INPUT_SIZE,
-      KOHARU_LAYOUT_INPUT_SIZE,
+      inputSize,
+      inputSize,
     ]);
     activeRunOptions.set(message.id, runOptions);
     outputs = await session.run(
@@ -71,10 +72,14 @@ async function handleInfer(
       runOptions,
     );
     throwIfCancelled(message.id);
-    const detections = parseKoharuLayoutOutputs(outputs, {
-      width: message.imageWidth,
-      height: message.imageHeight,
-    });
+    const detections = parseKoharuLayoutOutputs(
+      outputs,
+      {
+        width: message.imageWidth,
+        height: message.imageHeight,
+      },
+      inputSize / 4,
+    );
     const result = {
       imageWidth: message.imageWidth,
       imageHeight: message.imageHeight,
@@ -167,8 +172,10 @@ function configureWasmRuntime(
   return key;
 }
 
-function assertInput(rgbChw: Float32Array): void {
-  const expected = 3 * KOHARU_LAYOUT_INPUT_SIZE * KOHARU_LAYOUT_INPUT_SIZE;
+function assertInput(rgbChw: Float32Array, inputSize: number): void {
+  if (inputSize !== 1152 && inputSize !== 1920)
+    throw new Error("Invalid detector input size.");
+  const expected = 3 * inputSize * inputSize;
   if (!(rgbChw instanceof Float32Array) || rgbChw.length !== expected) {
     throw new Error(`Koharu WASM input length is invalid: ${rgbChw.length}`);
   }

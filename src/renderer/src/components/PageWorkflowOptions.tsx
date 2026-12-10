@@ -38,6 +38,26 @@ export function PageWorkflowOptions({ props, state, changePlan }: Props) {
         sourceLanguage={props.sourceLanguage}
         pipeline={props.settings?.ocr.pipeline}
       />
+      <div className={styles.presetBar}>
+        <span className={styles.toolbarLabel}>
+          {t("batchEditorCopy.textDetectorResolution")}
+        </span>
+        <Select
+          ariaLabel={t("batchEditorCopy.textDetectorResolution")}
+          value={state.plan.textDetectorResolution ?? "1152"}
+          options={[
+            { value: "1152", label: t("batchEditorCopy.textDetectorFast") },
+            {
+              value: "1920",
+              label: t("batchEditorCopy.textDetectorHighResolution"),
+            },
+          ]}
+          onValueChange={(value) => {
+            if (value === "1152" || value === "1920")
+              changePlan({ ...state.plan, textDetectorResolution: value });
+          }}
+        />
+      </div>
       <WorkflowPresets props={props} state={state} changePlan={changePlan} />
       {!!state.resumeIds.length && (
         <Select

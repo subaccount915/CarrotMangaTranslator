@@ -14,7 +14,7 @@ serveInference(({ bitmap, width, height, ...options }: NativeLayoutRequest) =>
         width,
         height,
         undefined,
-        KOHARU_LAYOUT_INPUT_SIZE,
+        options.inputSize ?? KOHARU_LAYOUT_INPUT_SIZE,
       ),
     },
     options,

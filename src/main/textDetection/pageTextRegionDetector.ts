@@ -6,6 +6,7 @@ import type { DirectMlDeviceRequest } from "../runtimeSupport/directMlAdapterPol
 export type PageTextRegionDetectionOptions = {
   dataRoot: string;
   imagePath: string;
+  resolution?: 1152 | 1920;
   signal?: AbortSignal;
   directMl?: DirectMlDeviceRequest;
 };
@@ -21,11 +22,13 @@ export async function detectPageTextRegions(
 ): Promise<ComicPageDetectionResult> {
   const assets = await ensureKoharuLayoutAssets({
     dataRoot: options.dataRoot,
+    resolution: options.resolution ?? 1152,
     signal: options.signal,
   });
   return detectKoharuPageLayout({
     imagePath: options.imagePath,
     modelPath: assets.modelPath,
+    inputSize: options.resolution ?? 1152,
     signal: options.signal,
     directMl: options.directMl,
   });

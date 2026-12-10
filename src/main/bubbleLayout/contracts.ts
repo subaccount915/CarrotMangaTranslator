@@ -30,6 +30,7 @@ export type NativeLayoutRequest = {
   width: number;
   height: number;
   modelPath: string;
+  inputSize?: 1152 | 1920;
   directMl?: DirectMlDeviceRequest;
   providerPreference?: readonly KoharuExecutionProvider[];
 };

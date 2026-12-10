@@ -151,6 +151,8 @@ async function executeWorkflowRecognition(
     1,
   );
   options.abortSignal = context.signal;
+  options.textDetectorResolution =
+    context.plan.textDetectorResolution === "1920" ? 1920 : 1152;
   return stage === "detect"
     ? detectWorkflowBlocks(page, options, context.plan)
     : readWorkflowSource(

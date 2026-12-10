@@ -2,6 +2,33 @@ import { describe, expect, it, vi } from "vitest";
 import { detectKoharuPageLayout } from "../src/main/bubbleLayout/detector";
 
 describe("KoharuLayout detector backend", () => {
+  it("propagates the requested resolution through preprocessing and WASM inference", async () => {
+    const image = {} as Electron.NativeImage;
+    const prepareImage = vi.fn(() => ({
+      imageWidth: 2,
+      imageHeight: 3,
+      rgbChw: new Float32Array(3),
+    }));
+    const runWasmInference = vi.fn(async () => ({
+      imageWidth: 2,
+      imageHeight: 3,
+      detections: [],
+    }));
+    await detectKoharuPageLayout(
+      { imagePath: "page.png", modelPath: "fast.onnx", inputSize: 1152 },
+      {
+        loadImage: vi.fn(async () => image),
+        prepareImage,
+        resolveBackend: () => "wasm-worker",
+        runWasmInference,
+        runNativeInference: vi.fn(),
+      },
+    );
+    expect(prepareImage).toHaveBeenCalledWith(image, undefined, 1152);
+    expect(runWasmInference).toHaveBeenCalledWith(
+      expect.objectContaining({ modelPath: "fast.onnx", inputSize: 1152 }),
+    );
+  });
   it("routes the prepared page through the isolated WASM worker", async () => {
     const loadImage = vi.fn(async () => ({}) as never);
     const prepareImage = vi.fn(() => ({

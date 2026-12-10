@@ -84,6 +84,30 @@ describe("KoharuLayout detector core", () => {
     expect(parseKoharuLayoutOutputs(empty, view)).toEqual([]);
   });
 
+  it("parses a 1152 model's 288-pixel mask without treating it as 1920 output", () => {
+    const outputs = buildOutputs([
+      { query: 17, labelId: 2, probability: 0.98, box: [0.5, 0.5, 0.6, 0.6] },
+    ]);
+    const fast = {
+      ...outputs,
+      masks: {
+        dims: [1, 1, 288, 288],
+        data: new Float32Array(288 * 288).fill(1),
+      },
+      queries: { dims: [1], data: [17] },
+    };
+    const result = parseKoharuLayoutOutputs(
+      fast,
+      { width: 100, height: 100 },
+      288,
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0]?.mask?.width).toBe(288);
+    expect(() =>
+      parseKoharuLayoutOutputs(fast, { width: 100, height: 100 }),
+    ).toThrow();
+  });
+
   it("honors aborts during bitmap preprocessing", () => {
     const controller = new AbortController();
     controller.abort();

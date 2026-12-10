@@ -87,6 +87,24 @@ it.each([undefined, "page"] as const)(
   },
 );
 
+it.each([
+  [undefined, 1152],
+  [1152, 1152],
+  [1920, 1920],
+] as const)(
+  "routes page detection resolution %s as %s",
+  async (selected, expected) => {
+    const { options, detect } = await fixture();
+    await prepareHayaiRegions(
+      { ...options, ocrInputKind: "page", textDetectorResolution: selected },
+      detect,
+    );
+    expect(detect).toHaveBeenCalledWith(
+      expect.objectContaining({ resolution: expected }),
+    );
+  },
+);
+
 it.each([0, -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, undefined])(
   "rejects invalid known-crop dimensions %s before detection or file creation",
   async (size) => {

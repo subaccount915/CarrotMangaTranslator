@@ -11,6 +11,7 @@ export type KoharuWasmWorkerInferMessage = Readonly<{
   imageWidth: number;
   imageHeight: number;
   modelPath: string;
+  inputSize?: 1152 | 1920;
   rgbChw: Float32Array;
   threadCount: number;
   wasmAssets: KoharuWasmAssets;

@@ -26,6 +26,7 @@ const LOGIT_CLASSES = 5;
 export function parseKoharuLayoutOutputs(
   outputs: Record<string, unknown>,
   imageSize: { width: number; height: number },
+  maskSize: number = KOHARU_LAYOUT_MASK_SIZE,
 ): ComicPageDetection[] {
   assertImageSize(imageSize);
   const dets = requireTensor(outputs.dets, "dets");
@@ -41,7 +42,7 @@ export function parseKoharuLayoutOutputs(
     [1, KOHARU_LAYOUT_QUERY_COUNT, LOGIT_CLASSES],
     "labels",
   );
-  const maskIndex = maskPlaneLookup(masks, outputs.queries);
+  const maskIndex = maskPlaneLookup(masks, outputs.queries, maskSize);
 
   const ranked = Array.from({ length: labels.data.length }, (_, slot) => ({
     slot,
@@ -83,7 +84,7 @@ export function parseKoharuLayoutOutputs(
       })
     )
       continue;
-    const mask = copyInstanceMask(masks, maskIndex(query), imageSize);
+    const mask = copyInstanceMask(masks, maskIndex(query), imageSize, maskSize);
     if (detection.labelId < 2)
       clipLetteringMask(mask, detection.box, imageSize);
     kept.push({ ...detection, mask });
@@ -93,16 +94,15 @@ export function parseKoharuLayoutOutputs(
   return detections;
 }
 
-function maskPlaneLookup(masks: KoharuTensorLike, queries: unknown) {
+function maskPlaneLookup(
+  masks: KoharuTensorLike,
+  queries: unknown,
+  maskSize: number,
+) {
   const indices = sparseMaskIndices(queries);
   assertTensorContract(
     masks,
-    [
-      1,
-      indices?.size ?? KOHARU_LAYOUT_QUERY_COUNT,
-      KOHARU_LAYOUT_MASK_SIZE,
-      KOHARU_LAYOUT_MASK_SIZE,
-    ],
+    [1, indices?.size ?? KOHARU_LAYOUT_QUERY_COUNT, maskSize, maskSize],
     "masks",
   );
   return (query: number) => {
@@ -278,8 +278,8 @@ function copyInstanceMask(
   masks: KoharuTensorLike,
   index: number,
   imageSize: { width: number; height: number },
+  size: number,
 ): NonNullable<ComicPageDetection["mask"]> {
-  const size = KOHARU_LAYOUT_MASK_SIZE;
   const scale = size / Math.max(imageSize.width, imageSize.height);
   const extentX = imageSize.width * scale,
     extentY = imageSize.height * scale;

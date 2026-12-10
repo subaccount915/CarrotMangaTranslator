@@ -28,6 +28,9 @@
   align-items: center;
   gap: var(--sp-3);
 }
+.presetBar > .toolbarLabel {
+  white-space: nowrap;
+}
 .presetSelect {
   flex: 1;
   min-width: 0;

@@ -26,6 +26,7 @@ type KoharuDetectorDependencies = Readonly<{
   prepareImage: (
     image: Electron.NativeImage,
     signal?: AbortSignal,
+    inputSize?: number,
   ) => PreparedComicDetectorImage;
   resolveBackend: typeof resolveKoharuInferenceBackend;
   runWasmInference: typeof runKoharuWasmInference;
@@ -62,6 +63,7 @@ async function detectKoharuPageLayoutNow(
     /** Already decoded original crop used for a second native-scale text pass. */
     originalCrop?: Electron.NativeImage;
     modelPath: string;
+    inputSize?: 1152 | 1920;
     directMl?: DirectMlDeviceRequest;
     providerPreference?: readonly KoharuExecutionProvider[];
     signal?: AbortSignal;
@@ -75,9 +77,14 @@ async function detectKoharuPageLayoutNow(
     (await dependencies.loadImage(options.imagePath, options.decodeFallback));
   options.signal?.throwIfAborted();
   if (dependencies.resolveBackend() === "wasm-worker") {
-    const prepared = dependencies.prepareImage(image, options.signal);
+    const prepared = dependencies.prepareImage(
+      image,
+      options.signal,
+      options.inputSize,
+    );
     return dependencies.runWasmInference({
       modelPath: options.modelPath,
+      inputSize: options.inputSize,
       imageWidth: prepared.imageWidth,
       imageHeight: prepared.imageHeight,
       rgbChw: prepared.rgbChw,
@@ -91,6 +98,7 @@ async function detectKoharuPageLayoutNow(
       width,
       height,
       modelPath: options.modelPath,
+      inputSize: options.inputSize,
       directMl: options.directMl,
       providerPreference: options.providerPreference,
     },
